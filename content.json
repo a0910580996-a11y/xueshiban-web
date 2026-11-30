@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-22T05:23:00.261Z",
+  "updatedAt": "2026-11-30T02:01:17.056Z",
   "homeworks": [
     {
       "id": "711f845c-29c8-434a-889a-3fcf42d7d146",
@@ -126,6 +126,20 @@
       "attachments": [],
       "subject": "数学分析三",
       "deadline": "2027-01-03",
+      "submissionPlatform": "chaoxing"
+    },
+    {
+      "id": "ed580f8e-e618-44a7-b851-1f416f0c45dd",
+      "title": "P234 第 1 题 (1)(3)",
+      "description": "课本第 234 页第 1 题第 (1)(3) 小题。布置日期 2026-11-30。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "updatedAt": "2026-11-30T02:01:17.056Z",
+      "attachments": [],
+      "subject": "数学分析三",
+      "deadline": "2026-12-13",
       "submissionPlatform": "chaoxing"
     }
   ],
