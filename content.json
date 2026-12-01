@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-30T02:01:17.056Z",
+  "updatedAt": "2026-12-01T02:43:18.186Z",
   "homeworks": [
     {
       "id": "711f845c-29c8-434a-889a-3fcf42d7d146",
@@ -141,6 +141,20 @@
       "subject": "数学分析三",
       "deadline": "2026-12-13",
       "submissionPlatform": "chaoxing"
+    },
+    {
+      "id": "06bdb5ff-bcfb-4ce3-8885-911c7d165611",
+      "title": "代××石化厂写一份火灾通报",
+      "description": "根据课堂练习题材料（该厂两个月内连续发生 3 起火灾及处分决定），代××石化厂写一份通报。要求格式规范、内容具体、语言准确、书写工整，字数 500 字以内。作业上写好班级、姓名和学号。2026-12-08 周二大课间（09:40–10:00）交到第二组第三排。布置日期 2026-12-01。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-01T02:43:18.186Z",
+      "attachments": [],
+      "subject": "大学语文",
+      "deadline": "2026-12-08",
+      "submissionPlatform": "notebook"
     }
   ],
   "notices": [
