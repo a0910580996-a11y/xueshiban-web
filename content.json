@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T02:43:18.186Z",
+  "updatedAt": "2026-12-03T03:45:20.000Z",
   "homeworks": [
     {
       "id": "711f845c-29c8-434a-889a-3fcf42d7d146",
@@ -155,6 +155,20 @@
       "subject": "大学语文",
       "deadline": "2026-12-08",
       "submissionPlatform": "notebook"
+    },
+    {
+      "id": "d2f1811a-d6e9-4e7c-a778-9e7f7f8bd7a1",
+      "title": "P234 第 5 题",
+      "description": "课本第 234 页第 5 题。布置日期 2026-12-03。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T03:45:20.000Z",
+      "attachments": [],
+      "subject": "数学分析三",
+      "deadline": "2026-12-13",
+      "submissionPlatform": "chaoxing"
     }
   ],
   "notices": [
