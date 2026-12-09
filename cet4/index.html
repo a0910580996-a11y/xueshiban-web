@@ -143,6 +143,14 @@
         </div>
       </div>
       <div class="row">
+        <div class="seg" id="nbCatSeg">
+          <button type="button" data-nbcat="all" class="active">全部</button>
+          <button type="button" data-nbcat="verb">动词短语</button>
+          <button type="button" data-nbcat="noun">名词短语</button>
+          <button type="button" data-nbcat="prep">介词短语</button>
+        </div>
+      </div>
+      <div class="row">
         <button type="button" class="btn primary" id="btnNbPractice">直接练</button>
         <button type="button" class="btn" id="btnExport">导出备份</button>
         <button type="button" class="btn" id="btnImport">导入备份</button>
@@ -189,7 +197,7 @@ const PHRASES = [
   { id: "n01", category: "noun", en: "the digital age", zh: "数字时代" },
   { id: "n02", category: "noun", en: "AI tools", zh: "人工智能工具" },
   { id: "n03", category: "noun", en: "learning process / learning efficiency", zh: "学习过程 / 学习效率", tip: "两个都算对", enAlt: ["learning process", "learning efficiency"], zhAlt: ["学习过程", "学习效率"] },
-  { id: "n04", category: "noun", en: "critical thinking", zh: "批判性思维" },
+  { id: "n04", category: "noun", theme: "个人成长与教育", en: "critical thinking", zh: "批判性思维" },
   { id: "n05", category: "noun", en: "mobile payment", zh: "移动支付" },
   { id: "n06", category: "noun", en: "living standards", zh: "生活水平" },
   { id: "n07", category: "noun", en: "face-to-face communication", zh: "面对面交流" },
@@ -199,6 +207,35 @@ const PHRASES = [
   { id: "n11", category: "noun", en: "the increase in the number of", zh: "……数量的增加" },
   { id: "n12", category: "noun", en: "the lack of", zh: "……的缺乏" },
   { id: "n13", category: "noun", en: "valuable suggestions / some advice", zh: "宝贵的建议", tip: "advice 永远不加 s；两个英文表达都算对", enAlt: ["valuable suggestions", "some advice"] },
+  { id: "nm01", category: "noun", theme: "个人成长与教育", en: "personal growth", zh: "个人成长" },
+  { id: "nm02", category: "noun", theme: "个人成长与教育", en: "all-round development", zh: "全面发展" },
+  { id: "nm03", category: "noun", theme: "个人成长与教育", en: "learning ability", zh: "学习能力" },
+  { id: "nm05", category: "noun", theme: "个人成长与教育", en: "communication skills", zh: "沟通能力" },
+  { id: "nm06", category: "noun", theme: "个人成长与教育", en: "practical experience", zh: "实践经验" },
+  { id: "nm07", category: "noun", theme: "个人成长与教育", en: "a sense of responsibility", zh: "责任感" },
+  { id: "nm08", category: "noun", theme: "个人成长与教育", en: "self-confidence", zh: "自信心" },
+  { id: "nm09", category: "noun", theme: "社会与经济发展", en: "social progress", zh: "社会进步" },
+  { id: "nm10", category: "noun", theme: "社会与经济发展", en: "economic development", zh: "经济发展" },
+  { id: "nm11", category: "noun", theme: "社会与经济发展", en: "social responsibility", zh: "社会责任" },
+  { id: "nm12", category: "noun", theme: "社会与经济发展", en: "public services", zh: "公共服务" },
+  { id: "nm13", category: "noun", theme: "社会与经济发展", en: "infrastructure", zh: "基础设施" },
+  { id: "nm14", category: "noun", theme: "社会与经济发展", en: "lifestyle", zh: "生活方式" },
+  { id: "nm15", category: "noun", theme: "社会与经济发展", en: "people's living standards", zh: "人民的生活水平" },
+  { id: "nm16", category: "noun", theme: "科技与信息", en: "technological progress", zh: "科技进步" },
+  { id: "nm17", category: "noun", theme: "科技与信息", en: "technological innovation", zh: "科技创新" },
+  { id: "nm18", category: "noun", theme: "科技与信息", en: "artificial intelligence", zh: "人工智能" },
+  { id: "nm19", category: "noun", theme: "科技与信息", en: "information technology", zh: "信息技术" },
+  { id: "nm20", category: "noun", theme: "科技与信息", en: "social media", zh: "社交媒体" },
+  { id: "nm21", category: "noun", theme: "科技与信息", en: "digital economy", zh: "数字经济" },
+  { id: "nm22", category: "noun", theme: "文化与环境", en: "traditional culture", zh: "传统文化" },
+  { id: "nm23", category: "noun", theme: "文化与环境", en: "cultural heritage", zh: "文化遗产" },
+  { id: "nm24", category: "noun", theme: "文化与环境", en: "cultural diversity", zh: "文化多样性" },
+  { id: "nm25", category: "noun", theme: "文化与环境", en: "a long history", zh: "历史悠久" },
+  { id: "nm26", category: "noun", theme: "文化与环境", en: "natural resources", zh: "自然资源" },
+  { id: "nm27", category: "noun", theme: "文化与环境", en: "environmental protection", zh: "环境保护" },
+  { id: "nm28", category: "noun", theme: "文化与环境", en: "sustainable development", zh: "可持续发展" },
+  { id: "nm29", category: "noun", theme: "身心健康", en: "physical and mental health", zh: "身心健康" },
+  { id: "nm30", category: "noun", theme: "身心健康", en: "a balanced diet", zh: "均衡饮食" },
   { id: "p01", category: "prep", en: "In recent years", zh: "近年来", tip: "万能开头；可带逗号" },
   { id: "p02", category: "prep", en: "With the development / improvement of", zh: "随着……的发展/提高", tip: "别用 As；development 或 improvement 都算对", enAlt: ["With the development of", "With the improvement of"], zhAlt: ["随着……的发展", "随着……的提高"] },
   { id: "p03", category: "prep", en: "in a right / better way", zh: "以正确/更好的方式", tip: "别漏 a；right 或 better 都算对", enAlt: ["in a right way", "in a better way"], zhAlt: ["以正确的方式", "以更好的方式"] },
@@ -277,8 +314,9 @@ function tierMatch(n, tier) {
   if (tier === "m2") return n === 2;
   return n >= 3;
 }
-function notebookList(tier) {
-  return PHRASES.filter(p => tierMatch(missOf(p.id), tier)).sort((a, b) => missOf(b.id) - missOf(a.id));
+function notebookList(tier, cat) {
+  const c = cat || "all";
+  return PHRASES.filter(p => tierMatch(missOf(p.id), tier) && (c === "all" || p.category === c)).sort((a, b) => missOf(b.id) - missOf(a.id));
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -295,13 +333,14 @@ const state = {
   correctIds: [],
   wrongIds: [],
   tier: "all",
+  nbCat: "all",
   misses: {},
   storeOk: true
 };
 
 const $ = id => document.getElementById(id);
 const els = {
-  viewSeg: $("viewSeg"), modeSeg: $("modeSeg"), catSeg: $("catSeg"), tierSeg: $("tierSeg"), nbModeSeg: $("nbModeSeg"),
+  viewSeg: $("viewSeg"), modeSeg: $("modeSeg"), catSeg: $("catSeg"), tierSeg: $("tierSeg"), nbModeSeg: $("nbModeSeg"), nbCatSeg: $("nbCatSeg"),
   practiceView: $("practiceView"), notebookView: $("notebookView"),
   srcPill: $("srcPill"), statOk: $("statOk"), statBad: $("statBad"), statLeft: $("statLeft"), statPos: $("statPos"),
   quiz: $("quiz"), summary: $("summary"), promptHint: $("promptHint"), prompt: $("prompt"), answer: $("answer"),
@@ -312,7 +351,7 @@ const els = {
 
 function sourceLabel(src) {
   if (src.kind === "cat") return "本轮：" + (src.cat === "all" ? "全部短语" : CAT_LABEL[src.cat]);
-  if (src.kind === "notebook") return "本轮：生词本 · " + TIER_LABEL[src.tier];
+  if (src.kind === "notebook") return "本轮：生词本 · " + TIER_LABEL[src.tier] + (src.cat && src.cat !== "all" ? " · " + CAT_LABEL[src.cat] : "");
   return "本轮：上一轮错题";
 }
 function sourceAgainLabel(src) {
@@ -322,7 +361,7 @@ function sourceAgainLabel(src) {
 }
 function sourcePhrases(src) {
   if (src.kind === "cat") return catPool(src.cat);
-  if (src.kind === "notebook") return notebookList(src.tier);
+  if (src.kind === "notebook") return notebookList(src.tier, src.cat);
   return byIds(src.ids);
 }
 
@@ -428,23 +467,37 @@ function renderPractice() {
 
 function renderNotebook() {
   const counts = { all: 0, m1: 0, m2: 0, m3: 0 };
+  const catCounts = { all: 0, verb: 0, noun: 0, prep: 0 };
   PHRASES.forEach(p => {
     const n = missOf(p.id);
-    if (n >= 1) counts.all++;
-    if (n === 1) counts.m1++;
-    if (n === 2) counts.m2++;
-    if (n >= 3) counts.m3++;
+    if (n < 1) return;
+    if (state.nbCat === "all" || p.category === state.nbCat) {
+      counts.all++;
+      if (n === 1) counts.m1++;
+      if (n === 2) counts.m2++;
+      if (n >= 3) counts.m3++;
+    }
+    if (tierMatch(n, state.tier)) {
+      catCounts.all++;
+      catCounts[p.category] = (catCounts[p.category] || 0) + 1;
+    }
   });
   els.tierSeg.querySelectorAll("button").forEach(b => {
-    const t = b.dataset.tier;
-    b.textContent = TIER_LABEL[t] + " " + counts[t];
-    b.classList.toggle("active", t === state.tier);
+    const tier = b.dataset.tier;
+    b.textContent = TIER_LABEL[tier] + " " + counts[tier];
+    b.classList.toggle("active", tier === state.tier);
   });
-  const list = notebookList(state.tier);
+  els.nbCatSeg.querySelectorAll("button").forEach(b => {
+    const c = b.dataset.nbcat;
+    b.textContent = (c === "all" ? "全部" : CAT_LABEL[c]) + " " + catCounts[c];
+    b.classList.toggle("active", c === state.nbCat);
+  });
+  const list = notebookList(state.tier, state.nbCat);
   els.btnNbPractice.disabled = list.length === 0;
   els.storeNote.textContent = state.storeOk ? "生词本已保存在本机浏览器" : "这个浏览器不允许保存，生词本只在本次打开期间有效";
   if (list.length === 0) {
-    els.nbBox.innerHTML = "<p class='note'>" + (counts.all === 0 ? "生词本还是空的：练习中答错或点「显示答案」，短语会自动记进来。" : "这一档暂时没有短语。") + "</p>";
+    const any = PHRASES.some(p => missOf(p.id) >= 1);
+    els.nbBox.innerHTML = "<p class='note'>" + (!any ? "生词本还是空的：练习中答错或点「显示答案」，短语会自动记进来。" : "这一档暂时没有短语。") + "</p>";
     return;
   }
   els.nbBox.innerHTML = "<div class='plist'>" +
@@ -487,6 +540,12 @@ els.tierSeg.addEventListener("click", e => {
   const b = e.target.closest("button[data-tier]");
   if (!b) return;
   state.tier = b.dataset.tier;
+  render();
+});
+els.nbCatSeg.addEventListener("click", e => {
+  const b = e.target.closest("button[data-nbcat]");
+  if (!b) return;
+  state.nbCat = b.dataset.nbcat;
   render();
 });
 els.nbBox.addEventListener("click", e => {
@@ -553,8 +612,8 @@ els.importFile.addEventListener("change", () => {
 });
 
 els.btnNbPractice.addEventListener("click", () => {
-  if (notebookList(state.tier).length === 0) return;
-  startRound({ kind: "notebook", tier: state.tier });
+  if (notebookList(state.tier, state.nbCat).length === 0) return;
+  startRound({ kind: "notebook", tier: state.tier, cat: state.nbCat });
 });
 els.answer.addEventListener("input", () => {
   if (state.verdict === null) els.btnCheck.disabled = !els.answer.value.trim();
