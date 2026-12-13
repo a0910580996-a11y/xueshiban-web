@@ -1,10 +1,11 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261122-1'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView } from './student-view.js?v=20261122-1'
-import { icon } from './icons.js?v=20261122-1'
-import { renderAdmin } from './admin.js?v=20261122-1'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261213-2'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView } from './student-view.js?v=20261213-2'
+import { icon } from './icons.js?v=20261213-2'
+import { renderAdmin } from './admin.js?v=20261213-2'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
+const gate = document.querySelector('#gate')
 const sheet = document.querySelector('#detail-content')
 const toastEl = document.querySelector('#toast')
 const statusEl = document.querySelector('#results-status')
@@ -26,6 +27,7 @@ if (!Array.isArray(state.done)) state.done = []
 if (!Array.isArray(state.read)) state.read = []
 
 let section = null
+let gateDismissed = false
 let openId = ''
 let pushedDetail = false
 let closingFromHistory = false
@@ -45,10 +47,27 @@ function parseHash() {
   return { name: name || 'homeworks', id }
 }
 
+function syncLock() {
+  document.documentElement.classList.toggle('is-locked', Boolean(dialog.open || gate.open))
+}
+
+function dismissGate() {
+  gateDismissed = true
+  if (gate.open) gate.close()
+}
+
+function maybeShowGate() {
+  if (gateDismissed || gate.open || !state.data || !SECTIONS[section]) return
+  gate.showModal()
+  gate.focus({ preventScroll: true })
+  syncLock()
+}
+
 function route() {
   const { name, id } = parseHash()
   if (name === 'admin') {
     if (dialog.open) closeDetail(true)
+    if (gate.open) dismissGate()
     section = 'admin'; setChrome()
     renderAdmin({ root: app, state, toast, reload: load })
     return
@@ -56,6 +75,7 @@ function route() {
   if (!SECTIONS[name]) { history.replaceState(null, '', '#homeworks'); route(); return }
   if (name !== section) { Object.assign(state, FILTERS); section = name; renderPage(); window.scrollTo(0, 0) }
   if (id && state.data) { if (!dialog.open || openId !== id) openDetail(id, false) } else if (!id && dialog.open) closeDetail(true)
+  maybeShowGate()
 }
 
 function setChrome() {
@@ -188,7 +208,7 @@ function openDetail(id, push) {
   if (!dialog.open) returnFocusKey = keyOf(document.activeElement)
   renderDetail()
   if (push) { history.pushState(null, '', `#${section}/${encodeURIComponent(id)}`); pushedDetail = true }
-  if (!dialog.open) { dialog.showModal(); document.documentElement.classList.add('is-locked') }
+  if (!dialog.open) { dialog.showModal(); syncLock() }
   sheet.querySelector('.sheet-body')?.scrollTo(0, 0)
   sheet.querySelector('[data-action="close"]')?.focus({ preventScroll: true })
   if (section === 'notices') refresh()
@@ -197,7 +217,7 @@ function openDetail(id, push) {
 function closeDetail(fromHistory) { closingFromHistory = fromHistory; dialog.close() }
 
 dialog.addEventListener('close', () => {
-  document.documentElement.classList.remove('is-locked')
+  syncLock()
   document.body.append(toastEl)
   openId = ''
   if (closingFromHistory) closingFromHistory = false
@@ -276,7 +296,7 @@ app.addEventListener('change', event => {
 function resetSearch() { const input = searchInput(); if (input) input.value = ''; update({ query: '', limit: PAGE }) }
 
 addEventListener('keydown', event => {
-  if (event.isComposing || dialog.open || !SECTIONS[section]) return
+  if (event.isComposing || dialog.open || gate.open || !SECTIONS[section]) return
   const active = document.activeElement
   const typing = active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)
   const shortcut = ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey)
@@ -286,6 +306,17 @@ addEventListener('keydown', event => {
   searchInput()?.select()
 })
 addEventListener('hashchange', route)
+gate.addEventListener('close', () => { gateDismissed = true; syncLock() })
+gate.addEventListener('click', event => {
+  if (event.target.closest('[data-action="close-gate"]')) { dismissGate(); return }
+  const choice = event.target.closest('[data-gate]')
+  if (!choice || !gate.contains(choice)) return
+  event.preventDefault()
+  const next = choice.dataset.gate === 'materials' ? 'materials' : 'notices'
+  dismissGate()
+  const [current] = location.hash.slice(1).split('/')
+  if (current !== next) location.hash = next
+})
 
 async function load() {
   state.error = ''

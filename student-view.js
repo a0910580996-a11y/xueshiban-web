@@ -1,6 +1,6 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261122-1'
-import { CLASSES, CATEGORIES, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261122-1'
-import { icon } from './icons.js?v=20261122-1'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261213-2'
+import { CLASSES, CATEGORIES, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261213-2'
+import { icon } from './icons.js?v=20261213-2'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -135,6 +135,23 @@ function selectChip(action, label, options, value) {
   return `<label class="select-chip"><span class="visually-hidden">${label}</span><select data-action="${action}">${options.map(([id, text]) => `<option value="${e(id)}"${id === value ? ' selected' : ''}>${e(text)}</option>`).join('')}</select>${icon('chevron-down')}</label>`
 }
 
+function examSchedule(data) {
+  const schedule = data && data.examSchedule
+  const rows = schedule && Array.isArray(schedule.items) ? schedule.items : []
+  if (!rows.length) return ''
+  const items = rows.map(item => {
+    const note = item.note ? `<span>${e(item.note)}</span>` : ''
+    return `<li class="exam-item">
+    <div class="exam-when"><span class="exam-date">${e(item.date || '')}</span><span class="exam-week">${e(item.weekday || '')}</span></div>
+    <div class="exam-main"><span class="exam-subject">${e(item.subject || '')}</span><span class="exam-meta"><span>${e(item.time || '')}</span><span>${e(item.place || '')}</span>${note}</span></div>
+  </li>`
+  }).join('')
+  return `<section class="exam-board" aria-label="${e(schedule.title || '期末考试安排')}">
+    <div class="exam-board-head"><h2>${e(schedule.title || '期末考试安排')}</h2>${schedule.note ? `<p>${e(schedule.note)}</p>` : ''}</div>
+    <ol class="exam-list">${items}</ol>
+  </section>`
+}
+
 function body(data, kind, all, state, now) {
   const { done } = prefs(state)
   const query = { ...state, done }
@@ -144,7 +161,7 @@ function body(data, kind, all, state, now) {
   const title = keyword ? `搜索“${e(keyword)}”` : state.subject !== 'all' ? e(normalizeCourse(state.subject)) : kind === 'notices' && state.filter !== 'all' ? CATEGORIES.notices[state.filter] || SECTIONS[kind].all : SECTIONS[kind].all
   const shown = list.slice(0, state.limit)
   const rest = list.length - shown.length
-  return `${segments(kind, all, scoped, state, done, now)}
+  return `${kind === 'notices' ? examSchedule(data) : ''}${segments(kind, all, scoped, state, done, now)}
 <div class="results-head">
   <h2 class="results-title" data-count="${list.length}" data-unit="${SECTIONS[kind].unit}"><span class="results-name">${title}</span><span class="results-count">${list.length} ${SECTIONS[kind].unit}</span></h2>
   <div class="results-tools">${resultsTools(kind, all, list, state)}</div>
