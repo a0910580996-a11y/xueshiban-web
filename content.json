@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T08:31:22.810Z",
+  "updatedAt": "2026-12-13T08:56:46.014Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -668,42 +668,6 @@
       ]
     },
     {
-      "id": "material-db272762446689ee",
-      "title": "习概 主观题",
-      "subject": "习近平新时代中国特色社会主义思想概论",
-      "category": "review",
-      "description": "历史学习资料，仅供参考，不代表本学期考试范围。",
-      "targetClasses": [
-        "all"
-      ],
-      "status": "published",
-      "attachments": [
-        {
-          "name": "习概 主观题(1).docx",
-          "url": "files/db272762446689ee8781210397c1744b0031aa6ed2e610bd65871d93cdba7eed.docx",
-          "size": 24835
-        }
-      ]
-    },
-    {
-      "id": "material-797b3396d281b159",
-      "title": "习概大题",
-      "subject": "习近平新时代中国特色社会主义思想概论",
-      "category": "review",
-      "description": "历史学习资料，仅供参考，不代表本学期考试范围。",
-      "targetClasses": [
-        "all"
-      ],
-      "status": "published",
-      "attachments": [
-        {
-          "name": "1.习概大题docx-.docx",
-          "url": "files/797b3396d281b159d5ce533cfe94570245ee16ad52eaf18dbd9084b74868f22b.docx",
-          "size": 20662
-        }
-      ]
-    },
-    {
       "id": "material-ef95b77ae9138f35",
       "title": "习近平新时代中国特色社会主义思想概论作业练习题",
       "subject": "习近平新时代中国特色社会主义思想概论",
@@ -918,6 +882,78 @@
           "name": "数学分析作业题目汇编（紧凑版）.docx",
           "url": "files/41ff705c235f447c8231c88b39124e1256d2709d638445620d933e2042fe29fd.docx",
           "size": 401880
+        }
+      ]
+    },
+    {
+      "id": "material-9400b9538560b1f1",
+      "title": "本学期｜习概考试重点",
+      "subject": "习近平新时代中国特色社会主义思想概论",
+      "category": "review",
+      "period": "current",
+      "description": "本学期资料。老师指定的复习重点之一：考试重点。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "11-考试重点.pdf",
+          "url": "files/9400b9538560b1f17bcb0f953315793fc67092c2f76bbb64bd1c7ddd2aa3b350.pdf",
+          "size": 567797
+        },
+        {
+          "name": "11-考试重点.doc",
+          "url": "files/df7eb30638c7941a9b56a721a7ebd8cb1f76b8833aeb888123a98db7f9f8cf44.doc",
+          "size": 60416
+        }
+      ]
+    },
+    {
+      "id": "material-98c624ea860cecd0",
+      "title": "本学期｜习概重点题目-参考",
+      "subject": "习近平新时代中国特色社会主义思想概论",
+      "category": "review",
+      "period": "current",
+      "description": "本学期资料。老师指定的复习重点之一：重点题目参考，含简答题和论述题。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "12-重点题目-参考.pdf",
+          "url": "files/98c624ea860cecd002345d4e24e57e2c1dc4284575a7608d985de4cdbdcba8c5.pdf",
+          "size": 477264
+        },
+        {
+          "name": "12-重点题目-参考.doc",
+          "url": "files/c5bb0cfd483196c970ad62edf704dcc6d5edc2cd35baa4b3e52f96ba4dcd53a9.doc",
+          "size": 50176
+        }
+      ]
+    },
+    {
+      "id": "material-f83df9c6f39dd8dc",
+      "title": "本学期｜习概背诵",
+      "subject": "习近平新时代中国特色社会主义思想概论",
+      "category": "review",
+      "period": "current",
+      "description": "本学期资料。老师指定的复习重点之一：背诵版。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "6-背诵.pdf",
+          "url": "files/f83df9c6f39dd8dc254b123a27ccc4354eb7bda06dc0256b46f2950ee4ed49c4.pdf",
+          "size": 352156
+        },
+        {
+          "name": "6-背诵.doc",
+          "url": "files/65446db4fc99497a1e0627d8efc60b262ddfb34b6c10f2f9088bbb603c758cc5.doc",
+          "size": 48640
         }
       ]
     }
