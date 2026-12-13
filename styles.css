@@ -674,7 +674,7 @@ body[data-section="admin"] .class-switch { display: none; }
 }
 
 @media (forced-colors: active) {
-  .check::before, .segment[aria-pressed="true"], .facet[aria-pressed="true"], .tab.is-active { border: 2px solid CanvasText; }
+  .check::before, .segment[aria-pressed="true"], .facet[aria-pressed="true"], .tab.is-active, .gate { border: 2px solid CanvasText; }
 }
 
 .exam-board { margin: 0 0 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-1); overflow: hidden; }
@@ -690,3 +690,27 @@ body[data-section="admin"] .class-switch { display: none; }
 .exam-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .exam-subject { font-size: 15px; font-weight: 600; line-height: 1.45; }
 .exam-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+.gate {
+  width: min(420px, calc(100% - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 16px 18px 20px;
+  border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-3); overflow: auto;
+}
+.gate[open] { animation: sheet-in var(--t-slow) var(--ease); }
+.gate:focus, .gate:focus-visible { outline: none; }
+.gate::backdrop { background: var(--scrim); }
+.gate[open]::backdrop { animation: fade-in var(--t) ease-out; }
+.gate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gate-kicker { font-size: 13px; font-weight: 500; color: var(--ink-3); }
+.gate-close { margin-right: -8px; color: var(--ink-2); }
+.gate-title { margin-top: 2px; font: 700 28px/1.25 var(--font-serif); letter-spacing: .04em; }
+.gate-choices { display: grid; gap: 12px; margin-top: 18px; }
+.gate-choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); text-align: left;
+  transition: background var(--t-fast), border-color var(--t-fast);
+}
+.gate-choice:hover { background: var(--hover); }
+.gate-choice--materials { border-color: transparent; background: var(--brand-soft); }
+.gate-choice--materials:hover { background: var(--brand-soft); }
+.gate-choice-title { font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.gate-choice-note { font-size: 13px; line-height: 1.5; color: var(--ink-3); }

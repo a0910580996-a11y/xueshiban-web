@@ -34,6 +34,22 @@ test('深色主题的两处令牌保持一致', () => {
   assert.deepEqual(tokens(':root:not([data-theme="light"])'), manual)
 })
 
+test('入学弹窗只有右上角关闭，两个入口分别去资料库和通知', () => {
+  const html = read('index.html')
+  const app = read('app.js')
+  assert.match(html, /id="gate"/)
+  assert.match(html, /aria-label="关闭"/)
+  assert.match(html, /href="#materials"/)
+  assert.match(html, /href="#notices"/)
+  assert.match(html, /备考资料/)
+  assert.match(html, /考试通知/)
+  assert.doesNotMatch(html, /先看作业/)
+  assert.doesNotMatch(app, /先看作业/)
+  assert.match(app, /gateDismissed/)
+  assert.doesNotMatch(app, /localStorage\.setItem\('xueshiban:gate/)
+  assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/)
+})
+
 test('CSP 不放宽，页面不含内联脚本、内联样式或未定义图标', () => {
   const html = read('index.html')
   const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1]
