@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-09T08:55:06.815Z",
+  "updatedAt": "2026-12-13T05:14:59.975Z",
   "homeworks": [
     {
       "id": "711f845c-29c8-434a-889a-3fcf42d7d146",
@@ -992,6 +992,78 @@
           "name": "python期中考试大题.docx",
           "url": "files/725a49d0bed7a9583769b3207223d6a9328936179e2bf361b59ffc0f3131db67.docx",
           "size": 12765
+        }
+      ]
+    },
+    {
+      "id": "material-ab8eefd44fdd2612",
+      "title": "概率论与数理统计作业题目汇编（答题留白版）",
+      "subject": "概率论与数理统计",
+      "category": "review",
+      "description": "本学期作业题目汇编（答题留白版），每题独立起页，题目下方留白供演算书写。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "概率论与数理统计作业题目汇编（答题留白版）.docx",
+          "url": "files/ab8eefd44fdd261207758abd99a6fc80fbd5e01e9e7a3ddd954dfa4bdecb2492.docx",
+          "size": 173099
+        }
+      ]
+    },
+    {
+      "id": "material-7021f7614cafda96",
+      "title": "概率论与数理统计作业题目汇编（紧凑版）",
+      "subject": "概率论与数理统计",
+      "category": "review",
+      "description": "本学期作业题目汇编（紧凑版）。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "概率论与数理统计作业题目汇编（紧凑版）.docx",
+          "url": "files/7021f7614cafda961a5fb790d9ce81e930273bee32fb4f99280721d6abcbf0d4.docx",
+          "size": 172658
+        }
+      ]
+    },
+    {
+      "id": "material-f0cfb0e2090182f4",
+      "title": "数学分析作业题目汇编（答题留白版）",
+      "subject": "数学分析三",
+      "category": "review",
+      "description": "本学期作业题目汇编（答题留白版），每题独立起页，题目下方留白供演算书写。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "数学分析作业题目汇编（答题留白版）.docx",
+          "url": "files/f0cfb0e2090182f48d456537685039cdb9aaac0a37e0523392fe5be83dca30eb.docx",
+          "size": 402234
+        }
+      ]
+    },
+    {
+      "id": "material-41ff705c235f447c",
+      "title": "数学分析作业题目汇编（紧凑版）",
+      "subject": "数学分析三",
+      "category": "review",
+      "description": "本学期作业题目汇编（紧凑版）。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "数学分析作业题目汇编（紧凑版）.docx",
+          "url": "files/41ff705c235f447c8231c88b39124e1256d2709d638445620d933e2042fe29fd.docx",
+          "size": 401880
         }
       ]
     }
