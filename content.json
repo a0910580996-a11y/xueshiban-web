@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T08:56:46.014Z",
+  "updatedAt": "2026-12-13T09:45:04.700Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -954,6 +954,25 @@
           "name": "6-背诵.doc",
           "url": "files/65446db4fc99497a1e0627d8efc60b262ddfb34b6c10f2f9088bbb603c758cc5.doc",
           "size": 48640
+        }
+      ]
+    },
+    {
+      "id": "material-f795a5ec98dac638",
+      "title": "本学期｜数学分析三期末总复习",
+      "subject": "数学分析三",
+      "category": "review",
+      "period": "current",
+      "description": "本学期资料。数学分析三期末总复习课件（嘉应学院数学学院，2026年12月）：考点梳理、例题精讲、模拟训练，含模拟试卷及参考答案。课件所有例题与模拟题均为改编题，用于掌握方法，与正式试卷不同。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "数学分析III期末总复习.pdf",
+          "url": "files/f795a5ec98dac638fd5ac9005fd9627e02940a56f3d16136562d4079c2251484.pdf",
+          "size": 310668
         }
       ]
     }
