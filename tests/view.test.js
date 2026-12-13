@@ -144,9 +144,11 @@ test('已发布期末考试安排按时间排列，大学语文不写未确认�
   assert.equal(data.materials.filter(item => item.title.includes('作业题目汇编')).length, 4)
 })
 
-test('概率统计视频作业已发布，习概只保留标明往年的练习题', () => {
+test('概率统计视频作业已发布，习概三份里只有练习题标往年', () => {
   const data = validateContent(JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8')))
   assert.equal(data.updatedAt, '2026-12-13T08:31:22.810Z')
+  assert.equal(data.homeworks.length, 5)
+  assert.equal(data.materials.length, 46)
   const titles = ['第六章习题', '模拟课堂教学视频作业', 'P234 第 1 题 (1)(3)', 'P234 第 5 题', '2026概率统计_视频作业']
   assert.deepEqual(data.homeworks.map(item => item.title), titles)
   const video = data.homeworks.at(-1)
@@ -160,16 +162,19 @@ test('概率统计视频作业已发布，习概只保留标明往年的练习�
   assert.deepEqual(video.targetClasses, ['all'])
   assert.deepEqual(video.attachments, [])
   const xigai = data.materials.filter(item => item.subject === '习近平新时代中国特色社会主义思想概论')
-  assert.deepEqual(xigai.map(item => item.id), ['material-ef95b77ae9138f35'])
-  assert.equal(xigai[0].title, '习近平新时代中国特色社会主义思想概论作业练习题')
-  assert.equal(xigai[0].period, 'past')
-  assert.match(xigai[0].description, /往年/)
-  assert.doesNotMatch(xigai[0].description, /20\d{2}/)
-  assert.equal(data.materials.some(item => item.period && item.period !== 'past'), false)
+  assert.deepEqual(xigai.map(item => [item.id, item.title, item.period]), [
+    ['material-db272762446689ee', '习概 主观题', undefined],
+    ['material-797b3396d281b159', '习概大题', undefined],
+    ['material-ef95b77ae9138f35', '习近平新时代中国特色社会主义思想概论作业练习题', 'past']
+  ])
+  assert.equal(xigai[0].description, '历史学习资料，仅供参考，不代表本学期考试范围。')
+  assert.equal(xigai[1].description, '历史学习资料，仅供参考，不代表本学期考试范围。')
+  assert.match(xigai[2].description, /往年/)
+  assert.doesNotMatch(xigai[2].description, /20\d{2}/)
   assert.equal(data.materials.filter(item => item.period === 'past').length, 1)
+  assert.equal(data.materials.some(item => item.period === 'current'), false)
   assert.equal(data.materials.filter(item => /作业题目汇编/.test(item.title)).length, 4)
   assert.equal(data.notices.length, 0)
-  assert.equal(/习概 主观题|习概大题/.test(JSON.stringify(data.materials)), false)
 })
 
 test('页面摘要说明最近的截止时间，模板不输出内联样式（CSP 会拦截）', () => {
