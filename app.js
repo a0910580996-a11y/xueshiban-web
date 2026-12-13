@@ -1,7 +1,7 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261213-2'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView } from './student-view.js?v=20261213-2'
-import { icon } from './icons.js?v=20261213-2'
-import { renderAdmin } from './admin.js?v=20261213-2'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261213-3'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView } from './student-view.js?v=20261213-3'
+import { icon } from './icons.js?v=20261213-3'
+import { renderAdmin } from './admin.js?v=20261213-3'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -14,7 +14,7 @@ const themeButton = document.querySelector('#theme-toggle')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const coarsePointer = matchMedia('(pointer: coarse)')
 const PAGE = 24
-const FILTERS = { filter: 'all', subject: 'all', format: 'all', query: '', limit: PAGE }
+const FILTERS = { filter: 'all', subject: 'all', format: 'all', period: 'all', query: '', limit: PAGE }
 const THEMES = { auto: ['跟随系统', 'auto'], light: ['浅色', 'sun'], dark: ['深色', 'moon'] }
 
 const storage = {
@@ -278,6 +278,7 @@ app.addEventListener('click', event => {
   if (!target || !app.contains(target)) return
   const { action, value = '', id = '' } = target.dataset
   if (action === 'filter') update({ filter: value, limit: PAGE })
+  else if (action === 'period') update({ period: value, limit: PAGE })
   else if (action === 'subject') { update({ subject: value, limit: PAGE }); revealSelectedFacet() }
   else if (action === 'reset') resetFilters()
   else if (action === 'more') showMore()

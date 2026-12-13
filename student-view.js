@@ -1,6 +1,6 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261213-2'
-import { CLASSES, CATEGORIES, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261213-2'
-import { icon } from './icons.js?v=20261213-2'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261213-3'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261213-3'
+import { icon } from './icons.js?v=20261213-3'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -20,7 +20,7 @@ const FOOTNOTES = {
 const prefs = state => ({ done: state.done || [], read: state.read || [] })
 const classLabel = id => CLASSES.find(([value]) => value === id)?.[1] || ''
 const isPending = (item, done, now) => !done.includes(item.id) && !deadlineState(item.deadline, now).expired
-const isFiltered = (state, kind) => state.subject !== 'all' || state.filter !== 'all' || Boolean(state.query.trim()) || (kind === 'materials' && state.format !== 'all')
+const isFiltered = (state, kind) => state.subject !== 'all' || state.filter !== 'all' || Boolean(state.query.trim()) || (kind === 'materials' && (state.format !== 'all' || (state.period || 'all') !== 'all'))
 const platformOf = value => typeof value === 'string' && Object.hasOwn(SUBMISSION_PLATFORMS, value) && value !== 'none' ? SUBMISSION_PLATFORMS[value] : null
 const meta = parts => parts.filter(Boolean).map(part => `<span>${e(part)}</span>`).join('')
 const courseKicker = subject => `<span class="dot" data-tone="${courseTone(subject)}"></span>${e(shortCourse(subject))}`
@@ -119,6 +119,17 @@ function segments(kind, all, scoped, state, done, now) {
   return `<div class="segmented" role="group" aria-label="${kind === 'homeworks' ? '按状态筛选' : '按用途筛选'}" data-keep-scroll="segments">${options.map(([value, label, count]) => `<button class="segment" type="button" data-action="filter" data-value="${value}" aria-pressed="${state.filter === value}">${label}<span class="segment-count">${count}</span></button>`).join('')}</div>`
 }
 
+function periodFilter(data, kind, state, done) {
+  if (kind !== 'materials') return ''
+  const selected = state.period || 'all'
+  const pool = visibleItems(data, kind, { ...state, done, period: 'all', filter: 'all' })
+  const options = [['all', '全部'], ...Object.entries(MATERIAL_PERIODS)]
+  return `<div class="period-filter"><span class="period-filter-label" id="period-filter-label">时期</span><div class="segmented" role="group" aria-labelledby="period-filter-label" data-keep-scroll="periods">${options.map(([value, label]) => {
+    const count = value === 'all' ? pool.length : pool.filter(item => item.period === value).length
+    return `<button class="segment" type="button" data-action="period" data-value="${value}" aria-pressed="${selected === value}">${label}<span class="segment-count">${count}</span></button>`
+  }).join('')}</div></div>`
+}
+
 function resultsTools(kind, all, list, state) {
   const tools = []
   if (isFiltered(state, kind)) tools.push('<button class="text-button" type="button" data-action="reset">清除筛选</button>')
@@ -161,7 +172,7 @@ function body(data, kind, all, state, now) {
   const title = keyword ? `搜索“${e(keyword)}”` : state.subject !== 'all' ? e(normalizeCourse(state.subject)) : kind === 'notices' && state.filter !== 'all' ? CATEGORIES.notices[state.filter] || SECTIONS[kind].all : SECTIONS[kind].all
   const shown = list.slice(0, state.limit)
   const rest = list.length - shown.length
-  return `${kind === 'notices' ? examSchedule(data) : ''}${segments(kind, all, scoped, state, done, now)}
+  return `${kind === 'notices' ? examSchedule(data) : ''}${periodFilter(data, kind, state, done)}${segments(kind, all, scoped, state, done, now)}
 <div class="results-head">
   <h2 class="results-title" data-count="${list.length}" data-unit="${SECTIONS[kind].unit}"><span class="results-name">${title}</span><span class="results-count">${list.length} ${SECTIONS[kind].unit}</span></h2>
   <div class="results-tools">${resultsTools(kind, all, list, state)}</div>
@@ -198,7 +209,7 @@ function emptyState(kind, all, state) {
     const scoped = state.classId !== 'all'
     return box('inbox', scoped ? `${e(classLabel(state.classId))}暂时没有${noun}` : `暂时没有${noun}`, kind === 'materials' ? '资料整理好后会按课程出现在这里。' : '发布后会自动出现在这里，不用再翻聊天记录。', scoped ? '<button class="button button--secondary" type="button" data-action="all-classes">查看全部班级</button>' : '')
   }
-  const courseOnly = state.subject !== 'all' && state.filter === 'all' && !state.query.trim() && state.format === 'all'
+  const courseOnly = state.subject !== 'all' && state.filter === 'all' && !state.query.trim() && state.format === 'all' && (state.period || 'all') === 'all'
   if (courseOnly) return box('inbox', `${e(shortCourse(state.subject))}还没有${noun}`, '内容发布后会出现在这里。', '<button class="button button--secondary" type="button" data-action="subject" data-value="all">查看全部课程</button>')
   return box('search', '没有找到匹配的内容', '换个关键词试试，或清除筛选条件。', '<button class="button button--secondary" type="button" data-action="reset">清除筛选</button>')
 }
@@ -243,6 +254,11 @@ ${icon('chevron-right', 'row-chevron')}
 </article>`
 }
 
+function periodTag(item) {
+  const label = MATERIAL_PERIODS[item.period]
+  return label ? `<span class="tag" data-period="${e(item.period)}">${e(label)}</span>` : ''
+}
+
 export function materialCard(item, { hide = '' } = {}) {
   const files = item.attachments
   const size = files.reduce((sum, file) => sum + (file.size || 0), 0)
@@ -250,6 +266,7 @@ export function materialCard(item, { hide = '' } = {}) {
 <button class="row-main" type="button" data-action="open" data-id="${e(item.id)}">
 ${fileBadge(fileExtension(files[0]?.name))}
 <span class="row-text"><span class="row-title">${e(item.title)}</span><span class="row-meta">${meta([hide !== 'course' && normalizeCourse(item.subject) && shortCourse(item.subject), hide !== 'category' && CATEGORIES.materials[item.category], files.length > 1 && `${files.length} 个版本`, size && formatSize(size), item.year && `${item.year} 年版`])}</span></span>
+${periodTag(item)}
 ${icon('chevron-right', 'row-chevron')}
 </button>
 </article>`
@@ -280,8 +297,10 @@ export function detailView(item, kind, state = {}, now = new Date()) {
   } else if (kind === 'notices') {
     kicker = `<span class="tag" data-category="${e(item.category)}">${e(CATEGORIES.notices[item.category] || '通知')}</span>`
   } else {
-    kicker = normalizeCourse(item.subject) ? courseKicker(item.subject) : '资料'
+    const period = MATERIAL_PERIODS[item.period]
+    kicker = `${periodTag(item)}${normalizeCourse(item.subject) ? courseKicker(item.subject) : period ? '' : '资料'}`
     if (normalizeCourse(item.subject)) facts.push(['课程', normalizeCourse(item.subject)])
+    if (period) facts.push(['学期', period])
     facts.push(['用途', CATEGORIES.materials[item.category] || '其他'])
     if (item.year) facts.push(['年份', `${item.year} 年版`])
   }

@@ -1,5 +1,5 @@
-import { REPOSITORY } from './config.js?v=20261213-2'
-import { validateContent } from './domain.js?v=20261213-2'
+import { REPOSITORY } from './config.js?v=20261213-3'
+import { validateContent } from './domain.js?v=20261213-3'
 
 const root = `https://api.github.com/repos/${REPOSITORY.owner}/${REPOSITORY.name}`
 export function createPublisher(token, fetcher = fetch) {
