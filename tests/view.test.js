@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { groupHomeworks, formatDate, dueGroup } from '../domain.js'
+import { readFileSync } from 'node:fs'
+import { groupHomeworks, formatDate, dueGroup, validateContent } from '../domain.js'
 import { shortCourse, courseTone, courseRank, TONE_COUNT } from '../courses.js'
 import { homeworkRow, noticeRow, detailView, navCounts, studentView, submissionLink } from '../student-view.js'
 import { icon } from '../icons.js'
@@ -79,6 +80,68 @@ test('导航徽标按班级统计待完成作业与未读通知', () => {
   const data = { homeworks: [hw('a', '2026-10-09'), hw('b', '2026-10-09', { targetClasses: ['class_2'] }), hw('c', '2026-10-01')], notices: [{ id: 'n', title: 'n', category: 'course', targetClasses: ['all'], attachments: [], status: 'published' }], materials: [] }
   assert.deepEqual(navCounts(data, { classId: 'class_1', done: [], read: [] }, now), { homeworks: 1, notices: 1 })
   assert.deepEqual(navCounts(data, { classId: 'all', done: ['a'], read: ['n'] }, now), { homeworks: 1, notices: 0 })
+})
+
+test('通知页顶部直接列出期末考试安排，不必点进通知', () => {
+  const schedule = {
+    title: '期末考试安排',
+    note: '按考试时间从早到晚 · 以学校最终通知为准',
+    items: [
+      { date: '12月22日', weekday: '周二', time: '上课时间', subject: '大学语文随堂考（开卷）', place: '百年纪念大楼219', note: '时长 100 分钟' },
+      { date: '12月30日', weekday: '周三', time: '09:00–11:00', subject: '大学英语（三）', place: '田师416' }
+    ]
+  }
+  const notice = { id: 'n', title: '【考试通知】数学2503班期末考试安排', category: 'exam', description: '点进去才看得到的正文', targetClasses: ['all'], attachments: [], status: 'published', updatedAt: '2026-12-09T08:55:06.815Z' }
+  const data = { homeworks: [], notices: [notice], materials: [], examSchedule: schedule }
+  const html = studentView(data, baseState, 'notices', now)
+  const board = html.indexOf('class="exam-board"')
+  const row = html.indexOf('class="row notice-row')
+  assert.ok(board >= 0 && board < row)
+  assert.match(html, /期末考试安排/)
+  assert.match(html, /按考试时间从早到晚 · 以学校最终通知为准/)
+  assert.match(html, /上课时间/)
+  assert.match(html, /百年纪念大楼219/)
+  assert.match(html, /时长 100 分钟/)
+  const boardHtml = html.slice(board, row)
+  assert.match(boardHtml, /上课时间/)
+  assert.match(boardHtml, /百年纪念大楼219/)
+  assert.doesNotMatch(boardHtml, /10:00/)
+  assert.doesNotMatch(boardHtml, /Python/i)
+  assert.doesNotMatch(boardHtml, /监考/)
+  assert.doesNotMatch(boardHtml, /点进去才看得到的正文/)
+  assert.doesNotMatch(studentView(data, baseState, 'homeworks', now), /exam-board/)
+  assert.doesNotMatch(studentView(data, baseState, 'materials', now), /exam-board/)
+  assert.doesNotMatch(studentView({ ...data, examSchedule: { title: '期末考试安排', items: [] } }, baseState, 'notices', now), /exam-board/)
+  const escaped = studentView({ ...data, examSchedule: { title: '<script>', note: '"注意"', items: [{ date: '<b>', weekday: '', time: '', subject: '', place: '' }] } }, baseState, 'notices', now)
+  assert.ok(!escaped.includes('<script>') && !escaped.includes('<b>'))
+  assert.match(escaped, /&lt;script&gt;/)
+  assert.match(escaped, /&lt;b&gt;/)
+  assert.match(escaped, /&quot;注意&quot;/)
+})
+
+test('已发布期末考试安排按时间排列，大学语文不写未确认钟点', () => {
+  const before = JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8'))
+  const data = validateContent(before)
+  const items = data.examSchedule.items
+  assert.equal(data.examSchedule.title, '期末考试安排')
+  assert.equal(data.examSchedule.note, '按考试时间从早到晚 · 以学校最终通知为准')
+  assert.deepEqual(items.map(item => [item.date, item.weekday, item.time, item.subject, item.place, item.note || '']), [
+    ['12月22日', '周二', '上课时间', '大学语文随堂考（开卷）', '百年纪念大楼219', '时长 100 分钟'],
+    ['12月30日', '周三', '09:00–11:00', '大学英语（三）', '田师416', ''],
+    ['12月30日', '周三', '14:30–16:30', '习近平新时代中国特色社会主义思想概论', '田师416', ''],
+    ['12月31日', '周四', '09:00–11:00', '心理学', '田师415', ''],
+    ['1月4日', '周一', '09:00–11:00', '中国近现代史纲要', '田师100', ''],
+    ['1月6日', '周三', '09:00–11:00', '概率论与数理统计', '田师416', ''],
+    ['1月8日', '周五', '09:00–11:00', '数学分析Ⅲ', '田师601', '']
+  ])
+  const scheduleText = JSON.stringify(data.examSchedule)
+  assert.equal(/python/i.test(scheduleText), false)
+  assert.equal(scheduleText.includes('10:00'), false)
+  assert.equal(scheduleText.includes('监考'), false)
+  const preserved = ['homeworks', 'notices', 'materials']
+  assert.deepEqual(preserved.map(key => data[key]), preserved.map(key => before[key]))
+  assert.equal(data.notices.find(item => item.id === 'a7711344-5138-4d07-a211-b170bcfbb59d').description.includes('大学语文是 12 月 22 日随堂考'), true)
+  assert.equal(data.materials.filter(item => item.title.includes('作业题目汇编')).length, 4)
 })
 
 test('页面摘要说明最近的截止时间，模板不输出内联样式（CSP 会拦截）', () => {
