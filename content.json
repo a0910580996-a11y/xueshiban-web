@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T09:45:04.700Z",
+  "updatedAt": "2026-12-14T01:29:46.648Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -973,6 +973,54 @@
           "name": "数学分析III期末总复习.pdf",
           "url": "files/f795a5ec98dac638fd5ac9005fd9627e02940a56f3d16136562d4079c2251484.pdf",
           "size": 310668
+        }
+      ]
+    },
+    {
+      "id": "material-be09d51c41565a65",
+      "title": "本学期｜纲要复习测试",
+      "subject": "中国近现代史纲要",
+      "category": "review",
+      "period": "current",
+      "description": "本学期资料。古月老师 2026 年 12 月发的期末复习材料：《中国近现代史纲要》题库，含单项选择题 161 题、判断题 70 题，题目中已标出答案。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "纲要复习测试.pdf",
+          "url": "files/be09d51c41565a65ec4b3b1b2f8aec895506f5ac7c586adea62cb95e0c675f53.pdf",
+          "size": 792545
+        },
+        {
+          "name": "纲要复习测试.docx",
+          "url": "files/75f770a5fcf7852f1391c0513a192d84255a3d512b2201032463561f35c7ddb7.docx",
+          "size": 57560
+        }
+      ]
+    },
+    {
+      "id": "material-a59daa7e1e3e0a30",
+      "title": "本学期｜纲要课堂练习",
+      "subject": "中国近现代史纲要",
+      "category": "review",
+      "period": "current",
+      "description": "本学期资料。古月老师 2026 年 12 月发的期末复习材料：按第一至第七章编排的课堂练习，每章含单选题和多选题，章末附答案。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "课堂练习.pdf",
+          "url": "files/a59daa7e1e3e0a3060a6400688a8bc633901e196a776c6d79846ee54fb8ea862.pdf",
+          "size": 1175662
+        },
+        {
+          "name": "课堂练习.docx",
+          "url": "files/779f6d4f0e58233d8dbdc727a3fa92f8ddb8a14ab6a5dfc8e09d5274882bf7d8.docx",
+          "size": 80788
         }
       ]
     }
