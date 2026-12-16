@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T01:29:46.648Z",
+  "updatedAt": "2026-12-16T03:12:22.757Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -1021,6 +1021,35 @@
           "name": "课堂练习.docx",
           "url": "files/779f6d4f0e58233d8dbdc727a3fa92f8ddb8a14ab6a5dfc8e09d5274882bf7d8.docx",
           "size": 80788
+        }
+      ]
+    },
+    {
+      "id": "material-00fe07334100fa3f",
+      "title": "本学期｜大学英语题库",
+      "subject": "大学英语三",
+      "category": "review",
+      "period": "current",
+      "description": "本学期资料。大学英语题库，含 Unit 1 至 Unit 6 习题、听力音频、答案及听力原文和翻译。说明：整张试卷约 60% 从本题库出原题。期末翻译题从翻译中的两篇（二十四节气、中国剪纸）二选一。压缩包内不含作文题。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "大学英语题库.zip",
+          "url": "files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip",
+          "size": 22014672
+        },
+        {
+          "name": "翻译.pdf",
+          "url": "files/c3923dfa180bb1815e0aca4186de2b4825729a084d491b5c2af18ed30f0010bf.pdf",
+          "size": 83329
+        },
+        {
+          "name": "答案及听力原文.pdf",
+          "url": "files/6dcc524d24aa4e94a4b5df18408adbad668ea094c09ceec2da0e43bac7351c9b.pdf",
+          "size": 162605
         }
       ]
     }
