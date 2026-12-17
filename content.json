@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-16T03:12:22.757Z",
+  "updatedAt": "2026-12-17T08:09:46.989Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -818,72 +818,80 @@
       "title": "概率论与数理统计作业题目汇编（答题留白版）",
       "subject": "概率论与数理统计",
       "category": "review",
-      "description": "本学期作业题目汇编（答题留白版），每题独立起页，题目下方留白供演算书写。",
+      "description": "本学期概率论与数理统计作业，共29份、86题，已补齐6.6、7.1、7.2。每题独立一页，题目下方留白供演算书写。保留题号和原题配图。更新至2026年12月17日。",
       "targetClasses": [
         "all"
       ],
       "status": "published",
       "attachments": [
         {
-          "name": "概率论与数理统计作业题目汇编（答题留白版）.docx",
-          "url": "files/ab8eefd44fdd261207758abd99a6fc80fbd5e01e9e7a3ddd954dfa4bdecb2492.docx",
-          "size": 173099
+          "name": "概率论与数理统计作业_答题留白版.docx",
+          "url": "files/1f856f0f3fb8a3fe6532077327c2b56c9c1270e36974d2eac723569b06821846.docx",
+          "size": 212085
         }
-      ]
+      ],
+      "period": "current",
+      "updatedAt": "2026-12-17T08:09:46.989Z"
     },
     {
       "id": "material-7021f7614cafda96",
       "title": "概率论与数理统计作业题目汇编（紧凑版）",
       "subject": "概率论与数理统计",
       "category": "review",
-      "description": "本学期作业题目汇编（紧凑版）。",
+      "description": "本学期概率论与数理统计作业，共29份、86题，已补齐6.6、7.1、7.2。紧凑排版，便于集中查看题目。保留题号和原题配图。更新至2026年12月17日。",
       "targetClasses": [
         "all"
       ],
       "status": "published",
       "attachments": [
         {
-          "name": "概率论与数理统计作业题目汇编（紧凑版）.docx",
-          "url": "files/7021f7614cafda961a5fb790d9ce81e930273bee32fb4f99280721d6abcbf0d4.docx",
-          "size": 172658
+          "name": "概率论与数理统计作业_紧凑版.docx",
+          "url": "files/b8c859f8f44e07702e02f8c187bfb8c3f877d9f04de08af586c5ff5376871c88.docx",
+          "size": 211559
         }
-      ]
+      ],
+      "period": "current",
+      "updatedAt": "2026-12-17T08:09:46.989Z"
     },
     {
       "id": "material-f0cfb0e2090182f4",
-      "title": "数学分析作业题目汇编（答题留白版）",
+      "title": "数学分析第3至第18次作业题目汇编（答题留白版）",
       "subject": "数学分析三",
       "category": "review",
-      "description": "本学期作业题目汇编（答题留白版），每题独立起页，题目下方留白供演算书写。",
+      "description": "本学期数学分析Ⅲ第3—18次作业，共16份、74题。每题独立一页，题目下方留白供演算书写。保留题号和原题配图。更新至2026年12月17日。",
       "targetClasses": [
         "all"
       ],
       "status": "published",
       "attachments": [
         {
-          "name": "数学分析作业题目汇编（答题留白版）.docx",
-          "url": "files/f0cfb0e2090182f48d456537685039cdb9aaac0a37e0523392fe5be83dca30eb.docx",
-          "size": 402234
+          "name": "数学分析第3至第18次作业_答题留白版.docx",
+          "url": "files/de2b384d844cfb57e95c08380d29b03d30aaf39fa3f664db3086ac763bb08bda.docx",
+          "size": 402817
         }
-      ]
+      ],
+      "period": "current",
+      "updatedAt": "2026-12-17T08:09:46.989Z"
     },
     {
       "id": "material-41ff705c235f447c",
-      "title": "数学分析作业题目汇编（紧凑版）",
+      "title": "数学分析第3至第18次作业题目汇编（紧凑版）",
       "subject": "数学分析三",
       "category": "review",
-      "description": "本学期作业题目汇编（紧凑版）。",
+      "description": "本学期数学分析Ⅲ第3—18次作业，共16份、74题。紧凑排版，便于集中查看题目。保留题号和原题配图。更新至2026年12月17日。",
       "targetClasses": [
         "all"
       ],
       "status": "published",
       "attachments": [
         {
-          "name": "数学分析作业题目汇编（紧凑版）.docx",
-          "url": "files/41ff705c235f447c8231c88b39124e1256d2709d638445620d933e2042fe29fd.docx",
-          "size": 401880
+          "name": "数学分析第3至第18次作业_紧凑版.docx",
+          "url": "files/2a2f93152ee566fb7d5e23ad7433e8c5f9d3a6503853958c0b8e978b0183b40d.docx",
+          "size": 402418
         }
-      ]
+      ],
+      "period": "current",
+      "updatedAt": "2026-12-17T08:09:46.989Z"
     },
     {
       "id": "material-9400b9538560b1f1",
