@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21T06:51:43.063224Z",
+  "updatedAt": "2026-12-21T06:59:06.890105Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -73,7 +73,28 @@
       "submissionPlatform": "chaoxing"
     }
   ],
-  "notices": [],
+  "notices": [
+    {
+      "id": "notice-python-final-20261229",
+      "title": "Python期末考试：12月29日14:30—16:00",
+      "subject": "Python语言程序设计",
+      "category": "exam",
+      "period": "current",
+      "status": "published",
+      "targetClasses": [
+        "all"
+      ],
+      "description": "考试科目：Python语言程序设计（课程代码11100602）\n考试时间：2026年12月29日（星期二）14:30—16:00\n考试地点：锡科315\n校区：江北校区\n所属学院：数学学院\n依据：考试安排截图，原图附后。",
+      "attachments": [
+        {
+          "name": "Python考试安排.png",
+          "url": "files/77c3137dd3e7c88117a896da3f5f6c1ad1d368514112c1004487a47ebba7689c.png",
+          "size": 8166
+        }
+      ],
+      "updatedAt": "2026-12-21T06:59:06.890105Z"
+    }
+  ],
   "materials": [
     {
       "subject": "Python语言程序设计",
