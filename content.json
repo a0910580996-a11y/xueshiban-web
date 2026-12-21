@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20T06:32:26.008633Z",
+  "updatedAt": "2026-12-21T06:49:39.503614Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -75,6 +75,76 @@
   ],
   "notices": [],
   "materials": [
+    {
+      "subject": "Python语言程序设计",
+      "category": "review",
+      "period": "current",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-21T06:49:39.503614Z",
+      "id": "material-python-current-choice",
+      "title": "本学期｜Python选择题与参考答案",
+      "description": "来源：赵鑫老师学习通《Python程序设计》资料→期末复习。第1—7章选择题，题目中已直接标有老师提供的参考答案，保留原文档。",
+      "attachments": [
+        {
+          "name": "（选择题）参考答案.docx",
+          "url": "files/f3721b28a3f9d1de28ca144473f1087b89928f8f76b7dba608bb6ef9b38729da.docx",
+          "size": 108179
+        }
+      ]
+    },
+    {
+      "subject": "Python语言程序设计",
+      "category": "review",
+      "period": "current",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-21T06:49:39.503614Z",
+      "id": "material-python-current-programming",
+      "title": "本学期｜Python编程复习与参考程序",
+      "description": "来源：赵鑫老师学习通课程“期末复习”。第2—7章编程复习题，含34处参考程序，保留题目、配图、表格和原程序。附编程题配套数据文件file1.txt、ihad.txt、result.txt。",
+      "attachments": [
+        {
+          "name": "编程复习题.docx",
+          "url": "files/2ad05467e5779baa7686a1afa71dc08d8476eb06336a76bdf12d6cf02db53c8a.docx",
+          "size": 32785
+        },
+        {
+          "name": "编程题配套文件.rar",
+          "url": "files/175ef5411788472943a7a85bfda1f5c0a444d572290b709aafa9a1d087a9b938.rar",
+          "size": 3967
+        }
+      ]
+    },
+    {
+      "subject": "Python语言程序设计",
+      "category": "review",
+      "period": "current",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-21T06:49:39.503614Z",
+      "id": "material-python-current-mock",
+      "title": "本学期｜Python模拟卷与完整复习包",
+      "description": "来源：赵鑫老师当前课程“期末复习”。O、P两套模拟卷分别为8页、9页，每套含20道选择题及6道编程题。完整ZIP另含全部4份课程原件、展开版模拟卷、配套数据和阅读说明。注意：模拟卷内的“选择题答案.xlsx”为空白答题表，部分.py为待完成文件；本目录未另提供两套模拟卷的完整答案。试卷页眉原标2025—2026学年，现按老师当前课程发布位置归入本学期复习。",
+      "attachments": [
+        {
+          "name": "Python期末复习资料.zip",
+          "url": "files/a91cc4c6031115d6b2c21f7720925c74f6f1984093a576b8ceae03af543b884d.zip",
+          "size": 825133
+        },
+        {
+          "name": "2026模拟试卷.rar",
+          "url": "files/519f61613b11e1f081980515e86b9af9a5568123c2c55fdd16d8c8496f9c05fd.rar",
+          "size": 328584
+        }
+      ]
+    },
     {
       "id": "material-e5e8586d7117fbd1",
       "title": "22级常微分方程期末复习（二）",
