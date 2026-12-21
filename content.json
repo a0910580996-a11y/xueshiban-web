@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20T06:32:26.008633Z",
+  "updatedAt": "2026-12-21T06:36:13.054509Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -1081,6 +1081,82 @@
         }
       ],
       "updatedAt": "2026-12-20T06:32:26.008633Z"
+    },
+    {
+      "id": "material-c8c8237a82f4fb2b",
+      "title": "本学期｜心理学课堂检测题（2026-2027学年第1学期）",
+      "subject": "心理学",
+      "category": "review",
+      "period": "current",
+      "description": "本学期心理老师发的复习资料。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "心理学_2026-2027学年第1学期_课堂检测题.pdf",
+          "url": "files/c8c8237a82f4fb2b5bbd9ae9353deb346761b5dad0c5caf450bfebaea4c45d78.pdf",
+          "size": 423873
+        }
+      ]
+    },
+    {
+      "id": "material-8d612a5485d449fe",
+      "title": "本学期｜心理学期中检测题参考答案与评分标准（2025-2026学年第2学期）",
+      "subject": "心理学",
+      "category": "review",
+      "period": "current",
+      "description": "本学期心理老师发的复习资料。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "心理学_2025-2026学年第2学期_期中检测题参考答案与评分标准.pdf",
+          "url": "files/8d612a5485d449fe271cee057ef0cd249e6efb90eedae1e46c98fbc85b081464.pdf",
+          "size": 552813
+        }
+      ]
+    },
+    {
+      "id": "material-db155f4d9e5faf62",
+      "title": "本学期｜心理学期末考试试卷（B卷）（2025-2026学年第二学期）",
+      "subject": "心理学",
+      "category": "review",
+      "period": "current",
+      "description": "本学期心理老师发的复习资料。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "心理学_2025-2026学年第二学期_期末考试试卷（B卷）.pdf",
+          "url": "files/db155f4d9e5faf628126c8a9fc9c225b18aca74ab69e7c012f69f44832b754f0.pdf",
+          "size": 222374
+        }
+      ]
+    },
+    {
+      "id": "material-78ff7821bad42e36",
+      "title": "本学期｜心理学期末考试试卷（B卷）参考答案与评分标准（2025-2026学年第二学期）",
+      "subject": "心理学",
+      "category": "review",
+      "period": "current",
+      "description": "本学期心理老师发的复习资料。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "心理学_2025-2026学年第二学期_期末考试试卷（B卷）参考答案与评分标准.pdf",
+          "url": "files/78ff7821bad42e361949e52fd4fc7402316bbd066bbc6aba90f633efae944db7.pdf",
+          "size": 182226
+        }
+      ]
     }
   ],
   "examSchedule": {
