@@ -9,12 +9,14 @@ test('真实资料每个附件存在、大小一致，公开清单不携带私�
   const displayNames=data.materials.flatMap(i=>[i.title,i.subject,...i.attachments.map(a=>a.name)]).join(' ')
   assert.equal(/(?<!\d)\d{9}(?!\d)/.test(displayNames),false)
   const urls=new Set()
+  const signatures={ pdf:'255044462d', docx:'504b0304', zip:'504b0304', doc:'d0cf11e0a1b11ae1', rar:'526172211a07' }
   for(const item of data.materials) for(const file of item.attachments){
     const path=new URL('../'+file.url,import.meta.url)
     assert.equal((await stat(path)).size,file.size)
     assert.equal(urls.has(file.url),false)
     urls.add(file.url)
     const binary=await readFile(path)
-    assert.ok(file.name.endsWith('.pdf') ? binary.subarray(0,5).toString()==='%PDF-' : binary.subarray(0,2).toString()==='PK')
+    const signature=signatures[file.name.split('.').at(-1).toLowerCase()]
+    assert.ok(signature && binary.subarray(0,signature.length/2).toString('hex')===signature,file.name)
   }
 })

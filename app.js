@@ -1,7 +1,8 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261213-3'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView } from './student-view.js?v=20261213-3'
-import { icon } from './icons.js?v=20261213-3'
-import { renderAdmin } from './admin.js?v=20261213-3'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261221-1'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261221-1'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice } from './quiz.js?v=20261221-1'
+import { icon } from './icons.js?v=20261221-1'
+import { renderAdmin } from './admin.js?v=20261221-1'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -65,6 +66,16 @@ function maybeShowGate() {
 
 function route() {
   const { name, id } = parseHash()
+  clearInterval(examTimer)
+  if (name === 'quiz') {
+    if (dialog.open) closeDetail(true)
+    dismissGate()
+    section = name
+    setChrome()
+    loadQuiz()
+    window.scrollTo(0, 0)
+    return
+  }
   if (name === 'admin') {
     if (dialog.open) closeDetail(true)
     if (gate.open) dismissGate()
@@ -85,7 +96,8 @@ function setChrome() {
     link.classList.toggle('is-active', active)
     if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current')
   })
-  document.title = section === 'admin' ? '管理 · 学事板' : `${SECTIONS[section].label} · 学事板`
+  const label = section === 'admin' ? '管理' : section === 'quiz' ? '刷题' : SECTIONS[section].label
+  document.title = `${label} · 学事板`
   updateBadges()
 }
 
@@ -273,10 +285,125 @@ function applyTheme(mode) {
   })
 }
 
+let quizCatalog
+let quiz = storage.read('quiz-v1', initialQuiz())
+let examSetup = false
+let examTimer
+
+async function loadQuiz() {
+  if (!quizCatalog) {
+    app.setAttribute('aria-busy', 'true')
+    app.innerHTML = '<p class="container">正在加载题库…</p>'
+    try {
+      const response = await fetch('./quiz-data.json?v=20261221-1')
+      if (!response.ok) throw new Error()
+      quizCatalog = await response.json()
+    } catch {
+      if (section === 'quiz') {
+        app.innerHTML = '<div class="container">题库加载失败，请检查网络。 <button class="button button--secondary" data-action="quiz-load">重试</button></div>'
+        app.setAttribute('aria-busy', 'false')
+      }
+      return
+    }
+    if (!quiz.practice || !quiz.mistakes) quiz = initialQuiz()
+  }
+  if (section !== 'quiz') return
+  if (!expireExam()) renderQuiz()
+}
+
+function expireExam() {
+  if (quiz.run?.mode !== 'exam' || quiz.run.finished || Date.now() < quiz.run.deadline) return false
+  finishRun(quiz, quizScope(quizCatalog, quiz))
+  saveQuiz('quiz-finish')
+  toast('时间到，已自动交卷。')
+  return true
+}
+
+function renderQuiz() {
+  clearInterval(examTimer)
+  app.innerHTML = quizView(quizCatalog, quizScope(quizCatalog, quiz), examSetup)
+  app.setAttribute('aria-busy', 'false')
+  const code = app.querySelector('.quiz-question pre')
+  if (code && code.scrollWidth > code.clientWidth) {
+    code.tabIndex = 0
+    code.insertAdjacentHTML('afterend', '<p class="quiz-scroll-tip">左右滑动查看完整代码</p>')
+  }
+  const clock = app.querySelector('#quiz-timer')
+  if (clock) examTimer = setInterval(() => {
+    if (!expireExam()) clock.textContent = timeLeft(quiz.run.deadline)
+  }, 500)
+}
+
+function saveQuiz(action) {
+  const focus = keyOf(document.activeElement)
+  storage.write('quiz-v1', quiz)
+  renderQuiz()
+  if (action === 'quiz-answer') {
+    const reason = app.querySelector('.quiz-reason')
+    if (!reason) return focusByKey(app, focus)
+    reason.focus({ preventScroll: true })
+    if (reason.getBoundingClientRect().bottom > innerHeight - 110) reason.scrollIntoView({ block: 'center' })
+  } else if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-reset'].includes(action)) {
+    const question = app.querySelector('.quiz-question')
+    question.querySelector('h2').focus({ preventScroll: true })
+    const actions = question.querySelector('.quiz-actions')
+    if (question.getBoundingClientRect().top < 0 || action === 'quiz-jump' || actions.getBoundingClientRect().bottom > innerHeight - 80) question.scrollIntoView()
+  } else if (action === 'quiz-finish' || action === 'quiz-back') {
+    window.scrollTo(0, 0)
+    app.querySelector('.quiz-results h2, .quiz-question h2')?.focus({ preventScroll: true })
+  } else {
+    focusByKey(app, focus)
+    const panel = app.querySelector('.quiz-card')
+    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView()
+  }
+}
+
+function quizAction(action, value) {
+  if (action === 'quiz-load') return loadQuiz()
+  if (expireExam()) return
+  const scope = quizScope(quizCatalog, quiz)
+  const { session, course, order } = scope
+  if (action === 'quiz-course') {
+    if (value === course.id) return
+    Object.assign(quiz, { course: value, file: '', chapter: '' })
+  } else if (action === 'quiz-file') Object.assign(quiz, { file: value, chapter: '' })
+  else if (action === 'quiz-chapter') quiz.chapter = value
+  else if (action === 'quiz-practice' || action === 'quiz-setup') examSetup = action === 'quiz-setup'
+  else if (action === 'quiz-back') quiz.run = null
+  else if (action === 'quiz-reset') {
+    if (!confirm('重新练习当前范围？该组答题进度将清空，错题记录会保留。')) return
+    resetPractice(quiz, scope)
+  } else if (action === 'quiz-retry' || action === 'quiz-start') {
+    if (session.finished) scope.wrong = order.filter(id => session.answers[id] !== course.questions[id].answer)
+    quiz.run = action === 'quiz-retry' ? beginRun(scope, 'retry') : beginRun(scope, 'exam', Number(value))
+    examSetup = false
+  } else if (action === 'quiz-answer') answerQuestion(quiz, scope, value)
+  else if (action === 'quiz-finish') {
+    const { blank } = summarize(scope)
+    if ((blank || session.mode === 'exam') && !confirm(blank ? `还有 ${blank} 题未答，确定结束并查看结果？` : '确定交卷并查看成绩？')) return
+    finishRun(quiz, scope)
+  } else if (['quiz-jump', 'quiz-prev', 'quiz-next'].includes(action)) {
+    let index = action === 'quiz-jump' ? Number(value) : session.index + (action === 'quiz-prev' ? -1 : 1)
+    if (index === order.length) index = order.findIndex(id => !session.answers[id])
+    moveTo(quiz, scope, index)
+  } else return
+  saveQuiz(action)
+}
+
+app.addEventListener('submit', event => {
+  if (event.target.id !== 'exam-setup') return
+  event.preventDefault()
+  quizAction('quiz-start', app.querySelector('#quiz-minutes').value)
+})
+
 app.addEventListener('click', event => {
   const target = event.target.closest('[data-action]')
   if (!target || !app.contains(target)) return
   const { action, value = '', id = '' } = target.dataset
+  if (section === 'quiz') {
+    if (target.tagName === 'BUTTON') quizAction(action, value)
+    return
+  }
   if (action === 'filter') update({ filter: value, limit: PAGE })
   else if (action === 'period') update({ period: value, limit: PAGE })
   else if (action === 'subject') { update({ subject: value, limit: PAGE }); revealSelectedFacet() }
@@ -291,6 +418,7 @@ app.addEventListener('click', event => {
 })
 app.addEventListener('change', event => {
   const { action } = event.target.dataset
+  if (section === 'quiz' && action) return quizAction(action, event.target.value)
   if (action === 'sort') update({ sort: event.target.value, limit: PAGE })
   else if (action === 'format') update({ format: event.target.value, limit: PAGE })
 })
@@ -313,7 +441,7 @@ gate.addEventListener('click', event => {
   const choice = event.target.closest('[data-gate]')
   if (!choice || !gate.contains(choice)) return
   event.preventDefault()
-  const next = choice.dataset.gate === 'materials' ? 'materials' : 'notices'
+  const next = choice.dataset.gate
   dismissGate()
   const [current] = location.hash.slice(1).split('/')
   if (current !== next) location.hash = next
@@ -328,7 +456,8 @@ async function load() {
   } catch (error) {
     state.error = error instanceof TypeError ? '网络连接不稳定，内容暂时无法加载。' : error.message
   }
-  if (section !== 'admin') { section = null; route() }
+  if (section === 'quiz') updateBadges()
+  else if (section !== 'admin') { section = null; route() }
 }
 
 document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon) })

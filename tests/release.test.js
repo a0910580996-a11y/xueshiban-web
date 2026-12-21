@@ -34,11 +34,13 @@ test('深色主题的两处令牌保持一致', () => {
   assert.deepEqual(tokens(':root:not([data-theme="light"])'), manual)
 })
 
-test('入学弹窗只有右上角关闭，两个入口分别去资料库和通知', () => {
+test('入学弹窗只有右上角关闭，入口分别去刷题、资料库和通知', () => {
   const html = read('index.html')
   const app = read('app.js')
   assert.match(html, /id="gate"/)
   assert.match(html, /aria-label="关闭"/)
+  assert.match(html, /href="#quiz" data-gate="quiz"/)
+  assert.match(html, /href="#quiz" data-nav="quiz"/)
   assert.match(html, /href="#materials"/)
   assert.match(html, /href="#notices"/)
   assert.match(html, /备考资料/)

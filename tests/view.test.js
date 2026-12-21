@@ -127,6 +127,7 @@ test('已发布期末考试安排按时间排列，大学语文不写未确认�
   assert.equal(data.examSchedule.note, '按考试时间从早到晚 · 以学校最终通知为准')
   assert.deepEqual(items.map(item => [item.date, item.weekday, item.time, item.subject, item.place, item.note || '']), [
     ['12月22日', '周二', '上课时间', '大学语文随堂考（开卷）', '百年纪念大楼219', '时长 100 分钟'],
+    ['12月29日', '周二', '14:30–16:00', 'Python语言程序设计', '锡科315', '江北校区'],
     ['12月30日', '周三', '09:00–11:00', '大学英语（三）', '田师416', ''],
     ['12月30日', '周三', '14:30–16:30', '习近平新时代中国特色社会主义思想概论', '田师416', ''],
     ['12月31日', '周四', '09:00–11:00', '心理学', '田师415', ''],
@@ -135,7 +136,7 @@ test('已发布期末考试安排按时间排列，大学语文不写未确认�
     ['1月8日', '周五', '09:00–11:00', '数学分析Ⅲ', '田师601', '']
   ])
   const scheduleText = JSON.stringify(data.examSchedule)
-  assert.equal(/python/i.test(scheduleText), false)
+  assert.equal(items.filter(item => /python/i.test(item.subject)).length, 1)
   assert.equal(scheduleText.includes('10:00'), false)
   assert.equal(scheduleText.includes('监考'), false)
   const preserved = ['homeworks', 'notices', 'materials']
@@ -144,11 +145,11 @@ test('已发布期末考试安排按时间排列，大学语文不写未确认�
   assert.equal(data.materials.filter(item => item.title.includes('作业题目汇编')).length, 4)
 })
 
-test('概率统计视频作业已发布，习概三份里只有练习题标往年', () => {
+test('概率统计视频作业已发布，习概四份里只有练习题标往年', () => {
   const data = validateContent(JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8')))
-  assert.equal(data.updatedAt, '2026-12-13T08:31:22.810Z')
+  assert.equal(data.updatedAt, '2026-12-21T07:13:25.186099Z')
   assert.equal(data.homeworks.length, 5)
-  assert.equal(data.materials.length, 46)
+  assert.equal(data.materials.length, 59)
   const titles = ['第六章习题', '模拟课堂教学视频作业', 'P234 第 1 题 (1)(3)', 'P234 第 5 题', '2026概率统计_视频作业']
   assert.deepEqual(data.homeworks.map(item => item.title), titles)
   const video = data.homeworks.at(-1)
@@ -163,16 +164,16 @@ test('概率统计视频作业已发布，习概三份里只有练习题标往�
   assert.deepEqual(video.attachments, [])
   const xigai = data.materials.filter(item => item.subject === '习近平新时代中国特色社会主义思想概论')
   assert.deepEqual(xigai.map(item => [item.id, item.title, item.period]), [
-    ['material-db272762446689ee', '习概 主观题', undefined],
-    ['material-797b3396d281b159', '习概大题', undefined],
-    ['material-ef95b77ae9138f35', '习近平新时代中国特色社会主义思想概论作业练习题', 'past']
+    ['material-ef95b77ae9138f35', '习近平新时代中国特色社会主义思想概论作业练习题', 'past'],
+    ['material-9400b9538560b1f1', '本学期｜习概考试重点', 'current'],
+    ['material-98c624ea860cecd0', '本学期｜习概重点题目-参考', 'current'],
+    ['material-f83df9c6f39dd8dc', '本学期｜习概背诵', 'current']
   ])
-  assert.equal(xigai[0].description, '历史学习资料，仅供参考，不代表本学期考试范围。')
-  assert.equal(xigai[1].description, '历史学习资料，仅供参考，不代表本学期考试范围。')
-  assert.match(xigai[2].description, /往年/)
-  assert.doesNotMatch(xigai[2].description, /20\d{2}/)
+  for (const item of xigai.slice(1)) assert.match(item.description, /老师指定的复习重点/)
+  assert.match(xigai[0].description, /往年/)
+  assert.doesNotMatch(xigai[0].description, /20\d{2}/)
   assert.equal(data.materials.filter(item => item.period === 'past').length, 1)
-  assert.equal(data.materials.some(item => item.period === 'current'), false)
+  assert.equal(data.materials.filter(item => item.period === 'current').length, 19)
   assert.equal(data.materials.filter(item => /作业题目汇编/.test(item.title)).length, 4)
   assert.equal(data.notices.length, 0)
 })

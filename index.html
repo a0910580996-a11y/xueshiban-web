@@ -6,15 +6,15 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f9f4e8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="学事板：班级作业、课程通知与学习资料，一处查看。">
+  <meta name="description" content="在学事板查看班级作业、通知与资料，按章节刷选择题、重练错题或参加限时模拟。">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <title>学事板 · 作业、通知与资料</title>
-  <link rel="icon" href="./assets/favicon.svg?v=20261213-3" type="image/svg+xml">
-  <link rel="manifest" href="./manifest.webmanifest?v=20261213-3">
-  <link rel="stylesheet" href="./styles.css?v=20261213-3">
-  <script src="./theme.js?v=20261213-3"></script>
-  <script type="module" src="./app.js?v=20261213-3"></script>
+  <title>学事板 · 作业、通知、资料与刷题</title>
+  <link rel="icon" href="./assets/favicon.svg?v=20261221-1" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest?v=20261221-1">
+  <link rel="stylesheet" href="./styles.css?v=20261221-1">
+  <script src="./theme.js?v=20261221-1"></script>
+  <script type="module" src="./app.js?v=20261221-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#app">跳到主要内容</a>
@@ -28,6 +28,7 @@
         <a class="tab" href="#homeworks" data-nav="homeworks"><span class="tab-icon" data-icon="homework"></span><span class="tab-label">作业</span><span class="badge" data-badge="homeworks" data-badge-label="待完成" hidden></span></a>
         <a class="tab" href="#notices" data-nav="notices"><span class="tab-icon" data-icon="notice"></span><span class="tab-label">通知</span><span class="badge" data-badge="notices" data-badge-label="未读" hidden></span></a>
         <a class="tab" href="#materials" data-nav="materials"><span class="tab-icon" data-icon="library"></span><span class="tab-label">资料库</span></a>
+        <a class="tab" href="#quiz" data-nav="quiz"><span class="tab-icon" data-icon="quiz"></span><span class="tab-label">刷题</span></a>
       </nav>
       <div class="header-tools">
         <label class="class-switch">
@@ -71,8 +72,9 @@
       <p class="gate-kicker">期末复习</p>
       <button class="icon-button gate-close" type="button" data-action="close-gate" aria-label="关闭"><span data-icon="x"></span></button>
     </div>
-    <h2 class="gate-title" id="gate-title">先看这两项</h2>
+    <h2 class="gate-title" id="gate-title">从这里开始</h2>
     <div class="gate-choices">
+      <a class="gate-choice" href="#quiz" data-gate="quiz"><span class="gate-choice-title">选择题练习</span><span class="gate-choice-note">分章刷题、错题重练和限时模拟</span></a>
       <a class="gate-choice gate-choice--materials" href="#materials" data-gate="materials"><span class="gate-choice-title">备考资料</span><span class="gate-choice-note">复习资料和作业题目汇编</span></a>
       <a class="gate-choice" href="#notices" data-gate="notices"><span class="gate-choice-title">考试通知</span><span class="gate-choice-note">考试时间、科目和考场</span></a>
     </div>
