@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21T07:13:25.186099Z",
+  "updatedAt": "2026-12-21T13:14:54.035437Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -75,6 +75,26 @@
   ],
   "notices": [],
   "materials": [
+    {
+      "id": "material-2614f71bf5123009",
+      "title": "本学期｜概率论与数理统计习题及答案",
+      "subject": "概率论与数理统计",
+      "category": "review",
+      "period": "current",
+      "description": "本学期概率论与数理统计复习资料。原PDF共14页，包含填空题、选择题、计算题及参考答案，保留原题、公式和解答。来源：老师分享的学习通文件。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "概率论与数理统计习题及答案.pdf",
+          "url": "files/2614f71bf5123009c46bac3269bdf6399244e1c25349bf19e9c59ecdbc84d802.pdf",
+          "size": 277544
+        }
+      ],
+      "updatedAt": "2026-12-21T13:14:54.035437Z"
+    },
     {
       "subject": "Python语言程序设计",
       "category": "review",
