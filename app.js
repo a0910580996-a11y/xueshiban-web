@@ -1,8 +1,8 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261221-1'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261221-1'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice } from './quiz.js?v=20261221-1'
-import { icon } from './icons.js?v=20261221-1'
-import { renderAdmin } from './admin.js?v=20261221-1'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261221-2'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261221-2'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile } from './quiz.js?v=20261221-2'
+import { icon } from './icons.js?v=20261221-2'
+import { renderAdmin } from './admin.js?v=20261221-2'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -42,10 +42,10 @@ const findItem = id => state.data?.[section]?.find(item => item.id === id && ite
 const searchInput = () => app.querySelector('#search')
 
 function parseHash() {
-  const [name, raw] = location.hash.slice(1).split('/')
+  const [name, raw, file] = location.hash.slice(1).split('/')
   let id = ''
   try { id = raw ? decodeURIComponent(raw) : '' } catch { id = '' }
-  return { name: name || 'homeworks', id }
+  return { name: name || 'homeworks', id, file }
 }
 
 function syncLock() {
@@ -295,7 +295,7 @@ async function loadQuiz() {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
-      const response = await fetch('./quiz-data.json?v=20261221-1')
+      const response = await fetch('./quiz-data.json?v=20261221-2')
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -308,7 +308,22 @@ async function loadQuiz() {
     if (!quiz.practice || !quiz.mistakes) quiz = initialQuiz()
   }
   if (section !== 'quiz') return
+  openQuizFile()
   if (!expireExam()) renderQuiz()
+}
+
+function openQuizFile() {
+  const { id, file } = parseHash()
+  if (!id) return
+  if (quiz.run) {
+    toast('已保留本轮记录，点“返回练习”后打开所选资料。')
+    return
+  }
+  if (selectQuizFile(quizCatalog, quiz, id, file)) {
+    examSetup = false
+    storage.write('quiz-v1', quiz)
+  } else toast('未找到对应的选择题，请在题目文件中选择。')
+  history.replaceState(null, '', '#quiz')
 }
 
 function expireExam() {
@@ -338,11 +353,14 @@ function saveQuiz(action) {
   const focus = keyOf(document.activeElement)
   storage.write('quiz-v1', quiz)
   renderQuiz()
+  if (action === 'quiz-remove') return
   if (action === 'quiz-answer') {
     const reason = app.querySelector('.quiz-reason')
     if (!reason) return focusByKey(app, focus)
     reason.focus({ preventScroll: true })
-    if (reason.getBoundingClientRect().bottom > innerHeight - 110) reason.scrollIntoView({ block: 'center' })
+    if (reason.getBoundingClientRect().bottom > innerHeight - 110) {
+      reason.scrollIntoView({ block: reason.offsetHeight > innerHeight - 150 ? 'start' : 'center' })
+    }
   } else if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-reset'].includes(action)) {
     const question = app.querySelector('.quiz-question')
     question.querySelector('h2').focus({ preventScroll: true })
@@ -369,12 +387,25 @@ function quizAction(action, value) {
   } else if (action === 'quiz-file') Object.assign(quiz, { file: value, chapter: '' })
   else if (action === 'quiz-chapter') quiz.chapter = value
   else if (action === 'quiz-practice' || action === 'quiz-setup') examSetup = action === 'quiz-setup'
-  else if (action === 'quiz-back') quiz.run = null
-  else if (action === 'quiz-reset') {
+  else if (action === 'quiz-back') {
+    quiz.run = null
+    openQuizFile()
+  } else if (action === 'quiz-remove' && scope.mistake) {
+    const { id, mistake } = scope
+    const mistakes = quiz.mistakes[course.id]
+    delete mistakes[id]
+    saveQuiz(action)
+    toast('已移出错题本，原答题记录保留。', { label: '撤销', run: () => {
+      if (mistakes[id]) return
+      mistakes[id] = mistake
+      storage.write('quiz-v1', quiz)
+      if (section === 'quiz') renderQuiz()
+    } })
+    return
+  } else if (action === 'quiz-reset') {
     if (!confirm('重新练习当前范围？该组答题进度将清空，错题记录会保留。')) return
     resetPractice(quiz, scope)
   } else if (action === 'quiz-retry' || action === 'quiz-start') {
-    if (session.finished) scope.wrong = order.filter(id => session.answers[id] !== course.questions[id].answer)
     quiz.run = action === 'quiz-retry' ? beginRun(scope, 'retry') : beginRun(scope, 'exam', Number(value))
     examSetup = false
   } else if (action === 'quiz-answer') answerQuestion(quiz, scope, value)

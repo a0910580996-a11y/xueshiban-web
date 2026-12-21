@@ -433,6 +433,19 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .state-screen { padding: 32px 0 64px; }
 .noscript { padding: 32px 0; color: var(--ink-2); }
 
+.material-quiz { display: flex; align-items: center; gap: 8px; }
+.material-quiz span { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-size: 13px; }
+.material-quiz .icon { width: 16px; height: 16px; color: var(--brand); }
+.material-quiz .button { color: var(--brand-strong); background: var(--brand-soft); }
+.material-quiz .button:hover { border-color: var(--brand); }
+.file-row .material-quiz { padding-right: 16px; }
+.sheet-body .material-quiz { margin-top: 18px; }
+@media (max-width: 759px) {
+  .file-row:has(.material-quiz) { flex-direction: column; }
+  .file-row .material-quiz { padding: 0 16px 14px; }
+  .material-quiz span { margin-right: auto; }
+}
+
 /* ---------- Choice practice ---------- */
 
 .quiz .page-art { animation: none; background: url("./assets/study-landscape.jpg") right 55% / cover no-repeat; }
@@ -495,9 +508,15 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz .quiz-option.is-wrong .quiz-letter { background: var(--danger); color: var(--paper); }
 .quiz-reason { margin-top: 18px; padding: 16px; border-radius: 12px; background: var(--brand-soft); line-height: 1.8; }
 .quiz-reason p { white-space: pre-wrap; }
+.quiz-basic { margin-bottom: 10px; }
+.quiz-steps { padding-left: 1.65em; list-style: decimal; }
+.quiz-steps li + li { margin-top: 6px; }
+.quiz-steps li::marker { color: var(--brand-strong); font-weight: 650; }
 .quiz-reason h3 { display: flex; align-items: center; gap: 6px; font-size: 16px; color: var(--brand-strong); margin-bottom: 8px; }
 .quiz-tip { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); }
 .quiz-tip strong { color: var(--brand-strong); }
+.quiz-mistake { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line-2); margin-top: 10px; padding-top: 10px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.quiz-mistake button { flex: none; margin-left: auto; min-height: 36px; color: var(--brand-strong); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .quiz-actions { margin-top: 20px; }
 .quiz-sheet { margin-top: 18px; border-top: 1px solid var(--line); }
 .quiz-sheet summary { cursor: pointer; padding: 14px 0 0; font-weight: 600; }

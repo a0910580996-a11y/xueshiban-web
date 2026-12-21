@@ -1,5 +1,13 @@
 // Practice records are independent per selection. Mistakes follow the question across files.
 export const initialQuiz = () => ({ course: '', file: '', chapter: '', practice: {}, mistakes: {}, run: null })
+const REVIEW_INTERVAL = 24 * 60 * 60 * 1000
+
+export function selectQuizFile(catalog, state, courseId, fileId) {
+  const course = catalog.find(item => item.id === courseId)
+  if (state.run || !course?.files.some(item => item.id === fileId)) return false
+  Object.assign(state, { course: courseId, file: fileId, chapter: '' })
+  return true
+}
 
 export function quizScope(catalog, state) {
   const course = catalog.find(item => item.id === state.course) || catalog[0]
@@ -11,8 +19,11 @@ export function quizScope(catalog, state) {
   const saved = state.practice[key]
   const session = state.run || { index: saved?.positions[chapter] || 0, answers: saved?.answers || {} }
   const order = state.run?.ids || selected
-  const wrong = selected.filter(id => state.mistakes[course.id]?.[id])
-  return { course, file, chapter, key, ids, selected, wrong, order, session, id: order[session.index] }
+  const mistakes = state.mistakes[course.id] || {}
+  const wrong = selected.filter(id => mistakes[id])
+  const id = order[session.index]
+  const mistake = mistakes[id]
+  return { course, file, chapter, key, ids, selected, wrong, order, session, id, mistake }
 }
 
 export function moveTo(state, scope, index) {
@@ -45,8 +56,13 @@ export function summarize({ course, order, session }) {
   return { correct, blank, missed, answered: order.length - blank }
 }
 
+export function retryIds({ session, wrong, order, course }) {
+  if (!session.finished) return [...wrong]
+  return order.filter(id => wrong.includes(id) && session.answers[id] !== course.questions[id].answer)
+}
+
 export function beginRun(scope, mode, minutes, now = Date.now()) {
-  const ids = mode === 'exam' ? [...scope.selected] : [...scope.wrong]
+  const ids = mode === 'exam' ? [...scope.selected] : retryIds(scope)
   if (mode === 'exam' && !scope.file?.paper && scope.course.files.length > 1) {
     for (let i = ids.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
@@ -59,29 +75,32 @@ export function beginRun(scope, mode, minutes, now = Date.now()) {
   return run
 }
 
-function recordOutcome(state, course, id, answer) {
+function recordOutcome(state, course, id, answer, now) {
   const mistakes = state.mistakes[course.id] ??= {}
-  if (answer === course.questions[id].answer) delete mistakes[id]
-  else mistakes[id] = true
+  // Existing entries use true. A mistake or a blank restarts the review interval.
+  const previous = mistakes[id]
+  if (answer !== course.questions[id].answer) mistakes[id] = true
+  else if (previous === true) mistakes[id] = { firstCorrectAt: now }
+  else if (previous && now - previous.firstCorrectAt >= REVIEW_INTERVAL) delete mistakes[id]
 }
 
-export function finishRun(state, scope) {
+export function finishRun(state, scope, now = Date.now()) {
   const run = state.run
   if (!run || run.finished) return
   run.finished = true
   if (run.mode === 'exam') {
-    for (const id of run.ids) recordOutcome(state, scope.course, id, run.answers[id])
+    for (const id of run.ids) recordOutcome(state, scope.course, id, run.answers[id], Math.min(now, run.deadline))
   }
   const firstMiss = run.ids.findIndex(id => run.answers[id] !== scope.course.questions[id].answer)
   run.index = Math.max(0, firstMiss)
 }
 
-export function answerQuestion(state, scope, answer) {
+export function answerQuestion(state, scope, answer, now = Date.now()) {
   const { id, session, course } = scope
   if (session.finished || !/^[ABCD]$/.test(answer)) return
   if (session.mode !== 'exam') {
     if (session.answers[id]) return
-    recordOutcome(state, course, id, answer)
+    recordOutcome(state, course, id, answer, now)
   }
   session.answers[id] = answer
   if (!state.run) moveTo(state, scope, session.index)

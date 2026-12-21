@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice } from '../quiz.js'
-import { quizView } from '../student-view.js'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds } from '../quiz.js'
+import { quizView, materialCard, detailView } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
 const scope = state => quizScope(catalog, state)
@@ -18,6 +18,8 @@ test('题库的选项、答案、考点、推理与记忆提示完整，文件�
       assert.equal(item.options.length, 4, id)
       assert.equal(new Set(item.options).size, 4, id)
       assert.match(item.answer, /^[A-D]$/)
+      if (course.id === 'python') assert.ok(item.basic.trim(), id)
+      if (item.code) assert.ok(item.why.split('\n').length >= 2, id)
       for (const text of [item.stem, ...item.options, item.topic, item.why, item.tip]) {
         assert.ok(text.trim() && !text.includes('�'), id)
       }
@@ -55,7 +57,7 @@ test('按章练习共享同一文件的记录，能恢复位置，重置只清�
   assert.equal(summarize(scope(state)).correct, 1)
 })
 
-test('错题按科目隔离，跨文件自动关联，重练正确后移出，原始作答保留', () => {
+test('错题跨文件关联，首次答对仍保留，间隔满一天再次答对才移出，保留原始作答', () => {
   const state = { ...initialQuiz(), file: 'o' }
   answerQuestion(state, scope(state), 'B')
   assert.match(view(state), /你选了 B · 正确答案 A/)
@@ -65,14 +67,66 @@ test('错题按科目隔离，跨文件自动关联，重练正确后移出，�
   state.course = 'python'
   state.chapter = '2'
   assert.deepEqual(scope(state).wrong, ['2-16'])
+  const now = Date.now()
   state.run = beginRun(scope(state), 'retry')
-  answerQuestion(state, scope(state), 'A')
+  answerQuestion(state, scope(state), 'A', now)
   finishRun(state, scope(state))
   assert.equal(summarize(scope(state)).correct, 1)
+  assert.match(view(state), /已答对一次/)
+  assert.equal(scope(state).wrong.length, 1)
+  for (const delay of [86399999, 86400000]) {
+    state.run = null
+    state.run = beginRun(scope(state), 'retry')
+    answerQuestion(state, scope(state), 'A', now + delay)
+    assert.equal(scope(state).wrong.length, delay === 86400000 ? 0 : 1)
+  }
   assert.equal(scope(state).wrong.length, 0)
   state.run = null
   state.file = 'o'
   assert.equal(scope(state).session.answers['2-16'], 'B')
+})
+
+test('旧错题可直接重练，答错或模拟漏答重新计时，手动移出后不再进入本轮重练', () => {
+  const state = { ...initialQuiz(), chapter: '1', mistakes: { python: { '1-1': true } } }
+  state.run = beginRun(scope(state), 'retry')
+  answerQuestion(state, scope(state), 'D', 100)
+  assert.equal(scope(state).mistake.firstCorrectAt, 100)
+  state.run = beginRun(scope(state), 'retry')
+  answerQuestion(state, scope(state), 'A', 200)
+  assert.equal(scope(state).mistake, true)
+  state.run = beginRun(scope(state), 'retry')
+  answerQuestion(state, scope(state), 'D', 86400100)
+  assert.equal(scope(state).mistake.firstCorrectAt, 86400100)
+  state.run = beginRun(scope(state), 'exam', 20, 86400101)
+  assert.doesNotMatch(view(state), /移出错题本|已答对一次|记忆要点/)
+  finishRun(state, scope(state), 86400200)
+  assert.equal(scope(state).mistake, true)
+  assert.deepEqual(retryIds(scope(state)), ['1-1'])
+  delete state.mistakes.python['1-1']
+  assert.deepEqual(retryIds(scope(state)), [])
+  assert.doesNotMatch(view(state), /data-action="quiz-retry"/)
+  assert.equal(summarize(scope(state)).blank, 1)
+})
+
+test('资料卡和详情只给已收录的 Python 选择题提供入口，原卷跳转不会覆盖在考记录', () => {
+  const { materials } = JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8'))
+  const state = { ...initialQuiz(), course: 'psychology' }
+  const links = { 'material-python-current-choice': ['book'], 'material-python-current-mock': ['o', 'p'] }
+  for (const item of materials) {
+    for (const html of [materialCard(item), detailView(item, 'materials')]) {
+      const files = [...html.matchAll(/href="#quiz\/python\/(\w+)"/g)].map(match => match[1])
+      assert.deepEqual(files, links[item.id] || [])
+      for (const file of files) {
+        assert.ok(selectQuizFile(catalog, state, 'python', file))
+        assert.equal(scope(state).order.length, file === 'book' ? 130 : 20)
+      }
+    }
+  }
+  assert.equal(selectQuizFile(catalog, state, 'python', 'nothing'), false)
+  state.run = beginRun(scope(state), 'exam', 15)
+  const snapshot = JSON.stringify(state)
+  assert.equal(selectQuizFile(catalog, state, 'python', 'o'), false)
+  assert.equal(JSON.stringify(state), snapshot)
 })
 
 test('随机组卷不跨章节、不重复、最多 20 题，小章节全取', () => {

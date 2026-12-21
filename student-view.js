@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261221-1'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261221-1'
-import { icon } from './icons.js?v=20261221-1'
-import { summarize, timeLeft } from './quiz.js?v=20261221-1'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261221-2'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261221-2'
+import { icon } from './icons.js?v=20261221-2'
+import { summarize, timeLeft, retryIds } from './quiz.js?v=20261221-2'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -260,6 +260,15 @@ function periodTag(item) {
   return label ? `<span class="tag" data-period="${e(item.period)}">${e(label)}</span>` : ''
 }
 
+function materialQuizLinks(id) {
+  const files = id === 'material-python-current-choice' ? [['book', '去刷题']]
+    : id === 'material-python-current-mock' ? [['o', '刷 O 卷'], ['p', '刷 P 卷']] : []
+  if (!files.length) return ''
+  return `<div class="material-quiz"><span>${icon('quiz')}仅选择题</span>
+    ${files.map(([file, label]) => `<a href="#quiz/python/${file}" class="button button--small" aria-label="Python ${label}，仅选择题">${label}</a>`).join('')}
+  </div>`
+}
+
 export function materialCard(item, { hide = '' } = {}) {
   const files = item.attachments
   const size = files.reduce((sum, file) => sum + (file.size || 0), 0)
@@ -270,6 +279,7 @@ ${fileBadge(fileExtension(files[0]?.name))}
 ${periodTag(item)}
 ${icon('chevron-right', 'row-chevron')}
 </button>
+${materialQuizLinks(item.id)}
 </article>`
 }
 
@@ -317,6 +327,7 @@ export function detailView(item, kind, state = {}, now = new Date()) {
 <h2 class="sheet-title" id="detail-title">${e(item.title)}</h2>
 <dl class="facts">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${e(value)}</dd></div>`).join('')}</dl>
 ${text ? `<div class="prose">${e(text)}</div>` : ''}
+${kind === 'materials' ? materialQuizLinks(item.id) : ''}
 ${files ? `<section class="attachments" aria-label="附件"><h3 class="attachments-head">附件<span>${item.attachments.length}</span></h3>${files}</section>` : ''}
 </div>
 <footer class="sheet-foot">${actions}<button class="button button--ghost" type="button" data-action="share" data-id="${e(item.id)}">${icon('share')}分享</button></footer>`
@@ -383,15 +394,32 @@ function quizSheet(scope, hidden, stats) {
 function quizSummary(scope, stats) {
   const { course, order, session } = scope
   const review = order.filter(id => session.answers[id] !== course.questions[id].answer)
+  const retryCount = retryIds(scope).length
   return `<section class="quiz-card quiz-results" aria-label="练习结果">
     <h2 tabindex="-1">正确率 <strong>${Math.round(100 * stats.correct / order.length)}%</strong></h2>
     <p>答对 ${stats.correct} 题　答错 ${stats.missed.length} 题　未答 ${stats.blank} 题</p>
     <div class="quiz-result-actions">
-      ${review.length ? `<button class="button button--primary" data-action="quiz-retry">重练这 ${review.length} 题</button>` : ''}
+      ${retryCount ? `<button class="button button--primary" data-action="quiz-retry">重练这 ${retryCount} 题</button>` : ''}
       <button class="button button--secondary" data-action="quiz-back">返回练习</button>
     </div>
     ${review.length ? `<h3>待巩固考点</h3><div class="quiz-review">${review.map(id => `<button data-action="quiz-jump" data-value="${order.indexOf(id)}">${order.indexOf(id) + 1}. ${e(course.questions[id].topic)}${session.answers[id] ? '' : '（未答）'}</button>`).join('')}</div>` : ''}
   </section>`
+}
+
+function mistakeNote({ mistake }) {
+  if (!mistake) return ''
+  const note = mistake === true ? '已记入错题本。答对后至少隔 24 小时再答对，才会自动移出。'
+    : '已答对一次。满 24 小时后再答对即移出，中途答错重新算。'
+  return `<div class="quiz-mistake"><span>${note}</span><button type="button" data-action="quiz-remove">移出错题本</button></div>`
+}
+
+function explanation(item) {
+  const steps = item.why.split('\n')
+  if (!item.basic) return `<p><strong>${e(item.topic)}</strong>　${e(item.why)}</p>`
+  const reasoning = steps.length > 1
+    ? `<ol class="quiz-steps">${steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>`
+    : `<p>${e(item.why)}</p>`
+  return `<p class="quiz-basic"><strong>${e(item.topic)}</strong>　${e(item.basic)}</p>${reasoning}`
 }
 
 function quizQuestion(scope, stats) {
@@ -419,8 +447,9 @@ function quizQuestion(scope, stats) {
   const feedback = !pick ? '未作答' : pick === item.answer ? '答对了' : '你选了 ' + pick
   const reason = reveal ? `<section class="quiz-reason" tabindex="-1" aria-label="答案解析">
     <h3>${icon(pick === item.answer ? 'quiz' : 'alert')}${feedback} · 正确答案 ${item.answer}</h3>
-    <p><strong>${e(item.topic)}</strong>　${e(item.why)}</p>
+    ${explanation(item)}
     <p class="quiz-tip"><strong>记忆要点</strong>　${e(item.tip)}</p>
+    ${mistakeNote(scope)}
   </section>` : ''
   const next = last && (session.finished || stats.blank <= (pick ? 0 : 1)) ? '' :
     `<button class="button button--primary" data-action="quiz-next">${last ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`
