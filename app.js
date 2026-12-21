@@ -1,8 +1,8 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261221-2'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261221-2'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile } from './quiz.js?v=20261221-2'
-import { icon } from './icons.js?v=20261221-2'
-import { renderAdmin } from './admin.js?v=20261221-2'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261221-3'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261221-3'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards } from './quiz.js?v=20261221-3'
+import { icon } from './icons.js?v=20261221-3'
+import { renderAdmin } from './admin.js?v=20261221-3'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -288,6 +288,7 @@ function applyTheme(mode) {
 let quizCatalog
 let quiz = storage.read('quiz-v1', initialQuiz())
 let examSetup = false
+let flipped = false
 let examTimer
 
 async function loadQuiz() {
@@ -295,7 +296,7 @@ async function loadQuiz() {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
-      const response = await fetch('./quiz-data.json?v=20261221-2')
+      const response = await fetch('./quiz-data.json?v=20261221-3')
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -308,6 +309,7 @@ async function loadQuiz() {
     if (!quiz.practice || !quiz.mistakes) quiz = initialQuiz()
   }
   if (section !== 'quiz') return
+  flipped = false
   openQuizFile()
   if (!expireExam()) renderQuiz()
 }
@@ -322,7 +324,7 @@ function openQuizFile() {
   if (selectQuizFile(quizCatalog, quiz, id, file)) {
     examSetup = false
     storage.write('quiz-v1', quiz)
-  } else toast('未找到对应的选择题，请在题目文件中选择。')
+  } else toast('未找到对应练习，请在题目文件中选择。')
   history.replaceState(null, '', '#quiz')
 }
 
@@ -336,7 +338,7 @@ function expireExam() {
 
 function renderQuiz() {
   clearInterval(examTimer)
-  app.innerHTML = quizView(quizCatalog, quizScope(quizCatalog, quiz), examSetup)
+  app.innerHTML = quizView(quizCatalog, quizScope(quizCatalog, quiz), examSetup, flipped)
   app.setAttribute('aria-busy', 'false')
   const code = app.querySelector('.quiz-question pre')
   if (code && code.scrollWidth > code.clientWidth) {
@@ -354,7 +356,12 @@ function saveQuiz(action) {
   storage.write('quiz-v1', quiz)
   renderQuiz()
   if (action === 'quiz-remove') return
-  if (action === 'quiz-answer') {
+  if (action.startsWith('card-')) {
+    const card = app.querySelector('.quiz-card')
+    card.querySelector('.flash-face, h2').focus({ preventScroll: true })
+    const rect = card.getBoundingClientRect()
+    if (rect.top < 0 || rect.bottom > innerHeight - 80) card.scrollIntoView()
+  } else if (action === 'quiz-answer') {
     const reason = app.querySelector('.quiz-reason')
     if (!reason) return focusByKey(app, focus)
     reason.focus({ preventScroll: true })
@@ -380,9 +387,17 @@ function quizAction(action, value) {
   if (action === 'quiz-load') return loadQuiz()
   if (expireExam()) return
   const scope = quizScope(quizCatalog, quiz)
-  const { session, course, order } = scope
-  if (action === 'quiz-course') {
-    if (value === course.id) return
+  const { session, course, order, cards } = scope
+  if (action === 'quiz-course' || action === 'quiz-file') {
+    if (action === 'quiz-course' && value === course.id) return
+    flipped = false
+    if (cards || value === 'cards') examSetup = false
+  }
+  if (cards && action.startsWith('card-')) {
+    if (action === 'card-grade' && !flipped) return
+    if (action !== 'card-flip') studyCards(quiz, cards, action, value)
+    flipped = action === 'card-flip' && !flipped
+  } else if (action === 'quiz-course') {
     Object.assign(quiz, { course: value, file: '', chapter: '' })
   } else if (action === 'quiz-file') Object.assign(quiz, { file: value, chapter: '' })
   else if (action === 'quiz-chapter') quiz.chapter = value
@@ -391,7 +406,7 @@ function quizAction(action, value) {
     quiz.run = null
     openQuizFile()
   } else if (action === 'quiz-remove' && scope.mistake) {
-    const { id, mistake } = scope
+    const { canonicalId: id, mistake } = scope
     const mistakes = quiz.mistakes[course.id]
     delete mistakes[id]
     saveQuiz(action)

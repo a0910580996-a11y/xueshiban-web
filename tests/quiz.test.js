@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds } from '../quiz.js'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards } from '../quiz.js'
 import { quizView, materialCard, detailView } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -9,12 +9,20 @@ const scope = state => quizScope(catalog, state)
 const view = state => quizView(catalog, scope(state), false)
 
 test('题库的选项、答案、考点、推理与记忆提示完整，文件题号唯一且覆盖全部题目', () => {
-  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length]), [['python', 130], ['psychology', 15]])
+  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235]])
+  const psych = catalog.find(c => c.id === 'psychology')
+  assert.equal(new Set(allQuestions(psych).map(id => psych.questions[id].stem)).size, 235)
   for (const course of catalog) {
     const refs = course.files.flatMap(file => file.ids)
     assert.deepEqual(new Set(refs), new Set(Object.keys(course.questions)))
     for (const file of course.files) assert.equal(new Set(file.ids).size, file.ids.length)
-    for (const [id, item] of Object.entries(course.questions)) {
+    for (const id of Object.keys(course.questions)) {
+      const item = quizItem(course, id)
+      if (item.sameAs) {
+        const original = course.questions[item.sameAs]
+        assert.equal(item.options['ABCD'.indexOf(item.answer)], original.options['ABCD'.indexOf(original.answer)])
+      }
+      if (id.startsWith('r')) assert.ok(course.questions[id].ref, id)
       assert.equal(item.options.length, 4, id)
       assert.equal(new Set(item.options).size, 4, id)
       assert.match(item.answer, /^[A-D]$/)
@@ -30,12 +38,12 @@ test('题库的选项、答案、考点、推理与记忆提示完整，文件�
 test('原卷题号和答案与核对稿一致，模拟考试保持原卷顺序，全部文件去重', () => {
   const state = initialQuiz()
   assert.equal(scope(state).selected.length, 130)
-  for (const [course, file, answers] of [['python','o','ACDDABABBBACCBAABACB'], ['python','p','ABABDCDACBDABDDCACDC'], ['psychology','b','DBCBABACDCBCCAC']]) {
+  for (const [course, file, answers] of [['python','o','ACDDABABBBACCBAABACB'], ['python','p','ABABDCDACBDABDDCACDC'], ['psychology','b','DBCBABACDCBCCAC'], ['psychology','class','CCBDCCBCCCABDACCBBCCBBBCCDCBCCBBACCBDDBCCBABDBCBDB']]) {
     Object.assign(state, { course, file })
     const group = scope(state)
     const run = beginRun(group, 'exam', 20)
     assert.deepEqual(run.ids, group.file.ids)
-    assert.equal(run.ids.map(id => group.course.questions[id].answer).join(''), answers)
+    assert.equal(run.ids.map(id => quizItem(group.course, id).answer).join(''), answers)
   }
 })
 
@@ -108,23 +116,32 @@ test('旧错题可直接重练，答错或模拟漏答重新计时，手动移�
   assert.equal(summarize(scope(state)).blank, 1)
 })
 
-test('资料卡和详情只给已收录的 Python 选择题提供入口，原卷跳转不会覆盖在考记录', () => {
+test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆盖在考记录', () => {
   const { materials } = JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8'))
   const state = { ...initialQuiz(), course: 'psychology' }
-  const links = { 'material-python-current-choice': ['book'], 'material-python-current-mock': ['o', 'p'] }
+  const links = {
+    'material-python-current-choice': ['python/book'], 'material-python-current-mock': ['python/o', 'python/p'],
+    'material-db155f4d9e5faf62': ['psychology/b'], 'material-78ff7821bad42e36': ['psychology/b'],
+    'material-c8c8237a82f4fb2b': ['psychology/class'], 'material-d3388503a077d085': ['psychology/review', 'psychology/cards']
+  }
+  for (const id in links) assert.ok(materials.some(m => m.id === id), id)
   for (const item of materials) {
     for (const html of [materialCard(item), detailView(item, 'materials')]) {
-      const files = [...html.matchAll(/href="#quiz\/python\/(\w+)"/g)].map(match => match[1])
+      const files = [...html.matchAll(/href="#quiz\/([\w/]+)"/g)].map(match => match[1])
       assert.deepEqual(files, links[item.id] || [])
-      for (const file of files) {
-        assert.ok(selectQuizFile(catalog, state, 'python', file))
-        assert.equal(scope(state).order.length, file === 'book' ? 130 : 20)
+      for (const path of files) {
+        const [course, file] = path.split('/')
+        assert.ok(selectQuizFile(catalog, state, course, file))
+        assert.equal(scope(state).cards?.ids.length || scope(state).order.length, { book: 130, o: 20, p: 20, b: 15, class: 50, review: 232, cards: 112 }[file])
       }
     }
   }
   assert.equal(selectQuizFile(catalog, state, 'python', 'nothing'), false)
+  assert.equal(selectQuizFile(catalog, state, 'python', 'cards'), false)
+  selectQuizFile(catalog, state, 'psychology', 'class')
   state.run = beginRun(scope(state), 'exam', 15)
   const snapshot = JSON.stringify(state)
+  assert.equal(selectQuizFile(catalog, state, 'psychology', 'cards'), false)
   assert.equal(selectQuizFile(catalog, state, 'python', 'o'), false)
   assert.equal(JSON.stringify(state), snapshot)
 })
@@ -161,19 +178,79 @@ test('模拟交卷前可以改选、无正误提示，交卷后统计错题与�
   assert.match(view(state), /待巩固考点/)
 })
 
-test('145 题可逐题作答，答前隐藏解析，答后显示本题考点和答案，代码已转义', () => {
-  for (const course of catalog) {
-    const state = { ...initialQuiz(), course: course.id }
+test('365 道去重题和心理学各文件题位均可作答，答前隐藏解析，答后显示考点和答案，代码已转义', () => {
+  for (const [course, file] of [['python',''], ['psychology',''], ['psychology','class'], ['psychology','review']]) {
+    const state = { ...initialQuiz(), course, file }
     for (const [index, id] of scope(state).order.entries()) {
       moveTo(state, scope(state), index)
       assert.doesNotMatch(view(state), /答案解析/)
-      const item = course.questions[id]
+      const item = quizItem(scope(state).course, id)
       answerQuestion(state, scope(state), item.answer)
       const html = view(state)
+      assert.doesNotMatch(html, /第 0 题|undefined/)
       assert.ok(html.includes('答对了 · 正确答案 ' + item.answer))
       assert.ok(html.includes('记忆要点'))
       if (id === '3-9') assert.ok(html.includes('a&lt;1000'))
     }
     assert.equal(summarize(scope(state)).correct, scope(state).order.length)
   }
+})
+
+test('同题跨资料共用错题，卷内重复保留独立作答，错过一次就需重练', () => {
+  const state = { ...initialQuiz(), course: 'psychology', file: 'class' }
+  moveTo(state, scope(state), 8)
+  answerQuestion(state, scope(state), 'A')
+  state.file = 'b'
+  assert.deepEqual(scope(state).wrong, ['8'])
+  state.file = 'class'
+  state.run = beginRun(scope(state), 'exam', 50)
+  for (const id of state.run.ids) state.run.answers[id] = quizItem(scope(state).course, id).answer
+  state.run.answers.t24 = 'A'
+  finishRun(state, scope(state))
+  assert.equal(summarize(scope(state)).correct, 49)
+  assert.equal(scope(state).mistake, true)
+  assert.deepEqual(retryIds(scope(state)), ['t24'])
+  assert.match(view(state), /课堂检测 · 第 24 题/)
+  state.run = null
+  state.file = 'review'
+  const group = scope(state)
+  const run = beginRun(group, 'exam', 20)
+  assert.equal(new Set(run.ids.map(id => quizItem(group.course, id).stem)).size, 20)
+})
+
+test('112 张闪卡题面不泄漏，翻面读到答案和提示，按主题保存进度，跳过后补练，仅重练未记住的卡', () => {
+  const state = { ...initialQuiz(), course: 'psychology', file: 'cards' }
+  const cards = () => scope(state).cards
+  const act = (name, value) => studyCards(state, cards(), 'card-' + name, value)
+  assert.deepEqual(scope(state).course.flashcards.map(g => g.cards.length), [10,20,10,15,12,10,12,10,13])
+  for (let i = 0; i < 112; i++) {
+    const { front, back, tip } = cards().item
+    assert.ok(front.trim() && back.trim() && tip.trim())
+    assert.doesNotMatch(view(state), /flash-tip|card-grade|quiz-answer/)
+    const revealed = quizView(catalog, scope(state), false, true)
+    assert.match(revealed, /flash-tip/)
+    assert.ok(revealed.includes(back) && revealed.includes(tip), front)
+    act('grade', i === 1 ? 'missed' : 'known')
+  }
+  assert.match(view(state), /只练没记住的 1 张/)
+  act('retry')
+  assert.deepEqual(cards().deck.order, [1])
+  act('chapter', '3')
+  act('next')
+  act('grade', 'known')
+  assert.equal(scope(JSON.parse(JSON.stringify(state))).cards.deck.index, 2)
+  for (let i = 0; i < 8; i++) act('grade', 'known')
+  assert.equal(cards().deck.index, 0)
+  act('grade', 'missed')
+  assert.equal(cards().done, true)
+  act('chapter', '')
+  assert.deepEqual(cards().deck.order, [1])
+  act('grade', 'known')
+  act('restart')
+  act('grade', 'known')
+  act('shuffle')
+  assert.equal(cards().deck.order[0], 0)
+  assert.equal(new Set(cards().deck.order).size, 112)
+  assert.equal(cards().count, 1)
+  assert.deepEqual(state.mistakes, {})
 })
