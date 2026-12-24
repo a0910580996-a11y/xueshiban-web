@@ -1,8 +1,8 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261224-3'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261224-3'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice } from './quiz.js?v=20261224-3'
-import { icon } from './icons.js?v=20261224-3'
-import { renderAdmin } from './admin.js?v=20261224-3'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261224-4'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261224-4'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261224-4'
+import { icon } from './icons.js?v=20261224-4'
+import { renderAdmin } from './admin.js?v=20261224-4'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -298,7 +298,7 @@ async function loadQuiz() {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
-      const response = await fetch('./quiz-data.json?v=20261224-3')
+      const response = await fetch('./quiz-data.json?v=20261224-4')
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -357,7 +357,10 @@ function saveQuiz(action) {
   const focus = keyOf(document.activeElement)
   storage.write('quiz-v1', quiz)
   renderQuiz()
-  if (action === 'quiz-remove') return
+  if (action === 'quiz-remove' || action === 'quiz-add') {
+    app.querySelector('.quiz-mark, .quiz-mistake button')?.focus({ preventScroll: true })
+    return
+  }
   if (action.startsWith('card-')) {
     const card = app.querySelector('.quiz-card')
     card.querySelector('.flash-face, h2').focus({ preventScroll: true })
@@ -425,10 +428,22 @@ function quizAction(action, value) {
   else if (action === 'quiz-back') {
     quiz.run = null
     openQuizFile()
+  } else if (action === 'quiz-add' && scope.id && !scope.mistake && !(session.mode === 'exam' && !session.finished)) {
+    const { canonicalId: id } = scope
+    markMistake(quiz, course, scope.id)
+    const mistakes = quiz.mistakes[course.id]
+    saveQuiz(action)
+    toast('已加入错题本。', { label: '撤销', run: () => {
+      if (mistakes[id] !== true) return
+      unmarkMistake(quiz, course, id)
+      storage.write('quiz-v1', quiz)
+      if (section === 'quiz') renderQuiz()
+    } })
+    return
   } else if (action === 'quiz-remove' && scope.mistake) {
     const { canonicalId: id, mistake } = scope
     const mistakes = quiz.mistakes[course.id]
-    delete mistakes[id]
+    unmarkMistake(quiz, course, scope.id)
     saveQuiz(action)
     toast('已移出错题本，原答题记录保留。', { label: '撤销', run: () => {
       if (mistakes[id]) return

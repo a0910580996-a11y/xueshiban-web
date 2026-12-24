@@ -99,6 +99,26 @@ export function wrongInBlock(scope) {
   return scope.order.filter(id => scope.session.answers[id] && !sameAnswer(scope.session.answers[id], quizItem(scope.course, id).answer))
 }
 
+// This round's wrong answers, plus questions already in the mistake book (including guessed-correct marks).
+export function blockRetryIds(scope) {
+  const retry = new Set([...wrongInBlock(scope), ...scope.wrong])
+  return scope.order.filter(id => retry.has(id))
+}
+
+export function markMistake(state, course, id) {
+  if (!id || !course?.questions[id]) return
+  const key = questionId(course, id)
+  const mistakes = state.mistakes[course.id] ??= {}
+  mistakes[key] = true
+}
+
+export function unmarkMistake(state, course, id) {
+  if (!id || !course?.questions[id]) return
+  const key = questionId(course, id)
+  const mistakes = state.mistakes[course.id]
+  if (mistakes) delete mistakes[key]
+}
+
 export function resetPractice(state, scope) {
   if (!scope.chapter) delete state.practice[scope.key]
   else {
@@ -129,9 +149,9 @@ export function resetFilePractice(state, scope) {
   state.chapter = ''
 }
 
-// Practise only the questions answered wrongly in this block (blanks are not wrong answers).
+// Practise this block's wrong answers and any questions marked into the mistake book.
 export function beginBlockRetry(scope) {
-  return { mode: 'retry', ids: wrongInBlock(scope), answers: {}, index: 0, finished: false }
+  return { mode: 'retry', ids: blockRetryIds(scope), answers: {}, index: 0, finished: false }
 }
 
 export function retryIds({ session, wrong, order, course }) {
