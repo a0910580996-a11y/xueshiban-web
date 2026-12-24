@@ -9,7 +9,7 @@ const scope = state => quizScope(catalog, state)
 const view = state => quizView(catalog, scope(state), false)
 
 test('题库的选项、答案、考点、推理与记忆提示完整，文件题号唯一且覆盖全部题目', () => {
-  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235]])
+  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363]])
   const psych = catalog.find(c => c.id === 'psychology')
   assert.equal(new Set(allQuestions(psych).map(id => psych.questions[id].stem)).size, 235)
   for (const course of catalog) {
@@ -25,7 +25,7 @@ test('题库的选项、答案、考点、推理与记忆提示完整，文件�
       if (id.startsWith('r')) assert.ok(course.questions[id].ref, id)
       assert.equal(item.options.length, 4, id)
       assert.equal(new Set(item.options).size, 4, id)
-      assert.match(item.answer, /^[A-D]$/)
+      assert.match(item.answer, item.kind === 'multi' ? /^[A-D]{1,4}$/ : /^[A-D]$/)
       if (course.id === 'python') assert.ok(item.basic.trim(), id)
       if (item.code) assert.ok(item.why.split('\n').length >= 2, id)
       for (const text of [item.stem, ...item.options, item.topic, item.why, item.tip]) {
@@ -253,4 +253,60 @@ test('112 张闪卡题面不泄漏，翻面读到答案和提示，按主题保�
   assert.equal(new Set(cards().deck.order).size, 112)
   assert.equal(cards().count, 1)
   assert.deepEqual(state.mistakes, {})
+})
+
+test('习概多选题可多选，确认后只有全部选对才算对，闪卡不再收录多选', async () => {
+  const { sameAnswer } = await import('../quiz.js')
+  const xigai = catalog.find(c => c.id === 'xigai')
+  assert.equal(xigai.flashcards.flatMap(g => g.cards).some(c => c.front.startsWith('【多选】')), false)
+  assert.equal(xigai.files.find(f => f.id === 'multi').ids.length, 161)
+  assert.equal(xigai.questions['9-m1'], undefined)
+
+  const state = initialQuiz()
+  state.course = 'xigai'
+  state.file = 'multi'
+  state.chapter = '1'
+  const id = scope(state).id
+  const answer = quizItem(scope(state).course, id).answer
+  assert.equal(answer, 'ABCD')
+  for (const letter of answer) answerQuestion(state, scope(state), letter)
+  assert.equal(scope(state).session.answers[id], undefined)
+  assert.equal(scope(state).session.drafts[id], 'ABCD')
+  assert.match(view(state), /确认答案/)
+  answerQuestion(state, scope(state), 'submit')
+  assert.equal(scope(state).session.answers[id], 'ABCD')
+  assert.equal(summarize(scope(state)).correct, 1)
+  assert.match(view(state), /答对了/)
+
+  const partial = initialQuiz()
+  partial.course = 'xigai'
+  partial.file = 'multi'
+  partial.chapter = '2'
+  const pid = scope(partial).id
+  answerQuestion(partial, scope(partial), 'A')
+  answerQuestion(partial, scope(partial), 'submit')
+  assert.equal(sameAnswer(scope(partial).session.answers[pid], quizItem(scope(partial).course, pid).answer), false)
+  assert.equal(summarize(scope(partial)).missed.includes(pid), true)
+  assert.equal(partial.mistakes.xigai[pid], true)
+
+  const exam = initialQuiz()
+  exam.course = 'xigai'
+  exam.file = 'multi'
+  exam.chapter = '1'
+  exam.run = beginRun(scope(exam), 'exam', 10, 1000)
+  const eid = scope(exam).id
+  answerQuestion(exam, scope(exam), 'A')
+  answerQuestion(exam, scope(exam), 'B')
+  assert.equal(scope(exam).session.answers[eid], 'AB')
+  answerQuestion(exam, scope(exam), 'B')
+  assert.equal(scope(exam).session.answers[eid], 'A')
+
+  const cards = initialQuiz()
+  cards.course = 'xigai'
+  cards.file = 'cards'
+  assert.match(view(cards), /闪卡|知识点|简答/)
+
+  const py = initialQuiz()
+  answerQuestion(py, scope(py), 'A')
+  assert.equal(scope(py).session.answers['1-1'], 'A')
 })
