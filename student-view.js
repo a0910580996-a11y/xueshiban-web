@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-1'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-1'
-import { icon } from './icons.js?v=20261224-1'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer } from './quiz.js?v=20261224-1'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-2'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-2'
+import { icon } from './icons.js?v=20261224-2'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer } from './quiz.js?v=20261224-2'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -454,7 +454,7 @@ function quizQuestion(scope, stats) {
   const origin = file || course.files.find(group => group.ids.includes(id))
   const source = file?.paper || !course.chapters
     ? course.questions[id].ref || `${origin.label} · 第 ${origin.ids.indexOf(id) + 1} 题`
-    : `第 ${chapter} ${course.id === 'xigai' ? '讲' : '章'} · 第 ${String(number).replace(/^m/, '')} 题${String(number).startsWith('m') ? '（多选）' : ''}`
+    : `第 ${chapter} ${course.id === 'xigai' ? '讲' : '章'} · 第 ${String(number).replace(/^m/, '')} 题`
   const options = item.options.map((value, index) => {
     const letter = 'ABCD'[index]
     const selected = multi ? chosen.includes(letter) : pick === letter
@@ -480,6 +480,7 @@ function quizQuestion(scope, stats) {
     <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
     ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : `<span>答对 ${stats.correct} 题</span>`}</div>
     <progress max="${order.length}" value="${stats.answered}" aria-label="已答题数"></progress>
+    <p class="quiz-type"><span class="tag" data-quiz-type="${multi ? 'multi' : 'single'}">${multi ? '多选题' : '单选题'}</span></p>
     <h2 tabindex="-1">${e(item.stem)}</h2>
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
     <div class="quiz-options" role="group" aria-label="${multi ? '多选题' : '单选题'}">${options}</div>
