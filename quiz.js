@@ -1,4 +1,24 @@
 // Practice records are independent per selection. Mistakes follow the question across files.
+
+export function normalizeAnswer(value) {
+  return [...new Set(String(value || '').toUpperCase())].filter(ch => 'ABCD'.includes(ch)).sort().join('')
+}
+
+export function isMulti(item) {
+  return item?.kind === 'multi' || normalizeAnswer(item?.answer).length > 1
+}
+
+export function sameAnswer(picked, expected) {
+  return Boolean(picked) && normalizeAnswer(picked) === normalizeAnswer(expected)
+}
+
+function toggleLetters(current, letter) {
+  const set = new Set(normalizeAnswer(current))
+  if (set.has(letter)) set.delete(letter)
+  else set.add(letter)
+  return [...set].sort().join('')
+}
+
 export const initialQuiz = () => ({ course: '', file: '', chapter: '', practice: {}, mistakes: {}, run: null })
 const REVIEW_INTERVAL = 24 * 60 * 60 * 1000
 
@@ -38,7 +58,12 @@ export function quizScope(catalog, state) {
   const selected = chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
   const key = [course.id, file?.id || 'all'].join('/')
   const saved = state.practice[key]
-  const session = state.run || { index: saved?.positions[chapter] || 0, answers: saved?.answers || {} }
+  const session = state.run || { index: saved?.positions[chapter] || 0, answers: saved?.answers || {}, drafts: saved?.drafts || {} }
+  if (!state.run) {
+    const record = state.practice[key] ??= { positions: {}, answers: session.answers, drafts: session.drafts }
+    record.drafts ??= session.drafts
+    session.drafts = record.drafts
+  }
   const order = state.run?.ids || selected
   const mistakes = state.mistakes[course.id] || {}
   const wrong = distinct(course, selected.filter(id => mistakes[questionId(course, id)]))
@@ -60,7 +85,10 @@ export function moveTo(state, scope, index) {
 export function resetPractice(state, scope) {
   if (!scope.chapter) delete state.practice[scope.key]
   else {
-    for (const id of scope.selected) delete scope.session.answers[id]
+    for (const id of scope.selected) {
+      delete scope.session.answers[id]
+      if (scope.session.drafts) delete scope.session.drafts[id]
+    }
     moveTo(state, scope, 0)
   }
 }
@@ -71,7 +99,7 @@ export function summarize({ course, order, session }) {
   let blank = 0
   for (const id of order) {
     const answer = session.answers[id]
-    if (answer === quizItem(course, id).answer) correct++
+    if (sameAnswer(answer, quizItem(course, id).answer)) correct++
     else if (!answer) blank++
     else missed.push(id)
   }
@@ -81,7 +109,7 @@ export function summarize({ course, order, session }) {
 export function retryIds({ session, wrong, order, course }) {
   if (!session.finished) return [...wrong]
   const active = new Set(wrong.map(id => questionId(course, id)))
-  return distinct(course, order.filter(id => active.has(questionId(course, id)) && session.answers[id] !== quizItem(course, id).answer))
+  return distinct(course, order.filter(id => active.has(questionId(course, id)) && !sameAnswer(session.answers[id], quizItem(course, id).answer)))
 }
 
 function shuffle(ids) {
@@ -108,7 +136,7 @@ function recordOutcome(state, course, id, answer, now) {
   const mistakes = state.mistakes[course.id] ??= {}
   // Existing entries use true. A mistake or a blank restarts the review interval.
   const previous = mistakes[id]
-  if (answer !== course.questions[id].answer) mistakes[id] = true
+  if (!sameAnswer(answer, course.questions[id].answer)) mistakes[id] = true
   else if (previous === true) mistakes[id] = { firstCorrectAt: now }
   else if (previous && now - previous.firstCorrectAt >= REVIEW_INTERVAL) delete mistakes[id]
 }
@@ -122,17 +150,43 @@ export function finishRun(state, scope, now = Date.now()) {
     const results = new Map()
     for (const id of run.ids) {
       const key = questionId(scope.course, id)
-      if (!results.has(key) || run.answers[id] !== quizItem(scope.course, id).answer) results.set(key, run.answers[id])
+      if (!results.has(key) || !sameAnswer(run.answers[id], quizItem(scope.course, id).answer)) results.set(key, run.answers[id])
     }
     for (const [id, answer] of results) recordOutcome(state, scope.course, id, answer, Math.min(now, run.deadline))
   }
-  const firstMiss = run.ids.findIndex(id => run.answers[id] !== quizItem(scope.course, id).answer)
+  const firstMiss = run.ids.findIndex(id => !sameAnswer(run.answers[id], quizItem(scope.course, id).answer))
   run.index = Math.max(0, firstMiss)
 }
 
 export function answerQuestion(state, scope, answer, now = Date.now()) {
   const { id, session, course } = scope
-  if (session.finished || !/^[ABCD]$/.test(answer)) return
+  if (session.finished || !id) return
+  const item = quizItem(course, id)
+  if (isMulti(item)) {
+    if (session.mode === 'exam') {
+      if (!/^[ABCD]$/.test(answer)) return
+      const next = toggleLetters(session.answers[id], answer)
+      if (next) session.answers[id] = next
+      else delete session.answers[id]
+      return
+    }
+    if (session.answers[id]) return
+    const drafts = session.drafts ??= {}
+    if (answer === 'submit') {
+      const picked = normalizeAnswer(drafts[id])
+      if (!picked) return
+      session.answers[id] = picked
+      recordOutcome(state, course, id, picked, now)
+      delete drafts[id]
+      return
+    }
+    if (!/^[ABCD]$/.test(answer)) return
+    const next = toggleLetters(drafts[id], answer)
+    if (next) drafts[id] = next
+    else delete drafts[id]
+    return
+  }
+  if (!/^[ABCD]$/.test(answer)) return
   if (session.mode !== 'exam') {
     if (session.answers[id]) return
     recordOutcome(state, course, id, answer, now)
