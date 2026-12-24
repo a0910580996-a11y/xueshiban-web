@@ -8,6 +8,10 @@ export function isMulti(item) {
   return item?.kind === 'multi' || normalizeAnswer(item?.answer).length > 1
 }
 
+export function isJudge(item) {
+  return !isMulti(item) && item?.options?.length === 2 && item.options[0] === '正确' && item.options[1] === '错误'
+}
+
 export function sameAnswer(picked, expected) {
   return Boolean(picked) && normalizeAnswer(picked) === normalizeAnswer(expected)
 }
@@ -68,6 +72,7 @@ export function quizScope(catalog, state) {
   const mistakes = state.mistakes[course.id] || {}
   const wrong = distinct(course, selected.filter(id => mistakes[questionId(course, id)]))
   const id = order[session.index]
+  if (!id) return { course, file, chapter, key, ids, selected, wrong, order, session, id: '', canonicalId: '', mistake: undefined }
   const canonicalId = questionId(course, id)
   const mistake = mistakes[canonicalId]
   return { course, file, chapter, key, ids, selected, wrong, order, session, id, canonicalId, mistake }
