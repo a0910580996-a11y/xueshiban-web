@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-5'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-5'
-import { icon } from './icons.js?v=20261224-5'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261224-5'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-6'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-6'
+import { icon } from './icons.js?v=20261224-6'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261224-6'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -545,15 +545,20 @@ function quizQuestion(scope, stats) {
       ${result ? `<span class="visually-hidden">${result}</span>${icon(right ? 'check' : 'x')}` : ''}
     </button>`
   }).join('')
-  const feedback = !pick ? '未作答' : sameAnswer(pick, item.answer) ? '答对了' : '你选了 ' + pick
-  const reason = reveal ? `<section class="quiz-reason" tabindex="-1" aria-label="答案解析">
-    <h3>${icon(sameAnswer(pick, item.answer) ? 'quiz' : 'alert')}${feedback} · 正确答案 ${item.answer}</h3>
+  const correct = sameAnswer(pick, item.answer)
+  const wrong = Boolean(pick) && !correct
+  const feedback = !pick ? `未作答 · 正确答案 ${item.answer}` : correct ? `答对了 · 正确答案 ${item.answer}` : `正确答案 ${item.answer}`
+  const reason = reveal ? `<section class="quiz-reason${wrong || !pick ? ' is-wrong' : ''}" tabindex="-1" aria-label="答案解析">
+    <h3>${icon(correct ? 'quiz' : 'alert')}${feedback}</h3>
     ${explanation(item)}
     <p class="quiz-tip"><strong>记忆要点</strong>　${e(item.tip)}</p>
     ${scope.mistake ? mistakeNote(scope) : mistakeAdd()}
   </section>` : ''
   const next = last && (session.finished || stats.blank <= (pick ? 0 : 1)) ? '' :
     `<button class="button button--primary" data-action="quiz-next">${last ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`
+  const confirm = multi && !exam && !reveal
+    ? `<button class="button button--primary" data-action="quiz-answer" data-value="submit" ${draft ? '' : 'disabled'}>确认答案</button>`
+    : ''
   return `<div class="quiz-card quiz-question">
     <div class="quiz-meta"><span><b>${session.index + 1}</b> / ${order.length}</span>
     <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
@@ -569,9 +574,9 @@ function quizQuestion(scope, stats) {
       <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''}>上一题</button>
       ${next}
       ${last && !session.mode && !stats.blank ? '<strong>本组已完成</strong>' : ''}
-      ${multi && !exam && !reveal ? `<button class="button button--primary" data-action="quiz-answer" data-value="submit" ${draft ? '' : 'disabled'}>确认答案</button>` : ''}
       ${exam ? `<button class="button ${next ? 'button--secondary' : 'button--primary'}" data-action="quiz-finish">交卷</button>` : ''}
       ${session.mode === 'retry' && !session.finished && (last || !stats.blank) ? '<button class="button button--primary" data-action="quiz-finish">查看结果</button>' : ''}
+      ${confirm}
     </div>
     ${quizSheet(scope, exam, stats)}
   </div>`
