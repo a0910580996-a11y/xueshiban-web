@@ -1,8 +1,8 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261224-2'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261224-2'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards } from './quiz.js?v=20261224-2'
-import { icon } from './icons.js?v=20261224-2'
-import { renderAdmin } from './admin.js?v=20261224-2'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261224-3'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261224-3'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice } from './quiz.js?v=20261224-3'
+import { icon } from './icons.js?v=20261224-3'
+import { renderAdmin } from './admin.js?v=20261224-3'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -287,6 +287,8 @@ function applyTheme(mode) {
 
 let quizCatalog
 let quiz = storage.read('quiz-v1', initialQuiz())
+// Review of a finished block lasts only while staying on it; reopening a finished block shows its result page.
+let blockReview = ''
 let examSetup = false
 let flipped = false
 let examTimer
@@ -296,7 +298,7 @@ async function loadQuiz() {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
-      const response = await fetch('./quiz-data.json?v=20261224-2')
+      const response = await fetch('./quiz-data.json?v=20261224-3')
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -338,7 +340,7 @@ function expireExam() {
 
 function renderQuiz() {
   clearInterval(examTimer)
-  app.innerHTML = quizView(quizCatalog, quizScope(quizCatalog, quiz), examSetup, flipped)
+  app.innerHTML = quizView(quizCatalog, quizScope(quizCatalog, quiz), examSetup, flipped, blockReview)
   app.setAttribute('aria-busy', 'false')
   const code = app.querySelector('.quiz-question pre')
   if (code && code.scrollWidth > code.clientWidth) {
@@ -361,6 +363,9 @@ function saveQuiz(action) {
     card.querySelector('.flash-face, h2').focus({ preventScroll: true })
     const rect = card.getBoundingClientRect()
     if (rect.top < 0 || rect.bottom > innerHeight - 80) card.scrollIntoView()
+  } else if (action === 'quiz-answer' && app.querySelector('.quiz-block-result')) {
+    window.scrollTo(0, 0)
+    app.querySelector('.quiz-block-title')?.focus({ preventScroll: true })
   } else if (action === 'quiz-answer') {
     const reason = app.querySelector('.quiz-reason')
     if (!reason) return focusByKey(app, focus)
@@ -368,12 +373,26 @@ function saveQuiz(action) {
     if (reason.getBoundingClientRect().bottom > innerHeight - 110) {
       reason.scrollIntoView({ block: reason.offsetHeight > innerHeight - 150 ? 'start' : 'center' })
     }
-  } else if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-reset'].includes(action)) {
+  } else if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-block-retry', 'quiz-reset', 'quiz-reset-file', 'quiz-review'].includes(action)) {
+    const bar = app.querySelector('.quiz-block-bar')
+    if (bar) {
+      // Start the review at the top so the result bar and the question are both in view.
+      window.scrollTo(0, 0)
+      bar.querySelector('.quiz-block-bar-score').scrollIntoView({ block: 'nearest' })
+      window.scrollTo(0, 0)
+      return
+    }
+    const result = app.querySelector('.quiz-block-result')
+    if (result) {
+      window.scrollTo(0, 0)
+      result.querySelector('.quiz-block-title').focus({ preventScroll: true })
+      return
+    }
     const question = app.querySelector('.quiz-question')
     question.querySelector('h2').focus({ preventScroll: true })
     const actions = question.querySelector('.quiz-actions')
     if (question.getBoundingClientRect().top < 0 || action === 'quiz-jump' || actions.getBoundingClientRect().bottom > innerHeight - 80) question.scrollIntoView()
-  } else if (action === 'quiz-finish' || action === 'quiz-back') {
+  } else if (action === 'quiz-finish' || action === 'quiz-back' || action === 'quiz-show-result') {
     window.scrollTo(0, 0)
     app.querySelector('.quiz-results h2, .quiz-question h2')?.focus({ preventScroll: true })
   } else {
@@ -399,8 +418,9 @@ function quizAction(action, value) {
     flipped = action === 'card-flip' && !flipped
   } else if (action === 'quiz-course') {
     Object.assign(quiz, { course: value, file: '', chapter: '' })
-  } else if (action === 'quiz-file') Object.assign(quiz, { file: value, chapter: '' })
-  else if (action === 'quiz-chapter') quiz.chapter = value
+    blockReview = ''
+  } else if (action === 'quiz-file') { Object.assign(quiz, { file: value, chapter: '' }); blockReview = '' }
+  else if (action === 'quiz-chapter') { quiz.chapter = value; blockReview = '' }
   else if (action === 'quiz-practice' || action === 'quiz-setup') examSetup = action === 'quiz-setup'
   else if (action === 'quiz-back') {
     quiz.run = null
@@ -418,8 +438,33 @@ function quizAction(action, value) {
     } })
     return
   } else if (action === 'quiz-reset') {
-    if (!confirm('重新练习当前范围？该组答题进度将清空，错题记录会保留。')) return
-    resetPractice(quiz, scope)
+    const unit = scope.chapter ? (course.id === 'xigai' ? '讲' : '章') : '组'
+    if (!confirm(`整组重练当前${unit}？这一${unit}的作答将清空，从第一题重新开始。错题本会保留。`)) return
+    quiz.run = null
+    examSetup = false
+    // Recompute so the reset clears the saved practice record, not the finished run.
+    resetPractice(quiz, quizScope(quizCatalog, quiz))
+    blockReview = ''
+  } else if (action === 'quiz-reset-file') {
+    if (!blockIsPart(scope)) return
+    const fileName = scope.file ? scope.file.label : '全部文件'
+    if (!confirm(`整卷重练「${fileName}」？这份题目文件的全部作答将清空，回到全部章节从第一题重新开始。错题本会保留。`)) return
+    quiz.run = null
+    examSetup = false
+    resetFilePractice(quiz, scope)
+    blockReview = ''
+  } else if (action === 'quiz-block-retry') {
+    if (!blockDone(scope)) return
+    const run = beginBlockRetry(scope)
+    if (!run.ids.length) return
+    quiz.run = run
+    blockReview = ''
+  } else if (action === 'quiz-review') {
+    if (!blockDone(scope)) return
+    blockReview = blockKey(scope)
+    moveTo(quiz, scope, value !== '' ? Number(value) : 0)
+  } else if (action === 'quiz-show-result') {
+    blockReview = ''
   } else if (action === 'quiz-retry' || action === 'quiz-start') {
     quiz.run = action === 'quiz-retry' ? beginRun(scope, 'retry') : beginRun(scope, 'exam', Number(value))
     examSetup = false
@@ -429,6 +474,7 @@ function quizAction(action, value) {
     if ((blank || session.mode === 'exam') && !confirm(blank ? `还有 ${blank} 题未答，确定结束并查看结果？` : '确定交卷并查看成绩？')) return
     finishRun(quiz, scope)
   } else if (['quiz-jump', 'quiz-prev', 'quiz-next'].includes(action)) {
+    if (blockDone(scope)) blockReview = blockKey(scope)
     let index = action === 'quiz-jump' ? Number(value) : session.index + (action === 'quiz-prev' ? -1 : 1)
     if (index === order.length) index = order.findIndex(id => !session.answers[id])
     moveTo(quiz, scope, index)
