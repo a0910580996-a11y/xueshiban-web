@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-2'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-2'
-import { icon } from './icons.js?v=20261224-2'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer } from './quiz.js?v=20261224-2'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-3'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-3'
+import { icon } from './icons.js?v=20261224-3'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock } from './quiz.js?v=20261224-3'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -13,11 +13,15 @@ const SORTS = [['deadline-asc', '截止时间 · 由近到远'], ['deadline-desc
 const FILE_KINDS = { pdf: 'pdf', doc: 'word', docx: 'word', ppt: 'slides', pptx: 'slides', md: 'text', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image' }
 const VIEWABLE = ['pdf', 'md', 'png', 'jpg', 'jpeg', 'webp']
 const FOOTNOTES = {
-  homeworks: '完成记录只保存在这台设备上，换设备需要重新标记。',
-  notices: '已读记录只保存在这台设备上。',
+  homeworks: '',
+  notices: '',
   materials: '历史资料仅供学习参考，不代表本学期考试范围。PDF 可在浏览器中直接查看，Word 文件需下载后打开。'
 }
 
+function footnote(kind, state) {
+  const note = `${e(FOOTNOTES[kind])}${state.classId !== 'all' ? ` 当前只显示与${e(classLabel(state.classId))}相关的内容。` : ''}`.trim()
+  return note ? `<p class="footnote">${note}</p>` : ''
+}
 const prefs = state => ({ done: state.done || [], read: state.read || [] })
 const classLabel = id => CLASSES.find(([value]) => value === id)?.[1] || ''
 const isPending = (item, done, now) => !done.includes(item.id) && !deadlineState(item.deadline, now).expired
@@ -180,7 +184,7 @@ function body(data, kind, all, state, now) {
 </div>
 ${shown.length ? groups(kind, shown, state, now) : emptyState(kind, all, state)}
 ${rest > 0 ? `<button class="load-more" type="button" data-action="more">显示更多<span>还有 ${rest} 条</span></button>` : ''}
-<p class="footnote">${e(FOOTNOTES[kind])}${state.classId !== 'all' ? ` 当前只显示与${e(classLabel(state.classId))}相关的内容。` : ''}</p>`
+${footnote(kind, state)}`
 }
 
 function groups(kind, items, state, now) {
@@ -342,6 +346,67 @@ ${files ? `<section class="attachments" aria-label="附件"><h3 class="attachmen
 <footer class="sheet-foot">${actions}<button class="button button--ghost" type="button" data-action="share" data-id="${e(item.id)}">${icon('share')}分享</button></footer>`
 }
 
+// Names of the current block and of the whole question file it belongs to.
+function blockNames(scope) {
+  const { course, file, chapter } = scope
+  const unit = course.id === 'xigai' ? '讲' : '章'
+  const fileName = file ? file.label : course.files.length === 1 ? course.files[0].label : '全部文件'
+  if (!chapter || !course.chapters) return { block: fileName, file: fileName }
+  const name = course.chapters[Number(chapter) - 1] || ''
+  const block = course.id === 'xigai' ? name : `第 ${chapter} 章 · ${name}`
+  return { block, file: fileName }
+}
+
+// Short labels only; the block name is already the page title.
+function blockRestartButtons(scope) {
+  const part = blockIsPart(scope)
+  const paper = !part && Boolean(scope.file?.paper)
+  return `<button class="button button--primary" data-action="quiz-reset">${icon('refresh')}${paper ? '整卷重练' : '整组重练'}</button>
+    ${part ? `<button class="button button--secondary" data-action="quiz-reset-file">整卷重练</button>` : ''}`
+}
+
+// A topic that merely repeats the lecture/chapter name adds nothing.
+function repeatsBlockName(topic, scope) {
+  const t = String(topic || '').trim()
+  if (!t) return true
+  const names = [blockNames(scope).block, ...(scope.course.chapters || [])]
+  return names.some(name => String(name).replace(/^第\s*\d+\s*[讲章]\s*/, '').trim() === t)
+}
+
+function blockResult(scope, stats) {
+  const { course, order, session } = scope
+  const names = blockNames(scope)
+  const wrong = wrongInBlock(scope)
+  const rate = Math.round(100 * stats.correct / order.length)
+  return `<section class="quiz-card quiz-results quiz-block-result" aria-label="本组结果">
+    <h2 class="quiz-block-title" tabindex="-1">${e(names.block)}</h2>
+    <div class="quiz-block-score"><strong>${rate}<small>%</small></strong><span>正确率</span></div>
+    <p class="quiz-block-counts"><span>答对 <b>${stats.correct}</b></span><span>答错 <b${stats.missed.length ? ' class="is-wrong"' : ''}>${stats.missed.length}</b></span>${stats.blank ? `<span>未答 <b>${stats.blank}</b></span>` : ''}</p>
+    <div class="quiz-result-actions quiz-block-actions">
+      ${blockRestartButtons(scope)}
+      ${wrong.length ? `<button class="button button--secondary" data-action="quiz-block-retry">只练错题</button>` : ''}
+      <button class="button button--ghost" data-action="quiz-review">查看题目</button>
+    </div>
+    ${wrong.length ? `<h3>错题</h3><div class="quiz-review quiz-block-wrong">${wrong.map(id => {
+      const index = order.indexOf(id)
+      const item = quizItem(course, id)
+      const topic = repeatsBlockName(item.topic, scope) ? '' : `<span>${e(item.topic)}</span>`
+      return `<button data-action="quiz-review" data-value="${index}" aria-label="查看第 ${index + 1} 题解析"><b>${index + 1}</b>${topic}<small>你选 ${e(session.answers[id])} · 答案 ${e(item.answer)}</small></button>`
+    }).join('')}` : ''}
+  </section>`
+}
+
+function blockReviewBar(scope, stats) {
+  const restart = blockRestartButtons(scope).replace('button--primary', 'button--secondary button--small').replace('button--secondary" data-action="quiz-reset-file"', 'button--secondary button--small" data-action="quiz-reset-file"').replace(icon('refresh'), '')
+  return `<section class="quiz-card quiz-block-bar" aria-label="本组结果">
+    <p class="quiz-block-bar-score">正确率 <strong>${Math.round(100 * stats.correct / scope.order.length)}%</strong></p>
+    <div class="quiz-block-bar-actions">
+      <button class="button button--ghost button--small" data-action="quiz-show-result">返回结果</button>
+      ${restart}
+    </div>
+  </section>`
+}
+
 function quizPicker(catalog, scope) {
   const { course, file, chapter, cards } = scope
   const option = (id, label, selected) => `<option value="${e(id)}"${selected ? ' selected' : ''}>${e(label)}</option>`
@@ -415,10 +480,13 @@ function quizSummary(scope, stats) {
   const retryCount = retryIds(scope).length
   return `<section class="quiz-card quiz-results" aria-label="练习结果">
     <h2 tabindex="-1">正确率 <strong>${Math.round(100 * stats.correct / order.length)}%</strong></h2>
-    <p>答对 ${stats.correct} 题　答错 ${stats.missed.length} 题　未答 ${stats.blank} 题</p>
+    <p>答对 ${stats.correct} 题　答错 ${stats.missed.length} 题${stats.blank ? `　未答 ${stats.blank} 题` : ''}</p>
     <div class="quiz-result-actions">
       ${retryCount ? `<button class="button button--primary" data-action="quiz-retry">重练这 ${retryCount} 题</button>` : ''}
       <button class="button button--secondary" data-action="quiz-back">返回练习</button>
+    </div>
+    <div class="quiz-block-restart">
+      <div class="quiz-result-actions quiz-block-actions">${blockRestartButtons(scope)}</div>
     </div>
     ${review.length ? `<h3>待巩固考点</h3><div class="quiz-review">${review.map(id => `<button data-action="quiz-jump" data-value="${order.indexOf(id)}">${order.indexOf(id) + 1}. ${e(quizItem(course, id).topic)}${session.answers[id] ? '' : '（未答）'}</button>`).join('')}</div>` : ''}
   </section>`
@@ -530,9 +598,24 @@ function flashcardView({ deck, item, ids, missed, count, done }, flipped) {
   </section>`
 }
 
-export function quizView(catalog, scope, setup, flipped = false) {
+// Buttons under the question card; nothing is rendered when there is no button.
+function quizBottom(scope, done, setup) {
+  const { session, cards } = scope
+  const stats = cards ? null : summarize(scope)
+  if (done) return ''
+  const buttons = [
+    session.mode === 'retry' && !session.finished ? '<button data-action="quiz-back">返回练习</button>' : '',
+    cards ? '<button data-action="quiz-file" data-value="review">刷本资料选择题</button>' : '',
+    !session.mode && !setup && stats?.answered ? '<button data-action="quiz-reset">重新练习本组</button>' : ''
+  ].filter(Boolean)
+  return buttons.length ? `<div class="quiz-bottom">${buttons.join('')}</div>` : ''
+}
+
+export function quizView(catalog, scope, setup, flipped = false, review = '') {
   const { session = {}, course, wrong, file, chapter, cards } = scope
   const stats = cards ? null : summarize(scope)
+  const done = !cards && !setup && blockDone(scope)
+  const reviewing = done && review === blockKey(scope)
   const title = cards ? '填空闪卡' : session.mode === 'exam' || setup ? '模拟考试' : session.mode === 'retry' ? '错题重练' : '选择题练习'
   const subtitle = [shortCourse(course.subject), file?.label || (course.files.length === 1 ? course.files[0].label : '全部文件'), chapter && course.chapters[Number(chapter) - 1]].filter(Boolean).join(' · ')
   return `<div class="page quiz" data-kind="quiz">
@@ -549,14 +632,10 @@ export function quizView(catalog, scope, setup, flipped = false) {
           <button data-action="quiz-setup" aria-pressed="${setup}">${icon('clock')}模拟考试</button>
         </div>`}
         ${session.finished ? quizSummary(scope, stats) : ''}
-        ${cards ? flashcardView(cards, flipped) : setup ? quizSetup(scope) : quizQuestion(scope, stats)}
-        <div class="quiz-bottom">
-          <span>进度保存在当前浏览器</span>
-          ${session.mode === 'retry' && !session.finished ? '<button data-action="quiz-back">返回练习</button>' : ''}
-          ${cards ? '<button data-action="quiz-file" data-value="review">刷本资料选择题</button>' : ''}
-          ${!session.mode && !setup && stats?.answered ? '<button data-action="quiz-reset">重新练习本组</button>' : ''}
-        </div>
-        ${!session.mode && course.flashcards && !cards ? '<p class="quiz-note">按文件保留原题顺序，全部文件合并重复题。修订题已调整题干或选项，历史资料供复习参考。</p>' : ''}
+        ${done && !reviewing ? blockResult(scope, stats) : ''}
+        ${done && reviewing ? blockReviewBar(scope, stats) : ''}
+        ${done && !reviewing ? '' : cards ? flashcardView(cards, flipped) : setup ? quizSetup(scope) : quizQuestion(scope, stats)}
+        ${quizBottom({ ...scope, session }, done, setup)}
       </div>
     </div>
   </div>`

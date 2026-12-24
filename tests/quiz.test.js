@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards } from '../quiz.js'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer } from '../quiz.js'
 import { quizView, materialCard, detailView } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -186,7 +186,8 @@ test('365 道去重题和心理学各文件题位均可作答，答前隐藏解�
       assert.doesNotMatch(view(state), /答案解析/)
       const item = quizItem(scope(state).course, id)
       answerQuestion(state, scope(state), item.answer)
-      const html = view(state)
+      // A finished block now opens on its result page; the answered question is checked in review.
+      const html = blockDone(scope(state)) ? quizView(catalog, scope(state), false, false, blockKey(scope(state))) : view(state)
       assert.doesNotMatch(html, /第 0 题|undefined/)
       assert.ok(html.includes('答对了 · 正确答案 ' + item.answer))
       assert.ok(html.includes('记忆要点'))
@@ -309,4 +310,106 @@ test('习概多选题可多选，确认后只有全部选对才算对，闪卡�
   const py = initialQuiz()
   answerQuestion(py, scope(py), 'A')
   assert.equal(scope(py).session.answers['1-1'], 'A')
+})
+
+test('块做完后显示结果页：正确率、整组/整卷重练、只练错题；回看时顶部保留结果与重练', () => {
+  const state = { ...initialQuiz(), course: 'xigai', file: 'lectures', chapter: '3' }
+  const ids = scope(state).selected
+  assert.equal(blockDone(scope(state)), false)
+  assert.doesNotMatch(view(state), /quiz-block-result/)
+  ids.forEach((id, i) => {
+    moveTo(state, scope(state), i)
+    const answer = quizItem(scope(state).course, id).answer
+    answerQuestion(state, scope(state), i === 2 ? 'ABCD'.replace(answer, '')[0] : answer)
+  })
+  const done = scope(state)
+  assert.equal(blockDone(done), true)
+  assert.equal(blockIsPart(done), true)
+  const html = view(state)
+  assert.match(html, /quiz-block-result/)
+  assert.match(html, new RegExp(`<strong>${Math.round(100 * (ids.length - 1) / ids.length)}<small>%</small>`))
+  assert.match(html, /data-action="quiz-reset">.*整组重练/)
+  assert.match(html, /data-action="quiz-reset-file">整卷重练/)
+  assert.match(html, /只练错题<\/button>/)
+  assert.match(html, /查看题目/)
+  assert.doesNotMatch(html, /quiz-block-kicker|重练会清空|进度保存在当前浏览器|未答|全部答对|按文件保留原题顺序/)
+  assert.doesNotMatch(html, /整组重练 ·|整卷重练 ·/)
+  assert.doesNotMatch(html.slice(html.indexOf('quiz-block-wrong')), /坚持党的全面领导/)
+  assert.doesNotMatch(html, /class="quiz-card quiz-question"/)
+  assert.deepEqual(beginBlockRetry(done).ids, [ids[2]])
+  const review = quizView(catalog, done, false, false, blockKey(done))
+  assert.match(review, /quiz-block-bar/)
+  assert.match(review, /class="quiz-card quiz-question"/)
+  assert.match(review, /data-quiz-type="single">单选题/)
+  assert.match(review, /返回结果/)
+  assert.match(review, /quiz-reset-file/)
+  // Another block's review flag does not open this block for review.
+  assert.match(quizView(catalog, done, false, false, 'xigai/lectures/4'), /quiz-block-result/)
+
+  // 整组重练 only clears this lecture; 整卷重练 clears the file and returns to all lectures.
+  state.chapter = '4'
+  answerQuestion(state, scope(state), quizItem(scope(state).course, scope(state).id).answer)
+  state.chapter = '3'
+  resetPractice(state, scope(state))
+  assert.equal(summarize(scope(state)).answered, 0)
+  assert.ok(state.practice['xigai/lectures'].answers[scope({ ...state, chapter: '4' }).selected[0]])
+  state.chapter = '4'
+  resetFilePractice(state, scope(state))
+  assert.equal(state.chapter, '')
+  assert.equal(state.practice['xigai/lectures'], undefined)
+})
+
+test('整份文件或试卷做完只给一个重练按钮，多选仍按全对判定', () => {
+  const state = { ...initialQuiz(), course: 'psychology', file: 'b' }
+  for (const id of scope(state).selected) {
+    answerQuestion(state, scope(state), quizItem(scope(state).course, id).answer)
+    moveTo(state, scope(state), scope(state).session.index + 1)
+  }
+  const html = view(state)
+  assert.match(html, /quiz-block-result/)
+  assert.match(html, /data-action="quiz-reset">.*整卷重练<\/button>/)
+  assert.doesNotMatch(html, /只练错题/)
+  assert.doesNotMatch(html, /quiz-reset-file/)
+
+  const multi = { ...initialQuiz(), course: 'xigai', file: 'multi', chapter: '2' }
+  const ids = scope(multi).selected
+  ids.forEach((id, i) => {
+    moveTo(multi, scope(multi), i)
+    const answer = normalizeAnswer(quizItem(scope(multi).course, id).answer)
+    const pick = i === 0 && answer.length > 1 ? answer.slice(0, -1) : answer
+    for (const letter of pick) answerQuestion(multi, scope(multi), letter)
+    answerQuestion(multi, scope(multi), 'submit')
+  })
+  const mhtml = view(multi)
+  assert.match(mhtml, /quiz-block-result/)
+  assert.equal(summarize(scope(multi)).correct, ids.length - (normalizeAnswer(quizItem(scope(multi).course, ids[0]).answer).length > 1 ? 1 : 0))
+})
+
+test('简洁结果页：全对时不显示只练错题和错题列表，普通整份文件只给整组重练，回看条不含多余信息', () => {
+  const state = { ...initialQuiz(), course: 'xigai', file: 'lectures', chapter: '14' }
+  for (const [i, id] of scope(state).selected.entries()) {
+    moveTo(state, scope(state), i)
+    answerQuestion(state, scope(state), quizItem(scope(state).course, id).answer)
+  }
+  const html = view(state)
+  assert.match(html, /quiz-block-result/)
+  assert.match(html, /100<small>%/)
+  assert.doesNotMatch(html, /只练错题|<h3>错题<\/h3>|全部答对/)
+  assert.match(html, /quiz-reset-file/)
+  const review = quizView(catalog, scope(state), false, false, blockKey(scope(state)))
+  assert.doesNotMatch(review, /回看本组题目|quiz-block-kicker/)
+
+  const whole = { ...initialQuiz(), course: 'xigai', file: 'multi' }
+  for (const [i, id] of scope(whole).selected.entries()) {
+    moveTo(whole, scope(whole), i)
+    const item = quizItem(scope(whole).course, id)
+    if (item.kind === 'multi' || item.answer.length > 1) {
+      for (const letter of normalizeAnswer(item.answer)) answerQuestion(whole, scope(whole), letter)
+      answerQuestion(whole, scope(whole), 'submit')
+    } else answerQuestion(whole, scope(whole), item.answer)
+  }
+  const whtml = view(whole)
+  assert.match(whtml, /quiz-block-result/)
+  assert.match(whtml, /data-action="quiz-reset">.*整组重练<\/button>/)
+  assert.doesNotMatch(whtml, /quiz-reset-file/)
 })

@@ -82,6 +82,23 @@ export function moveTo(state, scope, index) {
   }
 }
 
+// The current block is the chosen practice range: one chapter/lecture, one file, one paper, or every file.
+export function blockDone(scope) {
+  const { order, session } = scope
+  return !scope.cards && !session.mode && order.length > 0 && order.every(id => Boolean(session.answers[id]))
+}
+
+// A chapter/lecture inside a file that holds more questions is a part; the whole file is the 卷.
+export function blockIsPart(scope) {
+  return Boolean(scope.chapter) && scope.selected.length < scope.ids.length
+}
+
+export const blockKey = scope => scope.cards ? '' : [scope.key, scope.chapter].join('/')
+
+export function wrongInBlock(scope) {
+  return scope.order.filter(id => scope.session.answers[id] && !sameAnswer(scope.session.answers[id], quizItem(scope.course, id).answer))
+}
+
 export function resetPractice(state, scope) {
   if (!scope.chapter) delete state.practice[scope.key]
   else {
@@ -104,6 +121,17 @@ export function summarize({ course, order, session }) {
     else missed.push(id)
   }
   return { correct, blank, missed, answered: order.length - blank }
+}
+
+// Clear every answer of the current question file and return to all chapters.
+export function resetFilePractice(state, scope) {
+  delete state.practice[scope.key]
+  state.chapter = ''
+}
+
+// Practise only the questions answered wrongly in this block (blanks are not wrong answers).
+export function beginBlockRetry(scope) {
+  return { mode: 'retry', ids: wrongInBlock(scope), answers: {}, index: 0, finished: false }
 }
 
 export function retryIds({ session, wrong, order, course }) {
