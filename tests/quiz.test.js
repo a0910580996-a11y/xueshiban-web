@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer } from '../quiz.js'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
 import { quizView, materialCard, detailView } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -9,9 +9,18 @@ const scope = state => quizScope(catalog, state)
 const view = state => quizView(catalog, scope(state), false)
 
 test('题库的选项、答案、考点、推理与记忆提示完整，文件题号唯一且覆盖全部题目', () => {
-  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363]])
+  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 633, 613]])
   const psych = catalog.find(c => c.id === 'psychology')
   assert.equal(new Set(allQuestions(psych).map(id => psych.questions[id].stem)).size, 235)
+  const gangyao = catalog.find(c => c.id === 'gangyao')
+  assert.equal(gangyao.subject, '中国近现代史纲要')
+  assert.equal(gangyao.chapters.length, 11)
+  assert.deepEqual(gangyao.files.map(file => file.id), ['class-single', 'class-multi', 'review-single', 'review-judge', 'exercise'])
+  assert.equal(Object.values(gangyao.questions).filter(item => item.sameAs).length, 20)
+  const unique = allQuestions(gangyao).map(id => quizItem(gangyao, id))
+  assert.equal(unique.filter(item => isMulti(item)).length, 167)
+  assert.equal(unique.filter(item => isJudge(item)).length, 70)
+  assert.equal(unique.filter(item => !isMulti(item) && !isJudge(item)).length, 376)
   for (const course of catalog) {
     const refs = course.files.flatMap(file => file.ids)
     assert.deepEqual(new Set(refs), new Set(Object.keys(course.questions)))
@@ -23,14 +32,16 @@ test('题库的选项、答案、考点、推理与记忆提示完整，文件�
         assert.equal(item.options['ABCD'.indexOf(item.answer)], original.options['ABCD'.indexOf(original.answer)])
       }
       if (id.startsWith('r')) assert.ok(course.questions[id].ref, id)
-      assert.equal(item.options.length, 4, id)
-      assert.equal(new Set(item.options).size, 4, id)
+      const judge = isJudge(item)
+      assert.equal(item.options.length, judge ? 2 : 4, id)
+      assert.equal(new Set(item.options).size, judge ? 2 : 4, id)
       assert.match(item.answer, item.kind === 'multi' ? /^[A-D]{1,4}$/ : /^[A-D]$/)
       if (course.id === 'python') assert.ok(item.basic.trim(), id)
       if (item.code) assert.ok(item.why.split('\n').length >= 2, id)
       for (const text of [item.stem, ...item.options, item.topic, item.why, item.tip]) {
         assert.ok(text.trim() && !text.includes('�'), id)
       }
+      assert.doesNotMatch([item.stem, item.topic, item.why, item.tip].join('\n'), /R-013/)
     }
   }
 })
@@ -124,17 +135,29 @@ test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆�
   const links = {
     'material-python-current-choice': ['python/book'], 'material-python-current-mock': ['python/o', 'python/p'],
     'material-db155f4d9e5faf62': ['psychology/b'], 'material-78ff7821bad42e36': ['psychology/b'],
-    'material-c8c8237a82f4fb2b': ['psychology/class'], 'material-d3388503a077d085': ['psychology/review', 'psychology/cards']
+    'material-c8c8237a82f4fb2b': ['psychology/class'], 'material-d3388503a077d085': ['psychology/review', 'psychology/cards'],
+    'material-a59daa7e1e3e0a30': ['gangyao/class-single', 'gangyao/class-multi'],
+    'material-be09d51c41565a65': ['gangyao/review-single', 'gangyao/review-judge'],
+    'material-388fa737874c2a33': ['gangyao/exercise']
+  }
+  const sizes = {
+    'python/book': 130, 'python/o': 20, 'python/p': 20,
+    'psychology/b': 15, 'psychology/class': 50, 'psychology/review': 232, 'psychology/cards': 112,
+    'gangyao/class-single': 175, 'gangyao/class-multi': 137, 'gangyao/review-single': 161,
+    'gangyao/review-judge': 70, 'gangyao/exercise': 90
   }
   for (const id in links) assert.ok(materials.some(m => m.id === id), id)
   for (const item of materials) {
     for (const html of [materialCard(item), detailView(item, 'materials')]) {
-      const files = [...html.matchAll(/href="#quiz\/([\w/]+)"/g)].map(match => match[1])
+      const files = [...html.matchAll(/href="#quiz\/([\w/-]+)"/g)].map(match => match[1])
       assert.deepEqual(files, links[item.id] || [])
       for (const path of files) {
         const [course, file] = path.split('/')
         assert.ok(selectQuizFile(catalog, state, course, file))
-        assert.equal(scope(state).cards?.ids.length || scope(state).order.length, { book: 130, o: 20, p: 20, b: 15, class: 50, review: 232, cards: 112 }[file])
+        assert.equal(scope(state).cards?.ids.length || scope(state).order.length, sizes[path])
+        if (course === 'gangyao') assert.match(html, /aria-label="近代史纲要 /)
+        if (course === 'python') assert.match(html, /aria-label="Python /)
+        if (course === 'psychology') assert.match(html, /aria-label="心理学 /)
       }
     }
   }
@@ -617,4 +640,103 @@ test('答错解析改为红色卡片，标题只保留正确答案，单选多�
   const retryLast = view(retry)
   assert.equal(actionLabels(retryLast).at(-1), '确认答案')
   assert.ok(actionLabels(retryLast).includes('查看结果'))
+})
+
+test('纲要题库按文件去重，判断题单击判分并显示判断题，章节名与错题解析完整', () => {
+  const gangyao = catalog.find(c => c.id === 'gangyao')
+  assert.deepEqual(gangyao.chapters, [
+    '反对外国侵略的斗争', '对国家出路的早期探索', '辛亥革命与君主专制制度的终结', '开天辟地的大事变',
+    '中国革命的新道路', '中华民族的抗日战争', '为新中国而奋斗', '社会主义基本制度在中国的确立',
+    '社会主义建设在探索中曲折发展', '中国特色社会主义的开创与接续发展', '中国特色社会主义进入新时代'
+  ])
+  assert.deepEqual(gangyao.files.map(file => [file.id, file.ids.length]), [
+    ['class-single', 175], ['class-multi', 137], ['review-single', 161], ['review-judge', 70], ['exercise', 90]
+  ])
+
+  const all = { ...initialQuiz(), course: 'gangyao' }
+  assert.equal(scope(all).selected.length, 613)
+  const picker = view(all)
+  assert.match(picker, /近代史纲要/)
+  assert.match(picker, /全部文件 · 去重 613 题/)
+  for (const file of gangyao.files) assert.match(picker, new RegExp(file.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(picker, /1 · 反对外国侵略的斗争/)
+  assert.match(picker, /11 · 中国特色社会主义进入新时代/)
+  assert.match(picker, /<span>01<\/span>反对外国侵略的斗争/)
+  assert.match(picker, /<span>11<\/span>中国特色社会主义进入新时代/)
+
+  const chapter = { ...initialQuiz(), course: 'gangyao', file: 'class-single', chapter: '1' }
+  const chapterHtml = view(chapter)
+  assert.match(chapterHtml, /第 1 章 · 第 1 题/)
+  assert.match(chapterHtml, /data-quiz-type="single">单选题/)
+  assert.doesNotMatch(chapterHtml, /data-quiz-type="judge"|data-quiz-type="multi"/)
+  const chapterIds = scope(chapter).selected
+  chapterIds.forEach((id, i) => {
+    moveTo(chapter, scope(chapter), i)
+    answerQuestion(chapter, scope(chapter), quizItem(scope(chapter).course, id).answer)
+  })
+  assert.match(view(chapter), /第 1 章 · 反对外国侵略的斗争/)
+
+  const multi = { ...initialQuiz(), course: 'gangyao', file: 'class-multi', chapter: '1' }
+  assert.match(view(multi), /data-quiz-type="multi">多选题/)
+  const multiIds = scope(multi).selected
+  multiIds.slice(0, -1).forEach((id, i) => {
+    moveTo(multi, scope(multi), i)
+    for (const letter of normalizeAnswer(quizItem(scope(multi).course, id).answer)) answerQuestion(multi, scope(multi), letter)
+    answerQuestion(multi, scope(multi), 'submit')
+  })
+  moveTo(multi, scope(multi), multiIds.length - 1)
+  const lastMulti = view(multi)
+  assert.deepEqual(actionLabels(lastMulti), ['上一题', '确认答案'])
+  const lastId = multiIds.at(-1)
+  for (const letter of normalizeAnswer(quizItem(scope(multi).course, lastId).answer)) answerQuestion(multi, scope(multi), letter)
+  answerQuestion(multi, scope(multi), 'submit')
+  assert.equal(blockDone(scope(multi)), true)
+  assert.match(view(multi), /quiz-block-result/)
+
+  const judge = { ...initialQuiz(), course: 'gangyao', file: 'review-judge' }
+  const judgeId = scope(judge).id
+  const judgeItem = quizItem(scope(judge).course, judgeId)
+  assert.equal(isJudge(judgeItem), true)
+  assert.deepEqual(judgeItem.options, ['正确', '错误'])
+  const judgeHtml = view(judge)
+  assert.match(judgeHtml, /data-quiz-type="judge">判断题/)
+  assert.doesNotMatch(judgeHtml, /data-quiz-type="single"|data-quiz-type="multi"|确认答案/)
+  assert.match(judgeHtml, /aria-label="判断题"/)
+  assert.match(judgeHtml, /加入错题本/)
+  const wrong = judgeItem.answer === 'A' ? 'B' : 'A'
+  answerQuestion(judge, scope(judge), wrong)
+  assert.equal(scope(judge).session.answers[judgeId], wrong)
+  const wrongHtml = view(judge)
+  assert.match(wrongHtml, /<section class="quiz-reason is-wrong"/)
+  assert.match(wrongHtml, new RegExp(`正确答案 ${judgeItem.answer}`))
+  assert.doesNotMatch(wrongHtml, /你选了|R-013/)
+  markMistake(judge, scope(judge).course, judgeId)
+  assert.equal(scope(judge).mistake, true)
+
+  const right = { ...initialQuiz(), course: 'gangyao', file: 'review-judge' }
+  answerQuestion(right, scope(right), quizItem(scope(right).course, scope(right).id).answer)
+  assert.match(view(right), /答对了 · 正确答案/)
+  assert.match(view(right), /data-action="quiz-add"[^>]*>加入错题本/)
+
+  const alias = { ...initialQuiz(), course: 'gangyao', file: 'exercise' }
+  const exerciseIds = new Set(gangyao.files.find(file => file.id === 'exercise').ids)
+  const same = Object.entries(gangyao.questions).find(([id, item]) => item.sameAs && exerciseIds.has(id))
+  assert.ok(same)
+  const [aliasId, slot] = same
+  alias.mistakes = { gangyao: { [slot.sameAs]: true } }
+  assert.ok(scope(alias).wrong.includes(aliasId))
+  const deduped = { ...initialQuiz(), course: 'gangyao' }
+  assert.equal(scope(deduped).selected.includes(aliasId), false)
+  assert.equal(scope(deduped).selected.includes(slot.sameAs), true)
+
+  const exam = { ...initialQuiz(), course: 'gangyao' }
+  const run = beginRun(scope(exam), 'exam', 20)
+  assert.equal(run.ids.length, 20)
+  assert.equal(new Set(run.ids.map(id => quizItem(gangyao, id).stem)).size, 20)
+
+  const empty = { ...initialQuiz(), course: 'gangyao', file: 'class-single', chapter: '8' }
+  assert.equal(scope(empty).order.length, 0)
+  assert.match(view(empty), /这一范围暂时没有题目/)
+  assert.doesNotMatch(view({ ...initialQuiz(), course: 'gangyao', file: 'class-single' }), /社会主义基本制度在中国的确立/)
+  assert.match(view({ ...initialQuiz(), course: 'gangyao' }), /社会主义基本制度在中国的确立/)
 })

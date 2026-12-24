@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-6'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-6'
-import { icon } from './icons.js?v=20261224-6'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261224-6'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-7'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-7'
+import { icon } from './icons.js?v=20261224-7'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261224-7'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -270,7 +270,22 @@ const practiceLinks = {
   'material-db155f4d9e5faf62': [['psychology/b', '刷 B 卷']],
   'material-78ff7821bad42e36': [['psychology/b', '刷 B 卷']],
   'material-c8c8237a82f4fb2b': [['psychology/class', '去刷题']],
-  'material-d3388503a077d085': [['psychology/review', '刷选择题'], ['psychology/cards', '填空闪卡']]
+  'material-d3388503a077d085': [['psychology/review', '刷选择题'], ['psychology/cards', '填空闪卡']],
+  'material-a59daa7e1e3e0a30': [['gangyao/class-single', '刷单选题'], ['gangyao/class-multi', '刷多选题']],
+  'material-be09d51c41565a65': [['gangyao/review-single', '刷单选题'], ['gangyao/review-judge', '刷判断题']],
+  'material-388fa737874c2a33': [['gangyao/exercise', '去刷题']]
+}
+
+const quizCourseSubjects = {
+  python: 'Python语言程序设计',
+  psychology: '心理学',
+  xigai: '习近平新时代中国特色社会主义思想概论',
+  gangyao: '中国近现代史纲要'
+}
+
+function quizCourseName(path) {
+  const id = String(path || '').split('/')[0]
+  return shortCourse(quizCourseSubjects[id] || id)
 }
 
 function materialQuizLinks(id) {
@@ -278,7 +293,7 @@ function materialQuizLinks(id) {
   if (!Array.isArray(files)) return ''
   const kind = files.some(([path]) => path.endsWith('/cards')) ? '配套练习' : '仅选择题'
   return `<div class="material-quiz"><span>${icon('quiz')}${kind}</span>
-    ${files.map(([path, label]) => `<a href="#quiz/${path}" class="button button--small" aria-label="${path.startsWith('python/') ? 'Python' : '心理学'} ${label}，${kind}">${label}</a>`).join('')}
+    ${files.map(([path, label]) => `<a href="#quiz/${path}" class="button button--small" aria-label="${quizCourseName(path)} ${label}，${kind}">${label}</a>`).join('')}
   </div>`
 }
 
@@ -428,15 +443,15 @@ function quizPicker(catalog, scope) {
       const id = i ? String(i) : ''
       const ids = i ? scope.ids.filter(key => key.startsWith(id + '-')) : scope.ids
       const done = ids.filter(key => scope.session.answers[key]).length
-      return { id, name, progress: `${done} / ${ids.length}` }
-    })
+      return { id, name, progress: `${done} / ${ids.length}`, count: ids.length }
+    }).filter(row => !row.id || row.count)
     chapters = `<label class="quiz-select-chapter">章节进度<select data-action="quiz-chapter">
       ${rows.map(row => option(row.id, (row.id ? row.id + ' · ' : '') + row.name + '　' + row.progress, chapter === row.id)).join('')}
     </select></label>
     <div class="quiz-chapters" role="group" aria-label="章节进度">
       <p>章节进度<span>已答 / 总题数</span></p>
       ${rows.map(row => `<button data-action="quiz-chapter" data-value="${row.id}" aria-pressed="${chapter === row.id}">
-        ${row.id ? `<span>0${row.id}</span>` : icon('library')}${e(row.name)}<small>${row.progress}</small>
+        ${row.id ? `<span>${String(row.id).padStart(2, '0')}</span>` : icon('library')}${e(row.name)}<small>${row.progress}</small>
       </button>`).join('')}
     </div>`
   }
@@ -525,6 +540,9 @@ function quizQuestion(scope, stats) {
   const exam = session.mode === 'exam' && !session.finished
   const pick = session.answers[id]
   const multi = isMulti(item)
+  const judge = isJudge(item)
+  const type = multi ? 'multi' : judge ? 'judge' : 'single'
+  const typeLabel = multi ? '多选题' : judge ? '判断题' : '单选题'
   const draft = multi && !exam ? normalizeAnswer(session.drafts?.[id]) : ''
   const chosen = multi && !pick && !session.finished ? (exam ? normalizeAnswer(pick) : draft) : normalizeAnswer(pick)
   const reveal = !exam && (pick || session.finished)
@@ -564,10 +582,10 @@ function quizQuestion(scope, stats) {
     <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
     ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : `<span>答对 ${stats.correct} 题</span>`}</div>
     <progress max="${order.length}" value="${stats.answered}" aria-label="已答题数"></progress>
-    <p class="quiz-type"><span class="tag" data-quiz-type="${multi ? 'multi' : 'single'}">${multi ? '多选题' : '单选题'}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
+    <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${e(item.stem)}</h2>
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
-    <div class="quiz-options" role="group" aria-label="${multi ? '多选题' : '单选题'}">${options}</div>
+    <div class="quiz-options" role="group" aria-label="${typeLabel}">${options}</div>
     ${multi && !exam && !reveal ? `<p class="quiz-note">多选题，全部选对才算对。选好后点确认答案。</p>` : ''}
     ${reason}
     <div class="quiz-actions">
@@ -650,7 +668,7 @@ export function quizView(catalog, scope, setup, flipped = false, review = '') {
         ${session.finished ? quizSummary(scope, stats) : ''}
         ${done && !reviewing ? blockResult(scope, stats) : ''}
         ${done && reviewing ? blockReviewBar(scope, stats) : ''}
-        ${done && !reviewing ? '' : cards ? flashcardView(cards, flipped) : setup ? quizSetup(scope) : quizQuestion(scope, stats)}
+        ${done && !reviewing ? '' : cards ? flashcardView(cards, flipped) : setup ? quizSetup(scope) : scope.id ? quizQuestion(scope, stats) : '<p class="quiz-card">这一范围暂时没有题目。</p>'}
         ${quizBottom({ ...scope, session }, done, setup)}
       </div>
     </div>

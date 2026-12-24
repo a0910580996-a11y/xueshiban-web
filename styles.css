@@ -468,6 +468,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
   border-radius: 10px; min-height: 38px; color: var(--ink-2);
   text-align: center; font-size: 14px; font-weight: 550;
 }
+.quiz-subjects button { padding: 0 4px; white-space: nowrap; }
 .quiz-subjects [aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
 .quiz-modes [aria-pressed="true"] { background: var(--surface); color: var(--brand); box-shadow: var(--shadow-1); }
 .quiz-modes :disabled { color: var(--ink-3); }
@@ -520,6 +521,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz-type { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 0; }
 .quiz-type .tag { display: inline-block; }
 .quiz-type .tag[data-quiz-type="multi"] { --tag: var(--brand); }
+.quiz-type .tag[data-quiz-type="judge"] { --tag: var(--brand); }
 .quiz-mark {
   flex: none; margin-left: auto; min-height: 32px; padding: 0;
   color: var(--ink-2); font-size: 13px; font-weight: 550; white-space: nowrap;
