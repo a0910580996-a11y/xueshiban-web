@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock } from '../quiz.js'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer } from '../quiz.js'
 import { quizView, materialCard, detailView } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -68,7 +68,9 @@ test('按章练习共享同一文件的记录，能恢复位置，重置只清�
 test('错题跨文件关联，首次答对仍保留，间隔满一天再次答对才移出，保留原始作答', () => {
   const state = { ...initialQuiz(), file: 'o' }
   answerQuestion(state, scope(state), 'B')
-  assert.match(view(state), /你选了 B · 正确答案 A/)
+  assert.match(view(state), /正确答案 A/)
+  assert.doesNotMatch(view(state), /你选了/)
+  assert.match(view(state), /quiz-reason is-wrong/)
   state.course = 'psychology'
   state.file = ''
   assert.equal(scope(state).wrong.length, 0)
@@ -190,6 +192,7 @@ test('365 道去重题和心理学各文件题位均可作答，答前隐藏解�
       const html = blockDone(scope(state)) ? quizView(catalog, scope(state), false, false, blockKey(scope(state))) : view(state)
       assert.doesNotMatch(html, /第 0 题|undefined/)
       assert.ok(html.includes('答对了 · 正确答案 ' + item.answer))
+      assert.doesNotMatch(html, /quiz-reason is-wrong/)
       assert.ok(html.includes('记忆要点'))
       if (id === '3-9') assert.ok(html.includes('a&lt;1000'))
     }
@@ -470,4 +473,148 @@ test('答对后可手动加入错题本，重复移出与撤销后仍进入错�
   const exam = { ...initialQuiz(), file: 'p' }
   exam.run = beginRun(scope(exam), 'exam', 10, 1000)
   assert.doesNotMatch(view(exam), /加入错题本|移出错题本|quiz-mark/)
+})
+
+function actionLabels(html) {
+  const block = html.match(/<div class="quiz-actions">([\s\S]*?)<\/div>/)?.[1] || ''
+  return [...block.matchAll(/<(?:button|strong)\b[^>]*>([\s\S]*?)<\/(?:button|strong)>/g)]
+    .map(match => match[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())
+}
+
+function confirmDraft(state, id) {
+  const item = quizItem(scope(state).course, id)
+  for (const letter of normalizeAnswer(item.answer)) answerQuestion(state, scope(state), letter)
+  answerQuestion(state, scope(state), 'submit')
+}
+
+test('多选题从第 1 题到最后一题确认答案都在同一侧，最后一题确认后自动进入本组结果', () => {
+  const state = { ...initialQuiz(), course: 'xigai', file: 'multi', chapter: '12' }
+  const ids = scope(state).selected
+  assert.equal(ids.length, 20)
+  const first = view(state)
+  assert.deepEqual(actionLabels(first), ['上一题', '下一题', '确认答案'])
+  assert.match(first, /data-value="submit"/)
+
+  for (const [index, id] of ids.slice(0, -1).entries()) {
+    moveTo(state, scope(state), index)
+    const html = view(state)
+    assert.deepEqual(actionLabels(html), ['上一题', '下一题', '确认答案'])
+    confirmDraft(state, id)
+  }
+
+  moveTo(state, scope(state), ids.length - 1)
+  const last = view(state)
+  assert.equal(scope(state).session.index, 19)
+  assert.deepEqual(actionLabels(last), ['上一题', '确认答案'])
+  assert.equal(actionLabels(last).at(-1), '确认答案')
+  assert.doesNotMatch(last, /交卷|quiz-finish|本组已完成/)
+
+  const lastId = ids.at(-1)
+  const lastAnswer = normalizeAnswer(quizItem(scope(state).course, lastId).answer)
+  const wrongPick = lastAnswer.length > 1 ? lastAnswer.slice(0, -1) : 'A'
+  for (const letter of wrongPick) answerQuestion(state, scope(state), letter)
+  answerQuestion(state, scope(state), 'submit')
+  assert.equal(scope(state).session.answers[lastId], wrongPick)
+  assert.equal(state.mistakes.xigai[lastId], true)
+  assert.equal(summarize(scope(state)).missed.includes(lastId), true)
+  assert.equal(blockDone(scope(state)), true)
+  const result = view(state)
+  assert.match(result, /quiz-block-result/)
+  assert.doesNotMatch(result, /class="quiz-card quiz-question"/)
+  const review = quizView(catalog, scope(state), false, false, blockKey(scope(state)))
+  assert.match(review, /quiz-reason is-wrong/)
+  assert.match(review, new RegExp(`正确答案 ${quizItem(scope(state).course, lastId).answer}`))
+  assert.doesNotMatch(review, /你选了/)
+  assert.match(review, /quiz-mistake--add|加入错题本|已记入错题本/)
+})
+
+test('最后一题确认时若前面还有未答题，先判分并留在本题，可去未答题', () => {
+  const state = { ...initialQuiz(), course: 'xigai', file: 'multi', chapter: '12' }
+  const ids = scope(state).selected
+  moveTo(state, scope(state), ids.length - 1)
+  const before = view(state)
+  assert.deepEqual(actionLabels(before), ['上一题', '去未答题', '确认答案'])
+  confirmDraft(state, ids.at(-1))
+  assert.equal(blockDone(scope(state)), false)
+  const after = view(state)
+  assert.match(after, /class="quiz-card quiz-question"/)
+  assert.doesNotMatch(after, /quiz-block-result/)
+  assert.match(after, /答对了 · 正确答案/)
+  assert.deepEqual(actionLabels(after), ['上一题', '去未答题'])
+})
+
+test('模拟考试最后一题仍是交卷，不出现确认答案，也不因作答自动交卷', () => {
+  const state = { ...initialQuiz(), course: 'xigai', file: 'multi', chapter: '12' }
+  state.run = beginRun(scope(state), 'exam', 20, 1000)
+  const ids = scope(state).order
+  const first = view(state)
+  assert.deepEqual(actionLabels(first), ['上一题', '下一题', '交卷'])
+  assert.doesNotMatch(first, /确认答案/)
+  moveTo(state, scope(state), ids.length - 1)
+  answerQuestion(state, scope(state), 'A')
+  const last = view(state)
+  assert.equal(scope(state).session.finished, false)
+  assert.match(last, /data-action="quiz-finish">交卷/)
+  assert.doesNotMatch(last, /确认答案|答案解析|quiz-block-result/)
+  assert.ok(actionLabels(last).includes('交卷'))
+  finishRun(state, scope(state), 2000)
+  const finished = view(state)
+  assert.match(finished, /quiz-results|正确率/)
+})
+
+test('答错解析改为红色卡片，标题只保留正确答案，单选多选、回看和模拟交卷后一致', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
+  assert.match(css, /\.quiz-reason\.is-wrong\s*\{[^}]*--danger/)
+  assert.match(css, /\.quiz-reason\.is-wrong h3/)
+
+  const single = { ...initialQuiz(), file: 'o' }
+  const singleId = scope(single).id
+  const singleAnswer = quizItem(scope(single).course, singleId).answer
+  const wrongLetter = 'ABCD'.replace(singleAnswer, '')[0]
+  answerQuestion(single, scope(single), wrongLetter)
+  const singleHtml = view(single)
+  assert.match(singleHtml, /<section class="quiz-reason is-wrong"/)
+  assert.match(singleHtml, new RegExp(`正确答案 ${singleAnswer}`))
+  assert.doesNotMatch(singleHtml, /你选了|答对了/)
+  assert.match(singleHtml, /答案解析/)
+
+  const multi = { ...initialQuiz(), course: 'xigai', file: 'multi', chapter: '1' }
+  const multiId = scope(multi).id
+  const multiAnswer = normalizeAnswer(quizItem(scope(multi).course, multiId).answer)
+  answerQuestion(multi, scope(multi), multiAnswer[0])
+  answerQuestion(multi, scope(multi), 'submit')
+  const multiHtml = view(multi)
+  assert.match(multiHtml, /<section class="quiz-reason is-wrong"/)
+  assert.match(multiHtml, new RegExp(`正确答案 ${quizItem(scope(multi).course, multiId).answer}`))
+  assert.doesNotMatch(multiHtml, /你选了/)
+
+  const right = { ...initialQuiz(), file: 'o' }
+  answerQuestion(right, scope(right), quizItem(scope(right).course, scope(right).id).answer)
+  const rightHtml = view(right)
+  assert.match(rightHtml, /<section class="quiz-reason"/)
+  assert.doesNotMatch(rightHtml, /quiz-reason is-wrong/)
+  assert.match(rightHtml, /答对了 · 正确答案/)
+
+  const exam = { ...initialQuiz(), file: 'p' }
+  exam.run = beginRun(scope(exam), 'exam', 5, 1000)
+  answerQuestion(exam, scope(exam), 'B')
+  finishRun(exam, scope(exam), 2000)
+  const examHtml = view(exam)
+  assert.match(examHtml, /quiz-reason is-wrong|未作答 · 正确答案/)
+  assert.doesNotMatch(examHtml, /你选了/)
+
+  const retry = { ...initialQuiz(), course: 'xigai', file: 'multi', chapter: '12', mistakes: { xigai: { '12-m1': true, '12-m20': true } } }
+  retry.run = beginRun(scope(retry), 'retry')
+  answerQuestion(retry, scope(retry), 'A')
+  answerQuestion(retry, scope(retry), 'submit')
+  const retryHtml = view(retry)
+  if (!sameAnswer('A', quizItem(scope(retry).course, '12-m1').answer)) {
+    assert.match(retryHtml, /quiz-reason is-wrong/)
+    assert.doesNotMatch(retryHtml, /你选了/)
+    assert.match(retryHtml, /正确答案 /)
+  }
+  moveTo(retry, scope(retry), scope(retry).order.length - 1)
+  const retryLast = view(retry)
+  assert.equal(actionLabels(retryLast).at(-1), '确认答案')
+  assert.ok(actionLabels(retryLast).includes('查看结果'))
 })

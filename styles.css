@@ -546,6 +546,16 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz-steps li + li { margin-top: 6px; }
 .quiz-steps li::marker { color: var(--brand-strong); font-weight: 650; }
 .quiz-reason h3 { display: flex; align-items: center; gap: 6px; font-size: 16px; color: var(--brand-strong); margin-bottom: 8px; }
+.quiz-reason.is-wrong {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  border: 1px solid var(--danger);
+  color: var(--ink);
+}
+.quiz-reason.is-wrong h3,
+.quiz-reason.is-wrong .quiz-tip strong,
+.quiz-reason.is-wrong .quiz-steps li::marker { color: var(--danger); }
+.quiz-reason.is-wrong .quiz-tip,
+.quiz-reason.is-wrong .quiz-mistake { border-top-color: color-mix(in srgb, var(--danger) 28%, var(--line-2)); }
 .quiz-tip { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); }
 .quiz-tip strong { color: var(--brand-strong); }
 .quiz-mistake { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line-2); margin-top: 10px; padding-top: 10px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
