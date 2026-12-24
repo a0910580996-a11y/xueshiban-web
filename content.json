@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21T13:14:54.035437Z",
+  "updatedAt": "2026-12-24T03:09:18.766659Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -1247,6 +1247,26 @@
           "size": 182226
         }
       ]
+    },
+    {
+      "id": "material-313c9fdc15c8f8e2",
+      "title": "习概 1–16 讲知识点及练习题",
+      "subject": "习近平新时代中国特色社会主义思想概论",
+      "category": "review",
+      "period": "past",
+      "description": "往年资料，仅供参考，不代表本学期考试范围。压缩包内为第 1–16 讲知识点及练习题原文件，共 16 份。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "习概1-16讲知识点及练习题.zip",
+          "url": "files/313c9fdc15c8f8e223f1f24e9edd42a28ad2d27fda319b7bd8f66e386163532a.zip",
+          "size": 240647
+        }
+      ],
+      "updatedAt": "2026-12-24T03:09:18.766659Z"
     }
   ],
   "examSchedule": {
