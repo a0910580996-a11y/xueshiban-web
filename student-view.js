@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261221-3'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261221-3'
-import { icon } from './icons.js?v=20261221-3'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions } from './quiz.js?v=20261221-3'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-1'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-1'
+import { icon } from './icons.js?v=20261224-1'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions } from './quiz.js?v=20261224-1'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -357,7 +357,7 @@ function quizPicker(catalog, scope) {
     </select></label>` : `<button class="flash-link" data-action="quiz-file" data-value="cards">
       ${icon('library')}填空闪卡 <span>复习资料 · ${total} 张</span>${icon('chevron-right')}</button>`
   }
-  if (course.chapters && !file?.paper) {
+  if (course.chapters && !file?.paper && !cards) {
     const rows = ['全部章节', ...course.chapters].map((name, i) => {
       const id = i ? String(i) : ''
       const ids = i ? scope.ids.filter(key => key.startsWith(id + '-')) : scope.ids
