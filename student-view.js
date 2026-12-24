@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-3'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-3'
-import { icon } from './icons.js?v=20261224-3'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock } from './quiz.js?v=20261224-3'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261224-4'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261224-4'
+import { icon } from './icons.js?v=20261224-4'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261224-4'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -377,6 +377,7 @@ function blockResult(scope, stats) {
   const { course, order, session } = scope
   const names = blockNames(scope)
   const wrong = wrongInBlock(scope)
+  const retry = blockRetryIds(scope)
   const rate = Math.round(100 * stats.correct / order.length)
   return `<section class="quiz-card quiz-results quiz-block-result" aria-label="本组结果">
     <h2 class="quiz-block-title" tabindex="-1">${e(names.block)}</h2>
@@ -384,7 +385,7 @@ function blockResult(scope, stats) {
     <p class="quiz-block-counts"><span>答对 <b>${stats.correct}</b></span><span>答错 <b${stats.missed.length ? ' class="is-wrong"' : ''}>${stats.missed.length}</b></span>${stats.blank ? `<span>未答 <b>${stats.blank}</b></span>` : ''}</p>
     <div class="quiz-result-actions quiz-block-actions">
       ${blockRestartButtons(scope)}
-      ${wrong.length ? `<button class="button button--secondary" data-action="quiz-block-retry">只练错题</button>` : ''}
+      ${retry.length ? `<button class="button button--secondary" data-action="quiz-block-retry">只练错题</button>` : ''}
       <button class="button button--ghost" data-action="quiz-review">查看题目</button>
     </div>
     ${wrong.length ? `<h3>错题</h3><div class="quiz-review quiz-block-wrong">${wrong.map(id => {
@@ -492,11 +493,21 @@ function quizSummary(scope, stats) {
   </section>`
 }
 
+function mistakeMark(scope, exam) {
+  if (exam || !scope.id) return ''
+  const inside = Boolean(scope.mistake)
+  return `<button type="button" class="quiz-mark" data-action="${inside ? 'quiz-remove' : 'quiz-add'}" aria-pressed="${inside}">${inside ? '移出错题本' : '加入错题本'}</button>`
+}
+
 function mistakeNote({ mistake }) {
   if (!mistake) return ''
   const note = mistake === true ? '已记入错题本。答对后至少隔 24 小时再答对，才会自动移出。'
     : '已答对一次。满 24 小时后再答对即移出，中途答错重新算。'
   return `<div class="quiz-mistake"><span>${note}</span><button type="button" data-action="quiz-remove">移出错题本</button></div>`
+}
+
+function mistakeAdd() {
+  return `<div class="quiz-mistake quiz-mistake--add"><button type="button" data-action="quiz-add">加入错题本</button></div>`
 }
 
 function explanation(item) {
@@ -539,7 +550,7 @@ function quizQuestion(scope, stats) {
     <h3>${icon(sameAnswer(pick, item.answer) ? 'quiz' : 'alert')}${feedback} · 正确答案 ${item.answer}</h3>
     ${explanation(item)}
     <p class="quiz-tip"><strong>记忆要点</strong>　${e(item.tip)}</p>
-    ${mistakeNote(scope)}
+    ${scope.mistake ? mistakeNote(scope) : mistakeAdd()}
   </section>` : ''
   const next = last && (session.finished || stats.blank <= (pick ? 0 : 1)) ? '' :
     `<button class="button button--primary" data-action="quiz-next">${last ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`
@@ -548,7 +559,7 @@ function quizQuestion(scope, stats) {
     <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
     ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : `<span>答对 ${stats.correct} 题</span>`}</div>
     <progress max="${order.length}" value="${stats.answered}" aria-label="已答题数"></progress>
-    <p class="quiz-type"><span class="tag" data-quiz-type="${multi ? 'multi' : 'single'}">${multi ? '多选题' : '单选题'}</span></p>
+    <p class="quiz-type"><span class="tag" data-quiz-type="${multi ? 'multi' : 'single'}">${multi ? '多选题' : '单选题'}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${e(item.stem)}</h2>
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
     <div class="quiz-options" role="group" aria-label="${multi ? '多选题' : '单选题'}">${options}</div>

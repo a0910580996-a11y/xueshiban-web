@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer } from '../quiz.js'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock } from '../quiz.js'
 import { quizView, materialCard, detailView } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -412,4 +412,62 @@ test('简洁结果页：全对时不显示只练错题和错题列表，普通�
   assert.match(whtml, /quiz-block-result/)
   assert.match(whtml, /data-action="quiz-reset">.*整组重练<\/button>/)
   assert.doesNotMatch(whtml, /quiz-reset-file/)
+})
+
+test('答对后可手动加入错题本，重复移出与撤销后仍进入错题重练和只练错题', () => {
+  const state = { ...initialQuiz(), course: 'xigai', file: 'lectures', chapter: '1' }
+  const ids = scope(state).selected
+  const first = ids[0]
+  const answer = quizItem(scope(state).course, first).answer
+  assert.match(view(state), /data-action="quiz-add"[^>]*>加入错题本/)
+  assert.doesNotMatch(view(state), /保存在当前浏览器|只保存在这台设备/)
+
+  answerQuestion(state, scope(state), answer)
+  assert.equal(summarize(scope(state)).correct, 1)
+  assert.equal(scope(state).mistake, undefined)
+  const afterCorrect = view(state)
+  assert.match(afterCorrect, /答对了/)
+  assert.match(afterCorrect, /quiz-mistake--add/)
+  assert.match(afterCorrect, /data-action="quiz-add"[^>]*>加入错题本/)
+  assert.doesNotMatch(afterCorrect, /quiz-mark/)
+  assert.doesNotMatch(afterCorrect, /移出错题本/)
+
+  markMistake(state, scope(state).course, first)
+  assert.equal(scope(state).mistake, true)
+  assert.deepEqual(scope(state).wrong, [first])
+  const added = view(state)
+  assert.match(added, /已记入错题本/)
+  assert.match(added, /data-action="quiz-remove"[^>]*>移出错题本/)
+  assert.doesNotMatch(added, /quiz-mistake--add/)
+  assert.match(quizView(catalog, scope({ ...state, chapter: '' }), false), /错题重练 <span>1<\/span>/)
+
+  const previous = scope(state).mistake
+  unmarkMistake(state, scope(state).course, first)
+  assert.equal(scope(state).mistake, undefined)
+  assert.deepEqual(scope(state).wrong, [])
+  assert.match(view(state), /data-action="quiz-add"[^>]*>加入错题本/)
+  state.mistakes.xigai[first] = previous
+  assert.equal(scope(state).mistake, true)
+  assert.deepEqual(scope(state).wrong, [first])
+
+  ids.slice(1).forEach((id, i) => {
+    moveTo(state, scope(state), i + 1)
+    answerQuestion(state, scope(state), quizItem(scope(state).course, id).answer)
+  })
+  const done = scope(state)
+  assert.equal(blockDone(done), true)
+  assert.equal(summarize(done).correct, ids.length)
+  assert.deepEqual(wrongInBlock(done), [])
+  assert.deepEqual(blockRetryIds(done), [first])
+  assert.deepEqual(beginBlockRetry(done).ids, [first])
+  const result = view(state)
+  assert.match(result, /100<small>%/)
+  assert.match(result, /只练错题<\/button>/)
+  assert.doesNotMatch(result, /<h3>错题<\/h3>/)
+  const picker = quizView(catalog, scope({ ...state, chapter: '1' }), false)
+  assert.match(picker, /错题重练 <span>1<\/span>/)
+
+  const exam = { ...initialQuiz(), file: 'p' }
+  exam.run = beginRun(scope(exam), 'exam', 10, 1000)
+  assert.doesNotMatch(view(exam), /加入错题本|移出错题本|quiz-mark/)
 })
