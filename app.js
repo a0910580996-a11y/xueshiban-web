@@ -1,8 +1,9 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261225-4'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261225-4'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261225-4'
-import { icon } from './icons.js?v=20261225-4'
-import { renderAdmin } from './admin.js?v=20261225-4'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261225-8'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261225-8'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261225-8'
+import { icon } from './icons.js?v=20261225-8'
+import { renderAdmin } from './admin.js?v=20261225-8'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, renderPython, bindPythonEditor, insertCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261225-8'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -76,6 +77,15 @@ function route() {
     window.scrollTo(0, 0)
     return
   }
+  if (name === 'code') {
+    if (dialog.open) closeDetail(true)
+    dismissGate()
+    section = name
+    setChrome()
+    loadPython(id)
+    window.scrollTo(0, 0)
+    return
+  }
   if (name === 'admin') {
     if (dialog.open) closeDetail(true)
     if (gate.open) dismissGate()
@@ -93,10 +103,11 @@ function setChrome() {
   document.body.dataset.section = section
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === section
-    link.classList.toggle('is-active', active)
-    if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current')
+    const on = active || (section === 'code' && link.dataset.nav === 'quiz')
+    link.classList.toggle('is-active', on)
+    if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current')
   })
-  const label = section === 'admin' ? '管理' : section === 'quiz' ? '刷题' : SECTIONS[section].label
+  const label = section === 'admin' ? '管理' : section === 'quiz' ? '刷题' : section === 'code' ? '编程实操' : SECTIONS[section].label
   document.title = `${label} · 学事板`
   updateBadges()
 }
@@ -287,6 +298,8 @@ function applyTheme(mode) {
 
 let quizCatalog
 let quiz = storage.read('quiz-v1', initialQuiz())
+let pythonBank
+let python = initialPython()
 // Review of a finished block lasts only while staying on it; reopening a finished block shows its result page.
 let blockReview = ''
 let examSetup = false
@@ -298,7 +311,7 @@ async function loadQuiz() {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
-      const response = await fetch('./quiz-data.json?v=20261225-4')
+      const response = await fetch('./quiz-data.json?v=20261225-8')
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -405,6 +418,55 @@ function saveQuiz(action) {
   }
 }
 
+async function loadPython(id) {
+  if (!pythonBank) {
+    app.setAttribute('aria-busy', 'true')
+    app.innerHTML = '<p class="container">正在加载编程题…</p>'
+    try { pythonBank = await loadPythonBank() }
+    catch {
+      if (section === 'code') {
+        app.innerHTML = renderPython(null, python).replace('题目还没有加载完成。', '题目加载失败，请检查网络。')
+        app.setAttribute('aria-busy', 'false')
+      }
+      return
+    }
+  }
+  if (section !== 'code') return
+  const question = id ? questionById(pythonBank, id) : null
+  python = { ...initialPython(), id: question ? question.id : '', code: question ? starterCode(question, loadDrafts()) : '' }
+  renderPythonPage()
+}
+
+function renderPythonPage() {
+  app.innerHTML = renderPython(pythonBank, python)
+  app.setAttribute('aria-busy', 'false')
+  bindPythonEditor(python)
+  const area = document.querySelector('#py-code')
+  if (area && python.code) area.value = python.code
+}
+
+async function pythonAction(action, value = '') {
+  if (action === 'py-reload') { pythonBank = null; return loadPython(parseHash().id) }
+  const question = python.id ? questionById(pythonBank, python.id) : null
+  if (action === 'py-insert') return insertCode(value)
+  if (!question) return
+  if (action === 'py-run') {
+    python.pendingInputs = []
+    python.needInput = false
+    try { await runInteractive(python, question) } catch (error) { python.output = ''; python.diagnosis = error.message || '运行环境加载失败'; renderPythonPage(); const box = document.querySelector('#py-out'); if (box) box.textContent = python.diagnosis }
+    return
+  }
+  if (action === 'py-send') return sendInteractiveInput(python, question)
+  if (action === 'py-grade') {
+    try { await gradeCurrent(python, question) } catch (error) { python.output = ''; python.diagnosis = error.message || '判题失败'; renderPythonPage(); const box = document.querySelector('#py-out'); if (box) box.textContent = python.diagnosis }
+    return
+  }
+  if (action === 'py-reset') {
+    resetQuestion(python, question)
+    renderPythonPage()
+  }
+}
+
 function quizAction(action, value) {
   if (action === 'quiz-load') return loadQuiz()
   if (expireExam()) return
@@ -502,6 +564,11 @@ app.addEventListener('submit', event => {
   event.preventDefault()
   quizAction('quiz-start', app.querySelector('#quiz-minutes').value)
 })
+app.addEventListener('keydown', event => {
+  if (section !== 'code' || event.key !== 'Enter' || event.target.id !== 'py-stdin') return
+  event.preventDefault()
+  pythonAction('py-send')
+})
 
 app.addEventListener('click', event => {
   const target = event.target.closest('[data-action]')
@@ -509,6 +576,10 @@ app.addEventListener('click', event => {
   const { action, value = '', id = '' } = target.dataset
   if (section === 'quiz') {
     if (target.tagName === 'BUTTON') quizAction(action, value)
+    return
+  }
+  if (section === 'code') {
+    if (target.tagName === 'BUTTON') pythonAction(action, value)
     return
   }
   if (action === 'filter') update({ filter: value, limit: PAGE })
@@ -526,6 +597,7 @@ app.addEventListener('click', event => {
 app.addEventListener('change', event => {
   const { action } = event.target.dataset
   if (section === 'quiz' && action) return quizAction(action, event.target.value)
+  if (section === 'code') return
   if (action === 'sort') update({ sort: event.target.value, limit: PAGE })
   else if (action === 'format') update({ format: event.target.value, limit: PAGE })
 })

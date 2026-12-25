@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261225-4'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261225-4'
-import { icon } from './icons.js?v=20261225-4'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261225-4'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261225-8'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261225-8'
+import { icon } from './icons.js?v=20261225-8'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261225-8'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -266,7 +266,8 @@ function periodTag(item) {
 
 const practiceLinks = {
   'material-python-current-choice': [['python/book', '去刷题']],
-  'material-python-current-mock': [['python/o', '刷 O 卷'], ['python/p', '刷 P 卷']],
+  'material-python-current-programming': [['code', '编程实操']],
+  'material-python-current-mock': [['python/o', '刷 O 卷'], ['python/p', '刷 P 卷'], ['code', '编程实操']],
   'material-db155f4d9e5faf62': [['psychology/b', '刷 B 卷']],
   'material-78ff7821bad42e36': [['psychology/b', '刷 B 卷']],
   'material-c8c8237a82f4fb2b': [['psychology/class', '去刷题']],
@@ -291,9 +292,13 @@ function quizCourseName(path) {
 function materialQuizLinks(id) {
   const files = practiceLinks[id]
   if (!Array.isArray(files)) return ''
-  const kind = files.some(([path]) => path.endsWith('/cards')) ? '配套练习' : '仅选择题'
+  const kind = files.some(([path]) => path === 'code') && files.every(([path]) => path === 'code') ? '编程实操' : files.some(([path]) => path.endsWith('/cards') || path === 'code') ? '配套练习' : '仅选择题'
   return `<div class="material-quiz"><span>${icon('quiz')}${kind}</span>
-    ${files.map(([path, label]) => `<a href="#quiz/${path}" class="button button--small" aria-label="${quizCourseName(path)} ${label}，${kind}">${label}</a>`).join('')}
+    ${files.map(([path, label]) => {
+      const href = path === 'code' ? '#code' : `#quiz/${path}`
+      const course = path === 'code' ? 'Python' : quizCourseName(path)
+      return `<a href="${href}" class="button button--small" aria-label="${course} ${label}，${kind}">${label}</a>`
+    }).join('')}
   </div>`
 }
 
@@ -460,6 +465,7 @@ function quizPicker(catalog, scope) {
       ${catalog.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
     <label>题目文件<select data-action="quiz-file">${files.join('')}</select></label>${chapters}
+    ${course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a>` : ''}
   </aside>`
 }
 

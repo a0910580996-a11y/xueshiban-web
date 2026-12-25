@@ -55,8 +55,9 @@ test('入学弹窗只有右上角关闭，入口分别去刷题、资料库和�
 test('CSP 不放宽，页面不含内联脚本、内联样式或未定义图标', () => {
   const html = read('index.html')
   const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1]
-  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/)
-  assert.match(csp, /script-src 'self'/)
+  assert.doesNotMatch(csp, /unsafe-inline/)
+  assert.doesNotMatch(csp, /(?<!wasm-)unsafe-eval/)
+  assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/)
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/)
   assert.doesNotMatch(html, /\sstyle=/)
   for (const [, name] of html.matchAll(/data-icon="([\w-]+)"/g)) assert.ok(ICON_NAMES.includes(name), `未定义的图标：${name}`)
@@ -67,9 +68,9 @@ test('51.LA 统计用同源脚本初始化，CSP 只放行 SDK 与上报主机',
   const analytics = read('analytics.js')
   const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1]
   assert.match(html, /<script charset="UTF-8" id="LA_COLLECT" src="https:\/\/sdk\.51\.la\/js-sdk-pro\.min\.js"><\/script>\s*<script src="\.\/analytics\.js\?v=[\w-]+"><\/script>/)
-  assert.match(csp, /script-src 'self' https:\/\/sdk\.51\.la;/)
+  assert.match(csp, /script-src 'self' 'wasm-unsafe-eval' https:\/\/sdk\.51\.la;/)
   assert.match(csp, /connect-src 'self' https:\/\/api\.github\.com https:\/\/collect-v6\.51\.la;/)
-  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|\*/)
+  assert.doesNotMatch(csp, /unsafe-inline|(?<!wasm-)unsafe-eval|\*/)
   assert.match(analytics, /LA\.init\(\{\s*id:\s*'3SFGglkgzisRIjg8',\s*ck:\s*'3SFGglkgzisRIjg8',\s*hashMode:\s*true\s*\}\)/)
   assert.doesNotMatch(analytics, /screenRecord\s*:|autoTrack\s*:|accessKey|secretKey/)
   assert.doesNotMatch(html, /LA\.init\(|accessKey|secretKey/)
