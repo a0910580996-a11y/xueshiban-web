@@ -258,6 +258,52 @@ print("(4)", setI^setT)`
   assert.equal(gradeCode(byId('5-4'), byId('5-4').reference).result.pass, true)
 })
 
+test('否定答案、对应关系写反和打印全部候选都不能通过', () => {
+  const byId = id => bank.questions.find(q => q.id === id)
+  assert.equal(gradeCode(byId('4-2'), byId('4-2').reference).result.pass, true)
+  assert.equal(gradeCode(byId('4-2'), 'print("小偷不是 D")').result.pass, false)
+  assert.equal(gradeCode(byId('4-2'), 'print("小偷是 A B C D")').result.pass, false)
+  assert.equal(gradeCode(byId('4-2'), 'print("D")').result.pass, false)
+
+  assert.equal(gradeCode(byId('5-1'), byId('5-1').reference).result.pass, true)
+  const swapped = `print("江苏 7")
+print("浙江 12")
+print("山东 5")
+print("安徽 4")
+print("福建 2")
+print("吉林 1")`
+  assert.equal(gradeCode(byId('5-1'), swapped).result.pass, false)
+
+  const months = `m=int(input())
+print('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec')`
+  assert.equal(gradeCode(byId('2-2'), months).result.pass, false)
+  assert.equal(gradeCode(byId('2-2'), byId('2-2').reference).result.pass, true)
+  assert.equal(gradeCode(byId('2-2'), `m=int(input())
+months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+print(months[m-1])`).result.pass, true)
+
+  const grades = `s=eval(input())
+print('A B C D E 成绩有误')`
+  assert.equal(gradeCode(byId('3-2'), grades).result.pass, false)
+  assert.equal(gradeCode(byId('3-2'), byId('3-2').reference).result.pass, true)
+
+  const zodiac = `y=int(input())
+print('鼠牛虎兔龙蛇马羊猴鸡狗猪')`
+  assert.equal(gradeCode(byId('2-7'), zodiac).result.pass, false)
+  assert.equal(gradeCode(byId('2-7'), byId('2-7').reference).result.pass, true)
+
+  assert.equal(gradeCode(byId('2-1'), `a,b,c=80,90,70
+input()
+print(80, 100, 69)`).result.pass, false)
+  assert.equal(gradeCode(byId('5-2'), `print("女生共有2名，男生共有4名")
+print("李四 王二 丁克")`).result.pass, false)
+  assert.equal(gradeCode(byId('7-2'), `print("很满意 18")
+print("满意 27")
+print("一般 14")
+print("不满意 28")
+print("很满意")`).result.pass, false)
+})
+
 test('刷题页 Python 科目提供编程实操入口，且不改选择题数据', () => {
   const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
   const html = quizView(catalog, quizScope(catalog, initialQuiz()), false)
