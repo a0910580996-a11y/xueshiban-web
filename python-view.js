@@ -1,6 +1,6 @@
-import { escapeHtml as e } from './domain.js?v=20261225-12'
-import { formatAnnotated } from './student-view.js?v=20261225-12'
-import { icon } from './icons.js?v=20261225-12'
+import { escapeHtml as e } from './domain.js?v=20261225-13'
+import { formatAnnotated } from './student-view.js?v=20261225-13'
+import { icon } from './icons.js?v=20261225-13'
 
 const KEYS = [
   ['缩进', '    '], ['"', '"'], ["'", "'"], ['(', '('], [')', ')'], ['[', '['], [']', ']'],
@@ -89,11 +89,14 @@ export function pythonQuestion(bank, question, state) {
         </section>
         <section class="py-card" aria-labelledby="py-ref-title">
           <h2 id="py-ref-title">标准参考程序</h2>
+          <button class="button button--secondary py-ref-toggle" type="button" data-action="py-ref-toggle" aria-expanded="${state.refOpen ? 'true' : 'false'}">${state.refOpen ? '收起参考程序' : '查看参考程序'}</button>
+          ${state.refOpen ? `<div class="py-ref-body">
           <pre class="py-pre"><code>${e(question.reference)}</code></pre>
           <p class="py-sample-label">示例输入</p>
           <pre class="py-pre"><code>${e(sampleIn)}</code></pre>
           <p class="py-sample-label">运行输出</p>
           <pre class="py-pre"><code>${e(sampleOut || '（无屏幕输出）')}</code></pre>
+          </div>` : ''}
         </section>
         <section class="py-card" aria-labelledby="py-teach-title">
           <h2 id="py-teach-title">讲解</h2>

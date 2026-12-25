@@ -1001,9 +1001,12 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .py-stdin-row input { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); }
 .py-diag { margin-top: 12px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--ink); line-height: 1.65; }
 .py-diag.is-pass { background: var(--brand-soft); }
+.py-ref-toggle { margin-top: 2px; }
+.py-ref-body { margin-top: 12px; }
 .py-sample-label, .py-new { margin: 12px 0 6px; font-size: 13px; color: var(--ink-2); font-weight: 650; }
 .py-card .quiz-why-p { margin: 0.45em 0 0; line-height: 1.72; }
 @media (max-width: 959px) {
+  .py-ref-toggle { width: 100%; justify-content: center; }
   .py-keys { display: flex; }
   .py-layout { display: flex; flex-direction: column; }
   .py-main { order: -1; }

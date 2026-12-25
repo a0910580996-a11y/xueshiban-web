@@ -1,9 +1,9 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261225-12'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261225-12'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261225-12'
-import { icon } from './icons.js?v=20261225-12'
-import { renderAdmin } from './admin.js?v=20261225-12'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, renderPython, bindPythonEditor, insertCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261225-12'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261225-13'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261225-13'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261225-13'
+import { icon } from './icons.js?v=20261225-13'
+import { renderAdmin } from './admin.js?v=20261225-13'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, renderPython, bindPythonEditor, insertCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261225-13'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -311,7 +311,7 @@ async function loadQuiz() {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
-      const response = await fetch('./quiz-data.json?v=20261225-12')
+      const response = await fetch('./quiz-data.json?v=20261225-13')
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -463,6 +463,13 @@ async function pythonAction(action, value = '') {
   }
   if (action === 'py-reset') {
     resetQuestion(python, question)
+    renderPythonPage()
+    return
+  }
+  if (action === 'py-ref-toggle') {
+    const area = document.querySelector('#py-code')
+    if (area) python.code = area.value
+    python.refOpen = !python.refOpen
     renderPythonPage()
   }
 }

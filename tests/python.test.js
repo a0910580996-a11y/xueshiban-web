@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { gradeQuestion, testsFor, diagnoseRuntime, findChinesePunctuation, inputPlans, chooseGradedRun, caseLooksRight } from '../python-grade.js'
 import { pythonQuestion, pythonHome } from '../python-view.js'
+import { escapeHtml } from '../domain.js'
 import { quizView } from '../student-view.js'
 import { initialQuiz, quizScope } from '../quiz.js'
 
@@ -140,6 +141,12 @@ test('讲解标注成对，页面含题目、参考程序和讲解三块', () =>
     const html = pythonQuestion(bank, q, { code: q.template || '', passed: {} })
     assert.match(html, />题目</)
     assert.match(html, /标准参考程序/)
+    assert.match(html, /查看参考程序/)
+    assert.doesNotMatch(html, /收起参考程序/)
+    assert.equal(html.includes(escapeHtml(q.reference)), false, `${q.id} 默认页露出了参考程序正文`)
+    assert.doesNotMatch(html, /示例输入/)
+    assert.doesNotMatch(html, /运行输出/)
+    if (q.template) assert.match(html, /请在此补充/)
     assert.match(html, />讲解</)
     assert.equal((html.match(/本题新增/g) || []).length, 1, q.id)
     assert.doesNotMatch(q.teach.join('\n'), /本题新增/)
@@ -149,6 +156,22 @@ test('讲解标注成对，页面含题目、参考程序和讲解三块', () =>
   const home = pythonHome(bank, {})
   assert.match(home, /编程实操/)
   assert.match(home, /#code\/2-1/)
+})
+
+test('参考程序默认不出现在题目页，展开后才显示', () => {
+  for (const q of bank.questions) {
+    const closed = pythonQuestion(bank, q, { code: q.template || '', passed: {}, refOpen: false })
+    const opened = pythonQuestion(bank, q, { code: q.template || '', passed: {}, refOpen: true })
+    assert.equal(closed.includes(escapeHtml(q.reference)), false, q.id)
+    assert.match(closed, /查看参考程序/)
+    assert.doesNotMatch(closed, /示例输入|运行输出/)
+    assert.match(opened, /收起参考程序/)
+    assert.match(opened, /示例输入/)
+    assert.match(opened, /运行输出/)
+    assert.equal(opened.includes(escapeHtml(q.reference)), true, q.id)
+    assert.match(opened, />讲解</)
+    if (q.template) assert.match(closed, /请在此补充/)
+  }
 })
 
 test('等价输入可通过，已指出的错答不能通过', () => {

@@ -1,10 +1,10 @@
-import { CLASSES, CATEGORIES, escapeHtml as e, formatDate, shanghaiDate } from './domain.js?v=20261225-12'
-import { vaultInfo, saveVault, unlockWithPassword, unlockRemembered, setRemember, forgetDevice, daysLeft, TOKEN_DAYS } from './vault.js?v=20261225-12'
-import { createPublisher } from './github.js?v=20261225-12'
-import { submissionSelect } from './student-view.js?v=20261225-12'
-import { courseOptions, normalizeCourse } from './courses.js?v=20261225-12'
-import { REPOSITORY } from './config.js?v=20261225-12'
-import { icon } from './icons.js?v=20261225-12'
+import { CLASSES, CATEGORIES, escapeHtml as e, formatDate, shanghaiDate } from './domain.js?v=20261225-13'
+import { vaultInfo, saveVault, unlockWithPassword, unlockRemembered, setRemember, forgetDevice, daysLeft, TOKEN_DAYS } from './vault.js?v=20261225-13'
+import { createPublisher } from './github.js?v=20261225-13'
+import { submissionSelect } from './student-view.js?v=20261225-13'
+import { courseOptions, normalizeCourse } from './courses.js?v=20261225-13'
+import { REPOSITORY } from './config.js?v=20261225-13'
+import { icon } from './icons.js?v=20261225-13'
 
 const KINDS = { homeworks: '作业', notices: '通知', materials: '资料' }
 const STATUS = { published: '已发布', draft: '草稿', withdrawn: '已撤回' }
