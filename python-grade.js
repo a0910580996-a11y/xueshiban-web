@@ -45,22 +45,27 @@ function explainedByInput(candidate, inputs = []) {
   return inputNumbers(inputs).some(n => almostEqual(n, candidate, 1e-6))
 }
 
-function lineHasNumber(line, value, eps) {
-  return extractNumbers(line).some(n => Math.abs(n - value) <= Math.max(eps, 1e-6) || almostEqual(n, value, eps))
+function factorialSteps(n) {
+  const value = Number(n)
+  const steps = [1]
+  if (!Number.isInteger(value) || value < 1) return steps
+  let product = 1
+  for (let i = 1; i <= value; i++) {
+    product *= i
+    steps.push(product)
+  }
+  return steps
 }
 
-function answerNumberOk(text, expected, candidates, eps = 1e-6, inputs = []) {
+function answerNumberOk(text, expected, candidates, eps = 1e-6, inputs = [], steps = []) {
   if (!includesNumber(text, expected, eps)) return false
-  const lines = normalizeOutput(text).split('\n').filter(Boolean)
-  const foreignOn = line => candidates.filter(candidate => {
+  const nums = extractNumbers(text)
+  const tol = Math.max(eps, 1e-6)
+  return !candidates.some(candidate => {
+    if (Math.abs(candidate - expected) <= tol || almostEqual(candidate, expected, eps)) return false
     if (explainedByInput(candidate, inputs)) return false
-    if (almostEqual(candidate, 1, eps) && !almostEqual(expected, 1, eps)) return false
-    return lineHasNumber(line, candidate, Math.max(eps, 1e-6))
-  })
-  if (lines.some(line => foreignOn(line).length >= 2)) return false
-  return lines.some(line => {
-    if (!includesNumber(line, expected, eps)) return false
-    return foreignOn(line).every(candidate => almostEqual(candidate, expected, eps))
+    if (steps.some(step => Math.abs(step - candidate) <= 1e-6)) return false
+    return nums.some(n => Math.abs(n - candidate) <= tol)
   })
 }
 
@@ -313,7 +318,7 @@ function gradeById(question, code, runs) {
   if (id === '3-4') {
     const cases = [[0, 1], [1, 1], [5, 120], [7, 5040]]
     for (let i = 0; i < cases.length; i++) {
-      if (!answerNumberOk(runs[i].stdout, cases[i][1], [1, 120, 5040], 1e-6, [String(cases[i][0])])) {
+      if (!answerNumberOk(runs[i].stdout, cases[i][1], [1, 120, 5040], 1e-6, [String(cases[i][0])], factorialSteps(cases[i][0]))) {
         return fail(`n=${cases[i][0]} 时，n! 应为 ${cases[i][1]}。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。0! 和 1! 都是 1，循环要从 1 乘到 n。`)
       }
     }
@@ -359,6 +364,7 @@ function gradeById(question, code, runs) {
     if (!answerNumberOk(runs[0].stdout, 6, [6, 12], 0.05, ['3', '4', '5'])) return fail(`边长 3、4、5 的三角形面积应为 6.00 左右。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}。`)
     if (!answerNumberOk(runs[1].stdout, 12, [6, 12], 0.05, ['5', '5', '6'])) return fail(`边长 5、5、6 的面积应约为 12。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。海伦公式里 t=(a+b+c)/2。`)
     if (!/不.?能构成|无法构成|不是三角形|不能组成/.test(runs[2].stdout)) return fail(`边长 1、2、3 不能构成三角形，应给出提示。你的输出是：${normalizeOutput(runs[2].stdout) || '（没有输出）'}。任意两边之和要大于第三边。`)
+    if (extractNumbers(runs[2].stdout).some(n => ![1, 2, 3].includes(n))) return fail(`边长 1、2、3 不能构成三角形，不应再输出面积。你的输出是：${normalizeOutput(runs[2].stdout) || '（没有输出）'}。`)
     return ok()
   }
 
@@ -425,17 +431,26 @@ function gradeById(question, code, runs) {
 
   if (id === '4-2') {
     const out = first.stdout
-    if (/小偷不是\s*D|D\s*不是小偷|不是小偷的是\s*D/.test(out)) {
+    if (/小偷不是\s*D|D\s*不是小偷|不是小偷的是\s*D|答案不是\s*D/.test(out)) {
       return fail(`结论否定了 D，但按“三人真话、一人假话”，小偷是 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
     }
-    const lines = normalizeOutput(out).split('\n')
-    const verdicts = lines.filter(line => /小偷是|小偷为|是小偷/.test(line) && !/假设/.test(line) && !/不是小偷/.test(line))
-    const last = verdicts[verdicts.length - 1] || ''
-    const named = ['A', 'B', 'C', 'D'].filter(name => new RegExp(`\\b${name}\\b`).test(last))
-    if (named.length === 1 && named[0] === 'D') return ok()
-    if (named.some(name => name !== 'D')) return fail(`最终结论只能是小偷 D，不能把 A、B、C 也列成小偷。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
-    if (/\bC\b/.test(last || out)) return fail('按题目条件逐一假设：只有小偷是 D 时，恰好三人说真话、一人说假话。输出 C 不符合“三人真话、一人假话”。请把 A、B、C、D 四句话都写成条件再统计。')
-    return fail(`应分析出小偷是 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
+    const lines = normalizeOutput(out).split('\n').filter(Boolean)
+    let concludedD = false
+    for (const line of lines) {
+      if (/假设/.test(line) || /不是小偷|都不是/.test(line)) continue
+      const named = ['A', 'B', 'C', 'D'].filter(name => new RegExp(`(?:^|[^A-Za-z])${name}(?:[^A-Za-z]|$)`).test(line))
+      const conclusion = /小偷是|小偷为|是小偷|答案是|答案为/.test(line) || /^[ABCD]$/.test(line.trim())
+      if (!conclusion) continue
+      if (named.some(name => name !== 'D')) {
+        return fail(`有一行把 A、B、C 当作小偷结论列了出来。小偷只有 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
+      }
+      if (named.length === 1 && named[0] === 'D') concludedD = true
+    }
+    if (concludedD) return ok()
+    const bare = normalizeOutput(out)
+    if (/^(?:答案是\s*)?D$/.test(bare)) return ok()
+    if (/\bC\b/.test(bare) && !/\bD\b/.test(bare)) return fail('按题目条件逐一假设：只有小偷是 D 时，恰好三人说真话、一人说假话。输出 C 不符合“三人真话、一人假话”。请把 A、B、C、D 四句话都写成条件再统计。')
+    return fail(`应分析出小偷是 D。你的输出是：${bare || '（没有输出）'}。`)
   }
 
   if (id === '4-3') {
@@ -539,8 +554,8 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '6-4') {
-    if (!answerNumberOk(runs[0].stdout, 120, [120, 1], 1e-6, ['5'])) return fail(`5! 应为 120。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}`)
-    if (!answerNumberOk(runs[1].stdout, 1, [120, 1], 1e-6, ['1'])) return fail(`1! 应为 1。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}`)
+    if (!answerNumberOk(runs[0].stdout, 120, [120, 1], 1e-6, ['5'], factorialSteps(5))) return fail(`5! 应为 120。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}`)
+    if (!answerNumberOk(runs[1].stdout, 1, [120, 1], 1e-6, ['1'], factorialSteps(1))) return fail(`1! 应为 1。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}`)
     return ok()
   }
 

@@ -1,6 +1,6 @@
-import { escapeHtml as e } from './domain.js?v=20261225-13'
-import { formatAnnotated } from './student-view.js?v=20261225-13'
-import { icon } from './icons.js?v=20261225-13'
+import { escapeHtml as e } from './domain.js?v=20261225-14'
+import { formatAnnotated } from './student-view.js?v=20261225-14'
+import { icon } from './icons.js?v=20261225-14'
 
 const KEYS = [
   ['缩进', '    '], ['"', '"'], ["'", "'"], ['(', '('], [')', ')'], ['[', '['], [']', ']'],

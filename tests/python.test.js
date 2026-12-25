@@ -286,8 +286,10 @@ test('否定答案、对应关系写反和打印全部候选都不能通过', ()
   assert.equal(gradeCode(byId('4-2'), byId('4-2').reference).result.pass, true)
   assert.equal(gradeCode(byId('4-2'), 'print("小偷不是 D")').result.pass, false)
   assert.equal(gradeCode(byId('4-2'), 'print("小偷是 A B C D")').result.pass, false)
-  assert.equal(gradeCode(byId('4-2'), 'print("D")').result.pass, false)
+  assert.equal(gradeCode(byId('4-2'), 'print("D")').result.pass, true)
+  assert.equal(gradeCode(byId('4-2'), 'print("答案是D")').result.pass, true)
   assert.equal(gradeCode(byId('4-2'), 'print("小偷是：", "C")').result.pass, false)
+  assert.equal(gradeCode(byId('4-2'), 'print("小偷是 A B C")\nprint("小偷是：D")').result.pass, false)
   const trace = `suspects=['A','B','C','D']
 for x in suspects:
     said = [(x!='A'), (x=='C'), (x=='D'), (x!='C')]
@@ -371,19 +373,96 @@ if y%400==0 or (y%4==0 and y%100!=0):
     days[2]=29
 print("输入日期", date)
 print(sum(days[:m])+d)`],
+    ['2-3-lines', `n=int(input())
+print(n//100)
+print(n//10%10)
+print(n%10)
+print(n//100 + n//10%10 + n%10)`],
     ['6-4', `def fact(n):
     print("计算", "*".join(str(i) for i in range(1, n+1)) or "1")
     s=1
     for i in range(1, n+1):
         s*=i
+        print(s)
     return s
 n=int(input())
-print(fact(n))`]
+print(fact(n))`],
+    ['5-2', `print("男生共有2名")
+print("女生共有4名")
+print("李四 王二 丁克")`]
   ]
   for (const [id, code] of cases) {
-    const graded = gradeCode(byId(id), code)
+    const graded = gradeCode(byId(id.replace('-lines', '')), code)
     assert.equal(graded.result.pass, true, `${id}: ${graded.result.message}`)
   }
+})
+
+test('分行打印其他测试的候选答案不能通过', () => {
+  const byId = id => bank.questions.find(q => q.id === id)
+  const dumps = [
+    ['2-1', 'input(); input(); input()\nprint(80)\nprint(100)\nprint(69)'],
+    ['2-3', 'input()\nprint(6)\nprint(17)\nprint(1)'],
+    ['2-6', 'input()\nprint(543)\nprint(1)\nprint(21)\nprint(709)'],
+    ['3-4', `n=int(input("请输入n的值："))
+s=1
+for i in range(1, n+1):
+    s*=i
+print(f"{n}!={s}")
+print(1)
+print(120)
+print(5040)`],
+    ['6-3', `def f(n):
+    s=1
+    for i in range(1, n+1):
+        s*=i
+    return s
+a,b,c=eval(input())
+print(f(a)+f(b)+f(c))
+print(9)
+print(150)`],
+    ['6-4', `def f(n):
+    s=1
+    for i in range(1, n+1):
+        s*=i
+    return s
+n=int(input())
+print(f(n))
+print(120)
+print(1)`],
+    ['4-4', `date=input()
+y,m,d=map(int, date.split('.'))
+days=[0,31,28,31,30,31,30,31,31,30,31,30,31]
+if y%400==0 or (y%4==0 and y%100!=0):
+    days[2]=29
+print(sum(days[:m])+d)
+print(61)
+print(60)
+print(5)
+print(365)
+print(366)`],
+    ['3-9', `a,b,c=eval(input())
+if a+b>c and a+c>b and b+c>a:
+    t=(a+b+c)/2
+    print((t*(t-a)*(t-b)*(t-c))**0.5)
+else:
+    print("不能构成三角形")
+print(6)
+print(12)`],
+    ['3-10', `s=input()
+v=float(s[:-1]); u=s[-1]
+if u in 'Ff': print((v-32)/1.8, 'C')
+elif u in 'Cc': print(v*1.8+32, 'F')
+else: print('有误')
+print(0)
+print(212)
+print(37)`]
+  ]
+  for (const [id, code] of dumps) {
+    assert.equal(gradeCode(byId(id), code).result.pass, false, id)
+  }
+  assert.equal(gradeCode(byId('3-9'), `a,b,c=eval(input())
+print("不能构成三角形")
+print(6)`).result.pass, false)
 })
 
 test('刷题页 Python 科目提供编程实操入口，且不改选择题数据', () => {
