@@ -439,7 +439,7 @@ function gradeById(question, code, runs) {
     for (const line of lines) {
       if (/假设/.test(line) || /不是小偷|都不是/.test(line)) continue
       const named = ['A', 'B', 'C', 'D'].filter(name => new RegExp(`(?:^|[^A-Za-z])${name}(?:[^A-Za-z]|$)`).test(line))
-      const conclusion = /小偷是|小偷为|是小偷|答案是|答案为/.test(line) || /^[ABCD]$/.test(line.trim())
+      const conclusion = /小偷是|小偷为|是小偷|答案是|答案为|小偷\s*[:：]|答案\s*[:：]|所以是/.test(line) || /(?:^|[^不])是\s*[ABCD]\s*$/.test(line.trim()) || /^[ABCD]$/.test(line.trim())
       if (!conclusion) continue
       if (named.some(name => name !== 'D')) {
         return fail(`有一行把 A、B、C 当作小偷结论列了出来。小偷只有 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
