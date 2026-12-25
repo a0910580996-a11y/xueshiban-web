@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
-import { quizView, materialCard, detailView } from '../student-view.js'
+import { quizView, materialCard, detailView, formatAnnotated } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
 const scope = state => quizScope(catalog, state)
@@ -739,4 +739,71 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
   assert.match(view(empty), /这一范围暂时没有题目/)
   assert.doesNotMatch(view({ ...initialQuiz(), course: 'gangyao', file: 'class-single' }), /社会主义基本制度在中国的确立/)
   assert.match(view({ ...initialQuiz(), course: 'gangyao' }), /社会主义基本制度在中国的确立/)
+})
+
+test('解析标注先转义再渲染重点与下划线，Python 语法保持原样', () => {
+  assert.equal(formatAnnotated('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;')
+  assert.equal(formatAnnotated('⟦<script>alert(1)</script>⟧'), '<mark class="quiz-hl">&lt;script&gt;alert(1)&lt;/script&gt;</mark>')
+  assert.equal(formatAnnotated('⟪"quoted" & more⟫'), '<span class="quiz-ul">&quot;quoted&quot; &amp; more</span>')
+  assert.equal(formatAnnotated('记住⟦詹姆斯⟧与⟪构造主义⟫'), '记住<mark class="quiz-hl">詹姆斯</mark>与<span class="quiz-ul">构造主义</span>')
+  assert.equal(formatAnnotated('a == b and x != y'), 'a == b and x != y')
+  assert.equal(formatAnnotated('def __init__(self):'), 'def __init__(self):')
+  assert.equal(formatAnnotated('2 ** 3 and **kwargs'), '2 ** 3 and **kwargs')
+  assert.equal(formatAnnotated('keep == __init__ ** marks'), 'keep == __init__ ** marks')
+  assert.doesNotMatch(formatAnnotated('a == b'), /quiz-hl|quiz-ul|<mark|<span/)
+  assert.doesNotMatch(formatAnnotated('__init__'), /quiz-hl|quiz-ul|<mark|<span/)
+  assert.doesNotMatch(formatAnnotated('x ** 2'), /quiz-hl|quiz-ul|<mark|<span/)
+
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
+  assert.match(css, /\.quiz-why-topic,\s*\.quiz-why-p\s*\{[^}]*margin:\s*0\.45em 0 0;[^}]*line-height:\s*1\.72;/)
+  assert.match(css, /\.quiz-hl\s*\{[^}]*rgba\(250,\s*204,\s*21,\s*0\.28\)/)
+  assert.match(css, /\.quiz-ul\s*\{[^}]*text-decoration:\s*underline/)
+  assert.match(css, /\.quiz-reason\.is-wrong \.quiz-ul\s*\{[^}]*--danger/)
+})
+
+test('心理学多段解析单独成段并高亮 tip，Python 分步解析仍转义代码符号', () => {
+  const psych = { ...initialQuiz(), course: 'psychology', file: 'b' }
+  const item = quizItem(scope(psych).course, scope(psych).id)
+  assert.equal(scope(psych).id, '1')
+  assert.ok(item.why.includes('\n'))
+  assert.match(item.why, /⟦/)
+  assert.match(item.why, /⟪/)
+  assert.match(item.tip, /⟦/)
+  answerQuestion(psych, scope(psych), item.answer)
+  const right = view(psych)
+  assert.match(right, /<section class="quiz-reason"/)
+  assert.doesNotMatch(right, /quiz-reason is-wrong/)
+  assert.match(right, /<p class="quiz-why-topic"><strong>机能主义心理学：詹姆斯与意识的适应功能<\/strong><\/p>/)
+  assert.equal((right.match(/class="quiz-why-p"/g) || []).length, item.why.split('\n').length)
+  assert.match(right, /<mark class="quiz-hl">机能主义心理学<\/mark>/)
+  assert.match(right, /<span class="quiz-ul">构造主义<\/span>/)
+  assert.match(right, /<p class="quiz-tip"><strong>记忆要点<\/strong>　<mark class="quiz-hl">詹姆斯—机能主义<\/mark>/)
+  assert.doesNotMatch(right, /⟦|⟧|⟪|⟫/)
+  assert.doesNotMatch(right, /<strong>机能主义心理学：詹姆斯与意识的适应功能<\/strong>　/)
+
+  const wrong = { ...initialQuiz(), course: 'psychology', file: 'b' }
+  answerQuestion(wrong, scope(wrong), 'A')
+  const wrongHtml = view(wrong)
+  assert.match(wrongHtml, /<section class="quiz-reason is-wrong"/)
+  assert.match(wrongHtml, /<p class="quiz-why-topic">/)
+  assert.match(wrongHtml, /<mark class="quiz-hl">詹姆斯<\/mark>/)
+  assert.match(wrongHtml, /<span class="quiz-ul">行为主义<\/span>/)
+  assert.match(wrongHtml, /记忆要点<\/strong>　<mark class="quiz-hl">/)
+
+  const python = catalog.find(course => course.id === 'python')
+  const coded = Object.entries(python.questions).find(([, question]) => question.code && /==|__|\*\*/.test(`${question.why}\n${question.tip}\n${question.basic}\n${question.code}`))
+  assert.ok(coded)
+  const [pythonId, pythonItem] = coded
+  const py = { ...initialQuiz(), file: python.files.find(file => file.ids.includes(pythonId)).id }
+  moveTo(py, scope(py), scope(py).order.indexOf(pythonId))
+  answerQuestion(py, scope(py), pythonItem.answer)
+  const pyHtml = view(py)
+  assert.match(pyHtml, /quiz-basic/)
+  if (pythonItem.why.includes('\n')) assert.match(pyHtml, /quiz-steps/)
+  assert.doesNotMatch(pyHtml, /quiz-why-topic|quiz-why-p/)
+  if (pythonItem.code.includes('<')) assert.ok(pyHtml.includes('&lt;'))
+  const rendered = `${pythonItem.why}\n${pythonItem.tip}\n${pythonItem.basic}`
+  if (rendered.includes('==')) assert.ok(pyHtml.includes('=='))
+  if (rendered.includes('__')) assert.ok(pyHtml.includes('__'))
+  if (rendered.includes('**')) assert.ok(pyHtml.includes('**'))
 })

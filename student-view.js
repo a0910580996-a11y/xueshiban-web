@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261225-1'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261225-1'
-import { icon } from './icons.js?v=20261225-1'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261225-1'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261225-2'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261225-2'
+import { icon } from './icons.js?v=20261225-2'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261225-2'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -525,13 +525,24 @@ function mistakeAdd() {
   return `<div class="quiz-mistake quiz-mistake--add"><button type="button" data-action="quiz-add">加入错题本</button></div>`
 }
 
+export function formatAnnotated(text) {
+  return e(text)
+    .replace(/⟦([^⟦⟧\n]+)⟧/g, '<mark class="quiz-hl">$1</mark>')
+    .replace(/⟪([^⟪⟫\n]+)⟫/g, '<span class="quiz-ul">$1</span>')
+}
+
 function explanation(item) {
   const steps = item.why.split('\n')
-  if (!item.basic) return `<p><strong>${e(item.topic)}</strong>　${e(item.why)}</p>`
+  if (!item.basic) {
+    if (item.why.includes('\n')) {
+      return `<p class="quiz-why-topic"><strong>${e(item.topic)}</strong></p>${steps.map(p => `<p class="quiz-why-p">${formatAnnotated(p)}</p>`).join('')}`
+    }
+    return `<p><strong>${e(item.topic)}</strong>　${formatAnnotated(item.why)}</p>`
+  }
   const reasoning = steps.length > 1
-    ? `<ol class="quiz-steps">${steps.map(step => `<li>${e(step)}</li>`).join('')}</ol>`
-    : `<p>${e(item.why)}</p>`
-  return `<p class="quiz-basic"><strong>${e(item.topic)}</strong>　${e(item.basic)}</p>${reasoning}`
+    ? `<ol class="quiz-steps">${steps.map(step => `<li>${formatAnnotated(step)}</li>`).join('')}</ol>`
+    : `<p>${formatAnnotated(item.why)}</p>`
+  return `<p class="quiz-basic"><strong>${e(item.topic)}</strong>　${formatAnnotated(item.basic)}</p>${reasoning}`
 }
 
 function quizQuestion(scope, stats) {
@@ -569,7 +580,7 @@ function quizQuestion(scope, stats) {
   const reason = reveal ? `<section class="quiz-reason${wrong || !pick ? ' is-wrong' : ''}" tabindex="-1" aria-label="答案解析">
     <h3>${icon(correct ? 'quiz' : 'alert')}${feedback}</h3>
     ${explanation(item)}
-    <p class="quiz-tip"><strong>记忆要点</strong>　${e(item.tip)}</p>
+    <p class="quiz-tip"><strong>记忆要点</strong>　${formatAnnotated(item.tip)}</p>
     ${scope.mistake ? mistakeNote(scope) : mistakeAdd()}
   </section>` : ''
   const next = last && (session.finished || stats.blank <= (pick ? 0 : 1)) ? '' :
