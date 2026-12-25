@@ -161,6 +161,9 @@ test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆�
       }
     }
   }
+  const programming = materials.find(item => item.id === 'material-python-current-programming')
+  assert.match(materialCard(programming), /href="#code"/)
+  assert.match(detailView(programming, 'materials'), /编程实操/)
   assert.equal(selectQuizFile(catalog, state, 'python', 'nothing'), false)
   assert.equal(selectQuizFile(catalog, state, 'python', 'cards'), false)
   selectQuizFile(catalog, state, 'psychology', 'class')

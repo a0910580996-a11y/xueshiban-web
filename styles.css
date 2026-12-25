@@ -967,3 +967,52 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
   .quiz-block-bar-actions { gap: 6px; }
   .quiz-block-result { scroll-margin-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- Python programming lab ---------- */
+.py-lab .page-art { animation: none; background: url("./assets/study-landscape.jpg") right 55% / cover no-repeat; }
+.py-layout, .py-nav, .py-main { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.py-nav { gap: 12px; }
+.py-nav h2 { margin: 0 0 6px; font-size: 13px; color: var(--ink-3); font-weight: 650; }
+.py-nav-item { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 10px; color: var(--ink); }
+.py-nav-item span { font: 650 12px var(--font-mono); color: var(--ink-3); min-width: 1.2em; }
+.py-nav-item:hover { background: var(--hover); }
+.py-nav-item.is-current { background: var(--surface); box-shadow: var(--shadow-1), 0 0 0 1px var(--line); }
+.py-nav-item.is-pass span { color: var(--brand); }
+.py-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-1); padding: 16px; }
+.py-card h2 { font-size: 18px; margin-bottom: 10px; }
+.py-stem { white-space: pre-wrap; line-height: 1.75; }
+.py-formula { margin-top: 10px; font-weight: 650; }
+.py-table-wrap { overflow-x: auto; margin-top: 12px; }
+.py-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.py-table caption { text-align: left; font-weight: 650; margin-bottom: 6px; }
+.py-table th, .py-table td { border: 1px solid var(--line-2); padding: 6px 8px; text-align: left; }
+.py-exam { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.py-exam p { margin: 0 0 6px; line-height: 1.6; }
+.py-label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.py-code, .py-out, .py-pre { width: 100%; margin: 0; padding: 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font: 14px/1.6 var(--font-mono); tab-size: 4; overflow: auto; }
+.py-code { min-height: 220px; border: 1px solid var(--line-2); resize: vertical; }
+.py-out { min-height: 88px; white-space: pre-wrap; }
+.py-pre { white-space: pre-wrap; }
+.py-warn { margin: 8px 0 0; color: var(--danger); font-size: 13px; }
+.py-keys { display: none; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.py-keys button { min-width: 40px; min-height: 36px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); font: 14px var(--font-mono); }
+.py-actions, .py-pager, .py-stdin-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.py-pager { justify-content: space-between; }
+.py-stdin-row input { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.py-diag { margin-top: 12px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--ink); line-height: 1.65; }
+.py-diag.is-pass { background: var(--brand-soft); }
+.py-ref-toggle { margin-top: 2px; }
+.py-ref-body { margin-top: 12px; }
+.py-sample-label, .py-new { margin: 12px 0 6px; font-size: 13px; color: var(--ink-2); font-weight: 650; }
+.py-card .quiz-why-p { margin: 0.45em 0 0; line-height: 1.72; }
+@media (max-width: 959px) {
+  .py-ref-toggle { width: 100%; justify-content: center; }
+  .py-keys { display: flex; }
+  .py-layout { display: flex; flex-direction: column; }
+  .py-main { order: -1; }
+  .py-nav { max-height: 240px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+}
+@media (min-width: 960px) {
+  .py-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .py-nav { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+}
