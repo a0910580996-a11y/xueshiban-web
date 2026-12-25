@@ -1,9 +1,11 @@
-import { runPython, getRuntime } from './python-run.js?v=20261225-16'
-import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261225-16'
-import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261225-16'
+import { runPython, getRuntime } from './python-run.js?v=20261225-17'
+import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261225-17'
+import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261225-17'
 
 const DRAFT_KEY = 'python-code'
 const PASS_KEY = 'python-pass'
+// Only 4-2 had a wrong reference answer. Preserve old data; require a fresh pass for that corrected item.
+const THIEF_REVIEW_KEY = 'python-pass-4-2-source-v2'
 
 export function initialPython() {
   return { id: '', code: '', output: '', diagnosis: '', passedNow: false, needInput: false, prompt: '', pendingInputs: [], busy: false, refOpen: false }
@@ -17,20 +19,25 @@ function writeStore(key, value) {
 }
 
 export function loadDrafts() { return readStore(DRAFT_KEY, {}) }
-export function loadPassed() { return readStore(PASS_KEY, {}) }
+export function loadPassed() {
+  const passed = readStore(PASS_KEY, {})
+  if (passed['4-2'] && !readStore(THIEF_REVIEW_KEY, false)) delete passed['4-2']
+  return passed
+}
 export function saveDraft(id, code) {
   const drafts = loadDrafts()
   drafts[id] = code
   writeStore(DRAFT_KEY, drafts)
 }
 export function savePassed(id) {
-  const passed = loadPassed()
+  const passed = readStore(PASS_KEY, {})
   passed[id] = true
   writeStore(PASS_KEY, passed)
+  if (id === '4-2') writeStore(THIEF_REVIEW_KEY, true)
 }
 
 export async function loadPythonBank() {
-  const response = await fetch('./python-data.json?v=20261225-16')
+  const response = await fetch('./python-data.json?v=20261225-17')
   if (!response.ok) throw new Error('题目加载失败，请检查网络。')
   return response.json()
 }
@@ -125,7 +132,7 @@ export async function runInteractive(state, question) {
   if (result.files?.['file2.txt']) state.output += `\n[D:\\file2.txt]\n${result.files['file2.txt']}`
   if (result.files?.['file3.txt']) state.output += `\n[D:\\file3.txt]\n${result.files['file3.txt']}`
   if (!result.ok) {
-    const { diagnoseRuntime } = await import('./python-grade.js?v=20261225-16')
+    const { diagnoseRuntime } = await import('./python-grade.js?v=20261225-17')
     state.diagnosis = diagnoseRuntime(result.error || result.stderr, code)
   }
   paintAll(state)

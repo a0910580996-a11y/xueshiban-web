@@ -27,6 +27,40 @@ export function extractNumbers(text) {
   return [...String(text).matchAll(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)].map(m => Number(m[0]))
 }
 
+
+// Compare complete values rather than checking whether expected values merely appear.
+function sameNumbersUnordered(actual,expected) {
+  const sortedExpected=[...expected].sort((a,b)=>a-b)
+  return actual.length===expected.length && [...actual].sort((a,b)=>a-b).every((n,i)=>n===sortedExpected[i])
+}
+const BMI_CASES=[
+  {inputs:['1.75,70'],bmi:22.86,who:'正常',nat:'正常',tip:'身高 1.75、体重 70'},
+  {inputs:['1.70,50'],bmi:17.30,who:'偏瘦',nat:'偏瘦',tip:'身高 1.70、体重 50'},
+  {inputs:['1.70,70'],bmi:24.22,who:'正常',nat:'偏胖',tip:'身高 1.70、体重 70'},
+  {inputs:['1.70,90'],bmi:31.14,who:'肥胖',nat:'肥胖',tip:'身高 1.70、体重 90'},
+  ...[
+    [18.5,'正常','正常'],[24,'正常','偏胖'],[25,'偏胖','偏胖'],[28,'偏胖','肥胖'],[30,'肥胖','肥胖']
+  ].map(([bmi,who,nat])=>({inputs:[`1,${bmi}`],bmi,who,nat,tip:`BMI 恰为 ${bmi}`}))
+]
+function bmiOutputMatches(out,item) {
+  const txt=String(out).replaceAll('偏廋','偏瘦')
+  const labels=[...txt.matchAll(/偏瘦|正常|偏胖|肥胖/g)].map(m=>m[0])
+  const who=txt.match(/(?:国际|WHO)[^\n偏正肥]{0,16}(偏瘦|正常|偏胖|肥胖)/i)
+  const nat=txt.match(/(?:国内|中国)[^\n偏正肥]{0,16}(偏瘦|正常|偏胖|肥胖)/)
+  const values=who&&nat?[who[1],nat[1]]:labels
+  const number=extractNumbers(txt).at(-1)
+  return Number.isFinite(number)&&Math.abs(number-item.bmi)<=0.06 && values.length===2 && values[0]===item.who && values[1]===item.nat && labels.length===2
+}
+function accuracyMatches(out,expected) {
+  const line=normalizeOutput(out).split('\n').at(-1)||''
+  const nums=extractNumbers(line)
+  if (nums.length!==1) return false
+  return line.includes('%') || nums[0]>1 ? Math.abs(nums[0]/100-expected)<=0.0006 : Math.abs(nums[0]-expected)<=0.0006
+}
+const STUDENT_CASES=[
+  [['001','张三','80','90','70'],['002','李四','60','70','80']],
+  [['007','王五','90','70','50'],['018','赵六','60','80','100'],['025','周七','96','72','90']]
+]
 function almostEqual(a, b, eps = 1e-4) {
   return Math.abs(a - b) <= eps * Math.max(1, Math.abs(b))
 }
@@ -58,7 +92,7 @@ function factorialSteps(n) {
 }
 
 function answerNumberOk(text, expected, candidates, eps = 1e-6, inputs = [], steps = []) {
-  if (!includesNumber(text, expected, eps)) return false
+  if (!includesNumber(text, expected, eps) || Math.abs(extractNumbers(text).at(-1) - expected) > eps) return false
   const nums = extractNumbers(text)
   const tol = Math.max(eps, 1e-6)
   return !candidates.some(candidate => {
@@ -235,19 +269,13 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '2-5') {
-    const cases = [
-      { sec: 3661, h: 1, m: 1, s: 1 },
-      { sec: 59, h: 0, m: 0, s: 59 },
-      { sec: 3600, h: 1, m: 0, s: 0 },
-      { sec: 7384, h: 2, m: 3, s: 4 }
-    ]
+    const cases = [[3661,1,1,1], [59,0,0,59], [3600,1,0,0], [7384,2,3,4]]
     for (let i = 0; i < cases.length; i++) {
-      const nums = extractNumbers(runs[i].stdout)
-      const { h, m, s, sec } = cases[i]
-      const allowed = new Set([h, m, s, sec, 60, 3600])
-      const hit = nums.includes(h) && nums.includes(m) && nums.includes(s)
-      const foreign = nums.some(n => cases.some(other => other.sec !== sec && [other.h, other.m, other.s].includes(n) && !allowed.has(n)))
-      if (!hit || foreign) return fail(`输入 ${sec} 秒应显示 ${h} 小时 ${m} 分 ${s} 秒，不能把其他测试的时间也打印出来。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。小时用 //3600，分钟用 //60%60，秒用 %60。`)
+      const [sec,h,m,ss] = cases[i]
+      const nums = extractNumbers(runs[i].stdout).slice(-3)
+      if (nums.length !== 3 || ![h,m,ss].every((n,j)=>nums[j]===n)) {
+        return fail(`输入 ${sec} 秒应依次显示 ${h} 小时 ${m} 分 ${ss} 秒。注意三项的顺序和重复出现的零；不能只输出一个数。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。`)
+      }
     }
     return ok()
   }
@@ -275,15 +303,15 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '3-1') {
-    const out = first.stdout
-    if (!/1\*1=1/.test(out) || !/9\*9=81/.test(out) || /1\*9=9[\s\S]*2\*1=2/.test(out.replace(/\s/g, ''))) {
-      if (!/1\*1=1/.test(out) || !/2\*2=4/.test(out) || !/9\*9=81/.test(out)) {
-        return fail(`倒三角乘法表应从 1*1=1 开始，第二行从 2*2=4 开始，最后一行是 9*9=81。你的输出是：${normalizeOutput(out).slice(0, 180) || '（没有输出）'}`)
+    const rows = normalizeOutput(first.stdout).split('\n').filter(line=>line.trim())
+    const matches = rows.map(line=>[...line.matchAll(/(\d+)\s*[*×xX]\s*(\d+)\s*=\s*(\d+)/g)].map(m=>m.slice(1).map(Number))).filter(row=>row.length)
+    if (matches.length !== 9) return fail(`倒三角应有 9 行乘式，目前为 ${matches.length} 行。每一行都要输出完整。`)
+    for (let i=1;i<=9;i++) {
+      const row=matches[i-1]
+      if (row.length!==10-i || !row.every(([a,b,c],j)=>a===i && b===i+j && c===a*b)) {
+        return fail(`第 ${i} 行应从 ${i}*${i}=${i*i} 到 ${i}*9=${i*9}，共 ${10-i} 项。请检查内层循环和乘积。`)
       }
     }
-    if (/2\*1=2/.test(out)) return fail('这是倒三角，第 2 行应从 2*2 开始，不应再出现 2*1。')
-    const rows = normalizeOutput(out).split('\n').filter(Boolean)
-    if (rows.length < 9) return fail(`倒三角应有 9 行，当前看到 ${rows.length} 行。外层循环控制行，内层从当前行号乘到 9。`)
     return ok()
   }
 
@@ -331,12 +359,9 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '3-6') {
-    for (const n of [153, 370, 371, 407]) {
-      if (!first.stdout.includes(String(n))) return fail(`水仙花数应包含 ${n}。你的输出是：${normalizeOutput(first.stdout) || '（没有输出）'}。三位数范围是 100 到 999，判断各位立方和是否等于自身。`)
-    }
-    if (extractNumbers(first.stdout).filter(n => n >= 100 && n <= 999).length > 6) {
-      return fail('输出里出现了过多三位数，请确认只打印水仙花数。')
-    }
+    const nums = extractNumbers(first.stdout.replace(/(?:所有|全部)?(?:3|三)位(?:的)?水仙花数[^\d\n]*/g,''))
+    const expected=[153,370,371,407]
+    if (!sameNumbersUnordered(nums,expected)) return fail(`只能输出四个水仙花数 153、370、371、407，各一次。请逐个判断三位数的立方和。当前输出：${normalizeOutput(first.stdout)}`)
     return ok()
   }
 
@@ -353,10 +378,9 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '3-8') {
-    const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
-    const nums = extractNumbers(first.stdout).filter(n => n >= 2 && n <= 100)
-    if (primes.some(p => !nums.includes(p))) return fail(`2~100 的素数没有输出完整。缺少：${primes.filter(p => !nums.includes(p)).join('、')}。你的输出是：${normalizeOutput(first.stdout) || '（没有输出）'}`)
-    if (nums.some(n => !primes.includes(n))) return fail(`输出里包含了非素数：${nums.filter(n => !primes.includes(n)).join('、')}。`)
+    const primes=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97]
+    const nums=extractNumbers(first.stdout.replace(/2\s*[~～—–-]\s*100\s*(?:之间|以内|间|的)*\s*(?:的)?素数/g,'素数'))
+    if (!sameNumbersUnordered(nums,primes)) return fail(`2～100 之间应恰好输出 25 个素数，每个一次，不应含 1、100、重复项或其他非题设范围内的数。你的输出：${normalizeOutput(first.stdout)}`)
     return ok()
   }
 
@@ -377,20 +401,10 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '3-11') {
-    const checks = [
-      { out: runs[0].stdout, bmi: 22.86, who: '正常', nat: '正常', tip: '身高 1.75、体重 70' },
-      { out: runs[1].stdout, bmi: 17.3, who: '偏瘦', nat: '偏瘦', tip: '身高 1.70、体重 50' },
-      { out: runs[2].stdout, bmi: 24.22, who: '正常', nat: '偏胖', tip: '身高 1.70、体重 70' },
-      { out: runs[3].stdout, bmi: 31.14, who: '肥胖', nat: '肥胖', tip: '身高 1.70、体重 90' }
-    ]
-    for (const item of checks) {
-      const labels = ['偏瘦', '偏廋', '正常', '偏胖', '肥胖'].filter(label => item.out.includes(label)).map(label => label === '偏廋' ? '偏瘦' : label)
-      const uniq = [...new Set(labels)]
-      const allowed = [...new Set([item.who, item.nat])]
-      const thin = item.who === '偏瘦' ? /偏瘦|偏廋/.test(item.out) : item.out.includes(item.who)
-      const thinNat = item.nat === '偏瘦' ? /偏瘦|偏廋/.test(item.out) : item.out.includes(item.nat)
-      if (!includesNumber(item.out, item.bmi, 0.08) || !thin || !thinNat || uniq.some(label => !allowed.includes(label))) {
-        return fail(`${item.tip} 时，BMI 约 ${item.bmi}，国际应为 ${item.who}，国内应为 ${item.nat}。你的输出是：${normalizeOutput(item.out) || '（没有输出）'}。国内和国际的分界不同，24 和 28 附近要分开判断。`)
+    for (let i=0;i<BMI_CASES.length;i++) {
+      const item=BMI_CASES[i]
+      if (!bmiOutputMatches(runs[i].stdout,item)) {
+        return fail(`${item.tip} 时，BMI 约 ${item.bmi}，国际应为 ${item.who}，国内应为 ${item.nat}。顺序或明确的国际/国内标签都必须正确。你的输出：${normalizeOutput(runs[i].stdout)}`)
       }
     }
     return ok()
@@ -406,64 +420,59 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '4-1') {
-    const nums = extractNumbers(first.stdout)
-    const counts = []
-    for (let face = 2; face <= 12; face++) {
-      const re = new RegExp(`点数\\s*${face}[^\\d]{0,8}(\\d+)`)
-      const m = first.stdout.match(re)
-      if (m) counts.push(Number(m[1]))
+    const rows = normalizeOutput(first.stdout).split('\n')
+      .map(line=>({line,nums:extractNumbers(line)}))
+      .filter(({nums})=>nums.length>=2 && Number.isInteger(nums[0]) && nums[0]>=2 && nums[0]<=12)
+    if (rows.length!==11 || new Set(rows.map(({nums})=>nums[0])).size!==11) return fail('应分别输出点数 2 到 12 的概率，每种点数恰好一行。')
+    const rates=[],counts=[]
+    for (const {line,nums} of rows) {
+      if (nums.length!==2 && nums.length!==3) return fail('每行请显示点数、概率；若同时显示次数，则必须与概率匹配。')
+      const [face,n,value]=nums
+      const hasCounts=nums.length===3
+      const raw=hasCounts?value:n
+      const rate=line.includes('%') || raw>1 ? raw/100 : raw
+      if (rate<0 || rate>1) return fail('出现概率必须是 0～1 的比例，或 0～100% 的百分数。')
+      if (hasCounts) {
+        if (!Number.isInteger(n) || n<0 || Math.abs(rate-n/100000)>0.0006) return fail(`点数 ${face} 的概率与其出现次数除以 100000 不一致。`)
+        counts.push(n)
+      }
+      rates.push([face,rate])
     }
-    const used = counts.length === 11 ? counts : nums.filter(n => n > 1000 && n < 30000)
-    if (used.length < 11) return fail(`应统计点数 2 到 12 各自出现的次数。你的输出是：${normalizeOutput(first.stdout).slice(0, 200) || '（没有输出）'}`)
-    const total = used.slice(0, 11).reduce((a, b) => a + b, 0)
-    if (Math.abs(total - 100000) > 5 && Math.abs(total - 100000) / 100000 > 0.001) {
-      return fail(`两个骰子掷 100000 次，各点数次数之和应约为 100000，当前合计 ${total}。`)
-    }
-    const byFace = counts.length === 11 ? counts : used.slice(0, 11)
-    if (!(byFace[5] > byFace[0] * 3 && byFace[5] > byFace[10] * 3)) {
-      return fail(`点数 7 出现次数应明显多于 2 和 12。当前 2/7/12 的次数是 ${byFace[0]} / ${byFace[5]} / ${byFace[10]}。请确认每次是两个骰子点数相加。`)
-    }
-    if (!/概率|%/.test(first.stdout) && !byFace.every((_, i) => includesNumber(first.stdout, byFace[i] / 1000, 0.2))) {
-      return fail('题目要求统计各点数出现的概率。请把每个点数的次数或百分比都输出出来，不要只打印最后一种点数。')
-    }
+    if (counts.length && (counts.length!==11 || counts.reduce((a,b)=>a+b,0)!==100000)) return fail('各点数次数总和必须恰好等于 100000。')
+    if (Math.abs(rates.reduce((a,[,v])=>a+v,0)-1)>0.007) return fail('各点数概率之和应接近 100%（允许显示时的舍入误差）。')
+    if (rates.some(([face,rate])=>Math.abs(rate-(6-Math.abs(7-face))/36)>0.02)) return fail('每种点数的概率应接近两个公平骰子之和的理论分布。请检查是不是每次掷两个骰子再相加。')
     return ok()
   }
 
   if (id === '4-2') {
-    const out = first.stdout
-    if (/小偷不是\s*D|D\s*不是小偷|不是小偷的是\s*D|答案不是\s*D/.test(out)) {
-      return fail(`结论否定了 D，但按“三人真话、一人假话”，小偷是 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
-    }
-    const lines = normalizeOutput(out).split('\n').filter(Boolean)
-    let concludedD = false
+    const out=first.stdout
+    const lines=normalizeOutput(out).split('\n').filter(Boolean)
+    let concluded=false
     for (const line of lines) {
-      if (/假设/.test(line) || /不是小偷|都不是/.test(line)) continue
-      const named = ['A', 'B', 'C', 'D'].filter(name => new RegExp(`(?:^|[^A-Za-z])${name}(?:[^A-Za-z]|$)`).test(line))
-      const conclusion = /小偷是|小偷为|是小偷|答案是|答案为|小偷\s*[:：]|答案\s*[:：]|所以是/.test(line) || /(?:^|[^不])是\s*[ABCD]\s*$/.test(line.trim()) || /^[ABCD]$/.test(line.trim())
+      if (/假设|不是小偷|都不是/.test(line)) continue
+      const named=['A','B','C','D'].filter(name=>new RegExp(`(?:^|[^A-Za-z])${name}(?:[^A-Za-z]|$)`).test(line))
+      const conclusion=/小偷是|小偷为|是小偷|答案是|答案为|小偷\s*[:：]|答案\s*[:：]|所以是/.test(line) || /(?:^|[^不])是\s*[ABCD]\s*$/.test(line.trim()) || /^[ABCD]$/.test(line.trim())
       if (!conclusion) continue
-      if (named.some(name => name !== 'D')) {
-        return fail(`有一行把 A、B、C 当作小偷结论列了出来。小偷只有 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
-      }
-      if (named.length === 1 && named[0] === 'D') concludedD = true
+      if (named.length!==1 || named[0]!=='C') return fail(`按老师《编程复习题》原参考程序，唯一小偷是 C（假设 C 时 A、B、D 为真，C 为假）。你的输出：${normalizeOutput(out)}`)
+      concluded=true
     }
-    if (concludedD) return ok()
-    const bare = normalizeOutput(out)
-    if (/^(?:答案是\s*)?D$/.test(bare)) return ok()
-    if (/\bC\b/.test(bare) && !/\bD\b/.test(bare)) return fail('按题目条件逐一假设：只有小偷是 D 时，恰好三人说真话、一人说假话。输出 C 不符合“三人真话、一人假话”。请把 A、B、C、D 四句话都写成条件再统计。')
-    return fail(`应分析出小偷是 D。你的输出是：${bare || '（没有输出）'}。`)
+    if (!concluded || /(?:小偷不是\s*C|C\s*不是小偷|答案不是\s*C)/.test(out)) return fail(`按原题参考，D 的意思是 C 对 D 的指控不成立。逐一假设后，小偷应为 C。你的输出：${normalizeOutput(out) || '（没有输出）'}`)
+    return ok()
   }
 
   if (id === '4-3') {
-    const out = first.stdout
-    if (!out.includes('张强') || !out.includes('郭亮') || !out.includes('李万能')) return fail('应输出三名学生的成绩信息。')
-    if (out.indexOf('张强') > out.indexOf('郭亮') || out.indexOf('郭亮') > out.indexOf('李万能')) {
-      return fail('应按成绩从高到低输出：张强 98、郭亮 84、李万能 78。')
+    const lines=normalizeOutput(first.stdout).split('\n')
+    const rows=[['20101001','张强',98],['20101003','郭亮',84],['20101002','李万能',78]]
+    const text=lines.join('\n')
+    const actual=[...text.matchAll(/2010100[123]/g)]
+    if (actual.length!==3 || !rows.every(([num,name,score],i)=>{
+      const record=text.slice(actual[i].index, actual[i+1]?.index??text.length)
+      return actual[i][0]===num && record.includes(name) && extractNumbers(record.slice(record.indexOf(name))).at(0)===score
+    })) {
+      return fail('按成绩从高到低输出每名学生的完整学号、姓名、成绩：张强 98、郭亮 84、李万能 78。')
     }
-    if (!/张强[\s\S]{0,24}98/.test(out) || !/郭亮[\s\S]{0,24}84/.test(out) || !/李万能[\s\S]{0,24}78/.test(out)) {
-      return fail('学生和成绩要对应：张强 98、郭亮 84、李万能 78。不能把成绩对调。')
-    }
-    if (!includesNumber(out, 86.67, 0.02) && !includesNumber(out, 86.666, 0.02)) return fail(`平均分应为 86.67 左右。你的输出是：${normalizeOutput(out)}`)
-    if (!/\[|\(|列表|张强/.test(code + out)) return fail('题目要求把成绩表保存到列表中。')
+    const average=extractNumbers(lines.at(-1)).at(-1)
+    if (!Number.isFinite(average) || Math.abs(average-260/3)>0.06) return fail(`平均分应约为 86.67，而不是仅接近该值的其他分数。当前输出：${normalizeOutput(first.stdout)}`)
     return ok()
   }
 
@@ -520,29 +529,19 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '6-1') {
-    const origin = 'Your smile will make my whole world bright.'
-    if (!includesNumber(runs[0].stdout, 100, 0.2) && !/100(?:\.0+)?%/.test(runs[0].stdout) && !includesNumber(runs[0].stdout, 1, 0.001)) {
-      return fail(`输入与原文完全一致时，准确率应为 100% 或 1。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}`)
-    }
-    if (!/长度不一致|重新输入|长度不同/.test(runs[1].stdout) && !includesNumber(runs[1].stdout, 0, 0)) {
-      return fail('输入长度与原文不一致时，应提示长度不一致，或按题目参考程序的处理方式给出结果。')
-    }
-    const half = origin.slice(0, -1) + '?'
-    if (half.length === origin.length && runs[2] && (/100(?:\.0+)?%/.test(runs[2].stdout) || includesNumber(runs[2].stdout, 1, 0.001))) {
-      return fail('只改错最后一个字符时，准确率不应仍是 100%。请逐个比较对应位置的字符。')
-    }
+    const origin='Your smile will make my whole world bright.'
+    if (!accuracyMatches(runs[0].stdout,1)) return fail('与原文完全一致时，准确率必须是 100%（或比例 1）。')
+    if (!/长度不一致|重新输入|长度不同|长度有误|长度错误/.test(runs[1].stdout)) return fail('长度不一致时按老师参考程序应提示重新输入。')
+    if (!accuracyMatches(runs[2].stdout,(origin.length-1)/origin.length)) return fail(`只错最后一个字符时，应为 ${origin.length-1}/${origin.length}，即 97.67% 左右，而不是 0% 或任意非100%的数字。`)
     return ok()
   }
 
   if (id === '6-2') {
-    const acronyms = [
-      [runs[0].stdout, 'VIP'],
-      [runs[1].stdout, 'CPU'],
-      [runs[2].stdout, 'WHO']
-    ]
-    for (const [text, expect] of acronyms) {
-      const shown = ['VIP', 'CPU', 'WHO'].filter(item => new RegExp(item, 'i').test(text))
-      if (shown.length !== 1 || shown[0] !== expect) return fail(`这次输入的缩略词应只输出 ${expect}，不能把其他例子的答案一起打印出来。你的输出是：${normalizeOutput(text) || '（没有输出）'}`)
+    const expected=['VIP','CPU','WHO']
+    for (let i=0;i<expected.length;i++) {
+      const text=normalizeOutput(runs[i].stdout)
+      const words=text.match(/[A-Za-z]+/g)||[]
+      if (words.at(-1)!==expected[i] || words.filter(word=>expected.includes(word.toUpperCase())).length!==1) return fail(`应输出大写缩略词 ${expected[i]}，不能是小写，也不能同时输出其他答案。当前输出：${text || '（没有输出）'}`)
     }
     return ok()
   }
@@ -560,13 +559,16 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '7-1') {
-    const top = ['will', 'that', 'is', 'we', 'in', 'freedom', 'have']
-    for (const word of top) {
-      if (!new RegExp(`\\b${word}\\b`).test(first.stdout)) return fail(`出现频率最高的单词应包含 ${word}。请先去掉标点，再排除 the、of、to、and、a、be，然后按次数从高到低取前 10 个。你的输出是：${normalizeOutput(first.stdout) || '（没有输出）'}`)
+    const expected={will:27,that:24,is:22,we:21,in:20,freedom:20,have:17,I:16,as:16,our:16}
+    const entries=[]
+    for (const line of normalizeOutput(first.stdout).split('\n')) {
+      const match=line.match(/^\s*['"]?([A-Za-z]+)['"]?\s*[:：,，]?\s+(\d+)\s*$/) || line.match(/^\s*['"]?([A-Za-z]+)['"]?\s*[:：,，]\s*(\d+)\s*$/) || line.match(/^\s*[([]\s*['"]([A-Za-z]+)['"]\s*,\s*(\d+)\s*[)\]]\s*$/)
+      if (match) entries.push([match[1],Number(match[2])])
     }
-    const shown = ['I', 'as', 'our'].filter(word => new RegExp(`\\b${word}\\b`).test(first.stdout))
-    if (shown.length < 2) return fail('前 10 名里还应包含次数为 16 的 I、as、our。请确认统计了完整的 10 个单词，而不是只打印了最后一个。')
-    if (/\bthe\b|\bof\b|\band\b/.test(first.stdout)) return fail('结果中不应包含 the、of、to、and、a、be。')
+    if (entries.length!==10 || new Set(entries.map(([word])=>word)).size!==10 || entries.some(([word,n],i)=>expected[word]!==n || (i>0 && entries[i-1][1]<n))) {
+      return fail('按配套文件，必须输出完整 10 个单词及其正确次数，并按次数降序；同频次顺序不限。首位 will 出现 27 次，末组 I、as、our 各 16 次。')
+    }
+    if (/\b(?:the|of|to|and|a|be)\b/.test(first.stdout)) return fail('结果不应包含题目要求排除的六个词。')
     return ok()
   }
 
@@ -579,27 +581,34 @@ function gradeById(question, code, runs) {
         : new RegExp(`${label}[^0-9]{0,8}${n}`)
       if (!re.test(out)) return fail(`按配套文件统计，很满意 28、满意 27、一般 14、不满意 18，评语和人数要对应。你的输出是：${normalizeOutput(out) || '（没有输出）'}。请按逗号拆分后逐项计数；文件里另有一处“不满”，它和“不满意”不是同一个词。`)
     }
-    if (!/最多[\s\S]{0,12}很满意|很满意[\s\S]{0,8}最多/.test(out) && !out.includes('很满意')) return fail('出现次数最多的评语是很满意。')
+    const finalLine=normalizeOutput(out).split('\n').at(-1) || ''
+    if (!/很满意/.test(finalLine) || /满意|一般/.test(finalLine.replace(/很满意/g,'')) || !(/最多|最大|最高/.test(finalLine) || /^\s*['"]?很满意['"]?\s*$/.test(finalLine))) return fail('最后应明确指出出现次数最多的评语是很满意，而不是只在计数列表中出现这个词。')
     return ok()
   }
 
   if (id === '7-3') {
-    const content = first.files?.['file2.txt']
-    if (!content) return fail('没有写出 D:\\file2.txt。请把排序后的整数保存到这个文件。')
-    const nums = extractNumbers(content)
-    const expect = [8, 41, 45, 63, 65, 68, 86, 95, 98, 150]
-    if (expect.some((n, i) => nums[i] !== n) || nums.length < 10) {
-      return fail(`file2.txt 中的整数应按从小到大排列：${expect.join(' ')}。当前文件内容是：${normalizeOutput(content) || '（空文件）'}`)
+    const content=first.files?.['file2.txt']
+    const lines=String(content??'').trim().split(/\r?\n/)
+    const expected=[8,41,45,63,65,68,86,95,98,150]
+    if (!content || lines.length!==expected.length || !lines.every((line,i)=>/^[-+]?\d+$/.test(line.trim()) && Number(line.trim())===expected[i])) {
+      return fail('file2.txt 必须恰好写入排序后的十个整数，每行一个，不能漏项、多写或加入其他文字。')
     }
     return ok()
   }
 
   if (id === '7-4') {
-    const out = first.stdout
-    if (!/张三[\s\S]{0,16}80/.test(out) || !/李四[\s\S]{0,16}70/.test(out) || !/语文[\s\S]{0,12}70/.test(out) || !/数学[\s\S]{0,12}80/.test(out) || !/英语[\s\S]{0,12}75/.test(out)) {
-      return fail(`按测试数据，张三平均 80、李四平均 70，语文平均 70、数学平均 80、英语平均 75，名称和分数要对应。你的输出是：${normalizeOutput(out) || '（没有输出）'}`)
+    for (let i=0;i<STUDENT_CASES.length;i++) {
+      const records=STUDENT_CASES[i]
+      const content=runs[i].files?.['file3.txt']
+      const rows=String(content??'').trim().split(/\r?\n/).map(line=>line.split(',').map(v=>v.trim()))
+      if (!content || rows.length!==records.length || !rows.every((row,j)=>row.length===5 && row[0]===records[j][0] && row[1]===records[j][1] && row.slice(2).every((v,k)=>v!=='' && Number(v)===Number(records[j][k+2])))) return fail('file3.txt 应保存本次输入的全部学生记录（学号、姓名、语文、数学、英语），每行五个逗号分隔字段；学号的前导零不能丢失。')
+      const lines=normalizeOutput(runs[i].stdout).split('\n')
+      const expected=records.map(row=>[row[1],row.slice(2).reduce((sum,n)=>sum+Number(n),0)/3])
+      for (const [j,label] of ['语文','数学','英语'].entries()) expected.push([label,records.reduce((sum,row)=>sum+Number(row[j+2]),0)/records.length])
+      for (const [label,n] of expected) {
+        if (!lines.some(line=>line.includes(label) && Math.abs(extractNumbers(line).at(-1)-n)<=0.06)) return fail(`${label}的平均分应约为 ${n.toFixed(2)}，请检查分别除以课程数 3 或本次学生人数。`)
+      }
     }
-    if (!first.files?.['file3.txt']) return fail('应新建并写入成绩文件，参考路径为 D:\\file3.txt。')
     return ok()
   }
 
@@ -631,8 +640,8 @@ export function shouldRetryInput(run) {
 }
 
 function realRootsMatch(text, expected) {
-  const roots = extractNumbers(text).filter(n => expected.some(item => almostEqual(n, item, 0.02)))
-  return expected.every(item => roots.some(n => almostEqual(n, item, 0.02)))
+  const roots=extractNumbers(String(text).replace(/x\s*[12]\s*[:=：]\s*/gi,''))
+  return sameNumbersUnordered(roots,expected) || (roots.length===expected.length && expected.every(item=>roots.some(n=>almostEqual(n,item,0.002))))
 }
 
 function extractComplexRoots(text) {
@@ -670,7 +679,7 @@ function complexRootsMatch(text, a, b, c) {
 }
 
 function doubleRootMatch(text, root) {
-  const hits = extractNumbers(text).filter(n => almostEqual(n, root, 0.02))
+  const hits = extractNumbers(String(text).replace(/x\s*[12]\s*[:=：]\s*/gi,'')).filter(n => almostEqual(n, root, 0.002))
   if (hits.length >= 2) return true
   return new RegExp(`(?:两个根|重根|x1\\s*=\\s*x2).{0,12}${root}`).test(String(text)) && hits.length >= 1
 }
@@ -702,6 +711,7 @@ function countReport(text, sample) {
   if (!pairs.length) return { ok: false, descending: false, reason: '没有看到“字符 : 次数”这样的统计结果。' }
   const got = {}
   for (const [ch, n] of pairs) got[ch] = n
+  if (pairs.length !== Object.keys(expect).length || Object.keys(got).length !== pairs.length) return {ok:false, descending:false, reason:'字符必须完整统计且每种只输出一次，不能添加未输入的字符。'}
   for (const [ch, n] of Object.entries(expect)) {
     const key = ch === ' ' ? (Object.hasOwn(got, ' ') ? ' ' : Object.keys(got).find(item => item.trim() === '')) : ch
     if (got[key] !== n) return { ok: false, descending: false, reason: `字符 ${ch === ' ' ? '空格' : ch} 的次数应为 ${n}。` }
@@ -805,19 +815,7 @@ export function caseLooksRight(question, index, run) {
     if (index === 1) return includesNumber(out, 12, 0.05)
     return /不.?能构成|无法构成|不是三角形|不能组成/.test(out)
   }
-  if (id === '3-11') {
-    const checks = [
-      { bmi: 22.86, who: '正常', nat: '正常' },
-      { bmi: 17.3, who: '偏瘦', nat: '偏瘦' },
-      { bmi: 24.22, who: '正常', nat: '偏胖' },
-      { bmi: 31.14, who: '肥胖', nat: '肥胖' }
-    ]
-    const item = checks[index]
-    if (!item) return false
-    const thin = item.who === '偏瘦' ? /偏瘦|偏廋/.test(out) : out.includes(item.who)
-    const thinNat = item.nat === '偏瘦' ? /偏瘦|偏廋/.test(out) : out.includes(item.nat)
-    return includesNumber(out, item.bmi, 0.08) && thin && thinNat
-  }
+  if (id === '3-11') return !!BMI_CASES[index] && bmiOutputMatches(out,BMI_CASES[index])
   if (id === '3-12') {
     if (index === 0) return /不是二次方程|a\s*=\s*0|二次项系数/.test(out)
     if (index === 1) return realRootsMatch(out, [1, 2])
@@ -856,7 +854,7 @@ export function testsFor(question) {
     '3-8': [{ inputs: [] }],
     '3-9': [{ inputs: ['3,4,5'] }, { inputs: ['5,5,6'] }, { inputs: ['1,2,3'] }],
     '3-10': [{ inputs: ['32F'] }, { inputs: ['100C'] }, { inputs: ['98.6F'] }, { inputs: ['12K'] }],
-    '3-11': [{ inputs: ['1.75,70'] }, { inputs: ['1.70,50'] }, { inputs: ['1.70,70'] }, { inputs: ['1.70,90'] }],
+    '3-11': BMI_CASES.map(({inputs})=>({inputs})),
     '3-12': [{ inputs: ['0,1,1'] }, { inputs: ['1,-3,2'] }, { inputs: ['1,0,1'] }, { inputs: ['1,2,1'] }],
     '4-1': [{ inputs: [] }],
     '4-2': [{ inputs: [] }],
@@ -877,7 +875,7 @@ export function testsFor(question) {
     '7-1': [{ inputs: [] }],
     '7-2': [{ inputs: [] }],
     '7-3': [{ inputs: [] }],
-    '7-4': [{ inputs: ['2', '001', '张三', '80', '90', '70', '002', '李四', '60', '70', '80'] }]
+    '7-4': STUDENT_CASES.map(rows=>({inputs:[String(rows.length),...rows.flat()]}))
   }
   return table[id] || [{ inputs: [] }]
 }
@@ -889,6 +887,7 @@ export function gradeQuestion(question, code, runs) {
     return fail(`第 ${hit.line} 行出现了中文标点“${hit.char}”。请改成英文符号后再运行。这一行是：${hit.text.trim()}`)
   }
   if (!String(code).trim()) return fail('代码区还是空的。请先按题意编写程序，再点击运行或判题。')
+  if (!Array.isArray(runs) || runs.length !== testsFor(question).length) return fail('测试未完整运行，请重新判题。')
   const req = checkCommonRequirements(question, code)
   if (req) return req
   for (const run of runs) {
