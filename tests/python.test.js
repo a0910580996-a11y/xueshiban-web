@@ -283,30 +283,25 @@ print("(4)", setI^setT)`
 
 test('否定答案、对应关系写反和打印全部候选都不能通过', () => {
   const byId = id => bank.questions.find(q => q.id === id)
+  // 赵鑫老师《编程复习题.docx》第4章第2题：原参考程序输出 C。
+  // D 说 C 冤枉自己，条件为 x != 'D'；四句话的完整枚举与原参考公式一致。
   assert.equal(gradeCode(byId('4-2'), byId('4-2').reference).result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("小偷不是 D")').result.pass, false)
-  assert.equal(gradeCode(byId('4-2'), 'print("小偷是 A B C D")').result.pass, false)
-  assert.equal(gradeCode(byId('4-2'), 'print("D")').result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("答案是D")').result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("所以是D")').result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("小偷：D")').result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("答案：D")').result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("是D")').result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("假设 A 是小偷")\nprint("所以是D")').result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("假设 C 是小偷")\nprint("小偷：D")').result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("A是小偷")').result.pass, false)
-  assert.equal(gradeCode(byId('4-2'), 'print("C")').result.pass, false)
-  assert.equal(gradeCode(byId('4-2'), 'print("小偷是：", "C")').result.pass, false)
-  assert.equal(gradeCode(byId('4-2'), 'print("小偷是 A B C")\nprint("小偷是：D")').result.pass, false)
+  for (const conclusion of ['C','答案是C','所以是C','小偷：C','答案：C','是C']) {
+    assert.equal(gradeCode(byId('4-2'), 'print('+JSON.stringify(conclusion)+')').result.pass,true,conclusion)
+  }
+  for (const conclusion of ['D','小偷是D','小偷不是 C','小偷是 A B C D','A是小偷']) {
+    assert.equal(gradeCode(byId('4-2'), 'print('+JSON.stringify(conclusion)+')').result.pass,false,conclusion)
+  }
   const trace = `suspects=['A','B','C','D']
 for x in suspects:
-    said = [(x!='A'), (x=='C'), (x=='D'), (x!='C')]
-    print("假设", x, "是小偷，说真话的人数是", sum(said))
+    said=[x!='A',x=='C',x=='D',x!='D']
+    print("假设",x,"是小偷，说真话的人数是",sum(said))
     if sum(said)==3:
-        print("小偷是：", x)
+        print("小偷是：",x)
         break`
-  assert.equal(gradeCode(byId('4-2'), trace).result.pass, true)
-  assert.equal(gradeCode(byId('4-2'), 'print("A、B、C 都不是小偷")\nprint("小偷是：D")').result.pass, true)
+  assert.equal(gradeCode(byId('4-2'), trace).result.pass,true)
+  assert.equal(gradeCode(byId('4-2'), 'print("假设 A 是小偷")\nprint("所以是C")').result.pass,true)
+  assert.equal(gradeCode(byId('4-2'), 'print("小偷是 A B D")\nprint("小偷是：C")').result.pass,false)
 
   assert.equal(gradeCode(byId('5-1'), byId('5-1').reference).result.pass, true)
   const swapped = `print("江苏 7")
@@ -479,4 +474,76 @@ test('刷题页 Python 科目提供编程实操入口，且不改选择题数据
   assert.match(html, /href="#code"/)
   assert.match(html, /编程实操/)
   assert.equal(catalog.find(c => c.id === 'python').files.find(f => f.id === 'book').ids.length, 130)
+})
+
+test('审校回归：实际执行错误程序，逐题拒绝曾被误放行的输出', () => {
+  const byId = id => bank.questions.find(q=>q.id===id)
+  const cases = [
+    ['2-5', q=>q.reference.replace('print(h,":",m,":",s)','print(s,":",m,":",h)')],
+    ['2-5', q=>q.reference.replace('print(h,":",m,":",s)','print(x)')],
+    ['3-1', q=>q.reference.replace('range(i,10)','range(i,i+1)')],
+    ['3-6', q=>q.reference+'\nprint(999)'],
+    ['3-8', q=>q.reference+'\nprint(1,101)'],
+    ['3-11', q=>q.reference.replace("国际'{who}', 国内'{nat}'","国际'{nat}', 国内'{who}'")],
+    ['4-3', q=>q.reference.replace('avg = sum([c[2] for c in lst])/len(lst)','avg = 88')],
+    ['6-1', q=>q.reference.replace('return right/len(origin)','return int(right == len(origin))')],
+    ['6-2', q=>q.reference.replace('.upper()', '.lower()')],
+    ['7-1', q=>q.reference.replace('print(f"{word:<10}{count:>5}")','print(f"{word:<10}{1:>5}")')],
+    ['7-2', q=>q.reference.replace('mostComment=comments[commentCnts.index(most)]','mostComment="不满意"')],
+    ['7-3', q=>q.reference+'\nwith open(r"D:\\file2.txt","a") as f: f.write("999\\n")'],
+    ['7-4', q=>q.reference+'\nwith open(r"D:\\file3.txt","w") as f: f.write("学号和成绩丢失")'],
+    ['4-1', q=>q.reference.replace('rate=faces[i]/100000*100','rate=0')],
+    ['3-12', q=>q.reference.replace('print(f"x1={x1:.2f}")','print(f"x1={999 if d>0 else x1:.2f}")').replace('print(f"x2={x2:.2f}")','print(f"x2={999 if d>0 else x2:.2f}")')],
+    ['5-3', q=>q.reference+'\nprint("z : 0")']
+  ]
+  for (const [id,change] of cases) {
+    const q=byId(id), code=change(q)
+    assert.notEqual(code,q.reference,id)
+    const {result,runs}=gradeCode(q,code)
+    assert.ok(runs.every(r=>r.ok),`${id}: 错误示例应能运行而不是语法错误。${runs.map(r=>r.stderr).join('\n')}`)
+    assert.equal(result.pass,false,`${id} 错误程序不应通过。`)
+  }
+})
+
+test('审校回归：源参考与可行等价解仍能通过，新增边界实际运行', () => {
+  const byId=id=>bank.questions.find(q=>q.id===id)
+  const cases=[
+    ['2-5', 'x=int(input())\nh,m=divmod(x,3600)\nm,s=divmod(m,60)\nprint(h,m,s)'],
+    ['3-6', byId('3-6').reference.replace('range(100,1000)','range(999,99,-1)')],
+    ['3-8', byId('3-8').reference.replace('range(2,101)','range(100,1,-1)')],
+    ['3-11', byId('3-11').reference.replace("国际'{who}', 国内'{nat}'","国内'{nat}', 国际'{who}'")],
+    ['4-1', byId('4-1').reference.replace(/    print\("点数\{\}共出现了\{\}次".*\n    print\("出现概率\{:.2f\}%".*/, '    print(i, faces[i]/100000)')],
+    ['6-1', byId('6-1').reference.replace(':.2%','')],
+    ['7-1', byId('7-1').reference.replace('print(f"{word:<10}{count:>5}")','print(word,":",count)')],
+    ['7-2', byId('7-2').reference.replace('print(f"调查结果中，出现次数最多的评语是{mostComment}")','print(mostComment)')]
+  ]
+  for (const [id,code] of cases) {
+    const {result,runs}=gradeCode(byId(id),code)
+    assert.equal(result.pass,true,`${id}: ${result.message}\n${runs.map(r=>r.stderr||r.stdout).join('\n---\n')}`)
+  }
+  assert.equal(testsFor(byId('3-11')).length,9)
+  assert.equal(testsFor(byId('7-4')).length,2)
+})
+
+test('修正 4-2 原参考答案后，只要求该题重新判题，不删除其他通过状态或草稿',async()=>{
+  const data=new Map([
+    ['xueshiban:python-pass',JSON.stringify({'4-2':true,'2-2':true})],
+    ['xueshiban:python-code',JSON.stringify({'4-2':'old draft'})]
+  ])
+  const previous=globalThis.localStorage
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:key=>data.get(key)??null,
+    setItem:(key,value)=>data.set(key,value)
+  }})
+  try {
+    const {loadPassed,loadDrafts,savePassed}=await import('../python-page.js')
+    assert.deepEqual(loadPassed(),{'2-2':true})
+    assert.equal(loadDrafts()['4-2'],'old draft')
+    savePassed('3-5')
+    assert.deepEqual(loadPassed(),{'2-2':true,'3-5':true})
+    savePassed('4-2')
+    assert.deepEqual(loadPassed(),{'4-2':true,'2-2':true,'3-5':true})
+  } finally {
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:previous})
+  }
 })
