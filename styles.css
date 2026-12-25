@@ -543,6 +543,27 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz .quiz-option.is-wrong .quiz-letter { background: var(--danger); color: var(--paper); }
 .quiz-reason { margin-top: 18px; padding: 16px; border-radius: 12px; background: var(--brand-soft); line-height: 1.8; }
 .quiz-reason p { white-space: pre-wrap; }
+.quiz-why-topic,
+.quiz-why-p { margin: 0.45em 0 0; line-height: 1.72; }
+.quiz-why-topic { margin-top: 0; }
+.quiz-hl {
+  background: rgba(250, 204, 21, 0.28);
+  color: inherit;
+  padding: 0.04em 0.26em;
+  border-radius: 4px;
+  font-weight: 600;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.quiz-ul {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--brand-strong) 58%, transparent);
+}
+.quiz-reason.is-wrong .quiz-ul {
+  text-decoration-color: color-mix(in srgb, var(--danger) 62%, transparent);
+}
 .quiz-basic { margin-bottom: 10px; }
 .quiz-steps { padding-left: 1.65em; list-style: decimal; }
 .quiz-steps li + li { margin-top: 6px; }
