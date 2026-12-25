@@ -1,4 +1,4 @@
-import { courseRank, normalizeCourse } from './courses.js?v=20261225-16'
+import { courseRank, normalizeCourse } from './courses.js?v=20261225-17'
 export const CLASSES = [['all', '全体'], ['class_1', '1班'], ['class_2', '2班'], ['class_3', '3班'], ['class_4', '4班']]
 export const SUBMISSION_PLATFORMS = {
   none: { label: '无需在线跳转', url: '' },

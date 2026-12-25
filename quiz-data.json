@@ -280,10 +280,10 @@
       "2-5": {
         "stem": "下面变量正确的赋值方式是（　）。",
         "options": [
-          "x=1",
-          "int x;\nx=1",
-          "1=x",
-          "%x=1"
+          "x = 1",
+          "int x;\nx = 1",
+          "1 = x",
+          "%x = 1"
         ],
         "answer": "A",
         "topic": "赋值",
@@ -294,10 +294,10 @@
       "2-6": {
         "stem": "Python2到Python3经历了很多重大改变，下面选项中不属于Python3接收用户输入语句是（　）。",
         "options": [
-          "a=input(\"input:\")",
+          "a = input(\"input:\")",
           "input(\"input\")",
-          "a=\"input:\"",
-          "b=input()"
+          "a = \"input:\"",
+          "b = input()"
         ],
         "answer": "C",
         "topic": "输入",
@@ -378,12 +378,12 @@
       },
       "2-12": {
         "stem": "只修改第一行，让程序输出 let's go。下面哪一种改法不能实现？",
-        "code": "a='let's go'\nprint(a)",
+        "code": "a = 'let's go'\nprint(a)",
         "options": [
-          "a='let\\'s go'",
-          "a=\"let's go\"",
-          "a=let's go",
-          "a='''let's go'''"
+          "a = 'let\\'s go'",
+          "a = \"let's go\"",
+          "a = let's go",
+          "a = '''let's go'''"
         ],
         "answer": "C",
         "topic": "引号转义",
@@ -511,7 +511,7 @@
       },
       "3-1": {
         "stem": "在未定义 a 和 b 的新环境中运行这段代码，结果是什么？",
-        "code": "if a>b:\n    print('a>b')\nelif a==b:\n    print('a==b')\nelse:\n    print('a<b')",
+        "code": "if a > b:\n    print('a>b')\nelif a == b:\n    print('a==b')\nelse:\n    print('a<b')",
         "options": [
           "a<b",
           "a==b",
@@ -527,7 +527,7 @@
       },
       "3-2": {
         "stem": "下面这段代码运行后将输出（　）。",
-        "code": "a=52\nb=62\nc=b+1\nprint(eval(\"a+c\"))",
+        "code": "a = 52\nb = 62\nc = b + 1\nprint(eval(\"a+c\"))",
         "options": [
           "a+c",
           "52b+1",
@@ -542,7 +542,7 @@
       },
       "3-3": {
         "stem": "在 Python 3 中运行下面的代码，首先出现什么结果？",
-        "code": "str1='57'\nprint eval(\"5\"+strl)",
+        "code": "str1 = '57'\nprint eval(\"5\" + strl)",
         "options": [
           "TypeError",
           "invalid syntax",
@@ -557,7 +557,7 @@
       },
       "3-4": {
         "stem": "下面这段代码运行后将输出（　）。",
-        "code": "n=7\nsum=0\nfor i in range(int(n)):\n    sum+=i+1\nprint(\"结果为:\",sum)",
+        "code": "n = 7\nsum = 0\nfor i in range(int(n)):\n    sum += i + 1\nprint(\"结果为:\", sum)",
         "options": [
           "结果为: 25",
           "结果为: 28",
@@ -566,13 +566,13 @@
         ],
         "answer": "B",
         "topic": "累加循环",
-        "why": "n = 7，int(n) 仍是 7，所以 ⟦i 依次取 0 到 6⟧。sum 从 0 开始。\n第一轮加 0+1，sum 变成 1。第二轮加 1+1，sum 变成 3。第三轮加 2+1，sum 变成 6。\n最后一轮加 6+1。合起来是 ⟦1+2+3+4+5+6+7=28⟧。⟪print 在循环外⟫，只输出一次“结果为: 28”。",
+        "why": "n = 7，int(n) 仍是 7，所以 ⟦i 依次取 0 到 6⟧。sum 从 0 开始。\n第一轮加 0 + 1，sum 变成 1。第二轮加 1 + 1，sum 变成 3。第三轮加 2 + 1，sum 变成 6。\n最后一轮加 6 + 1。合起来是 ⟦1+2+3+4+5+6+7=28⟧。⟪print 在循环外⟫，只输出一次“结果为: 28”。",
         "tip": "给 i 和 i + 1 各写一行。i 从 0 到 6，真正加进去的数整行向后移一位，⟦从 1 到 7⟧。",
         "basic": "for 让 i 依次取一串值，每取一个就执行一次缩进的代码。range(n) 从 0 数到 n−1。sum += x 表示把 x 加进当前总和。"
       },
       "3-5": {
         "stem": "下面的代码打印出什么内容？忽略末尾的空行。",
-        "code": "a=\"\"\"dsad\ndsafsda\n\"\"\"\nprint(a)",
+        "code": "a = \"\"\"dsad\ndsafsda\n\"\"\"\nprint(a)",
         "options": [
           "dsaddsafsda",
           "dsad\ndsafsda",
@@ -588,9 +588,9 @@
       },
       "3-6": {
         "stem": "修改下面代码，实现使用while语句求1～100的总和（　）。",
-        "code": "n=100\nsum=0\ncounter=1\nwhile counter<=n\n    sum=sum+counter\n    counter+=1\nprint(\"Sum of 1 until %d: %d\"%(n,sum))",
+        "code": "n = 100\nsum = 0\ncounter = 1\nwhile counter <= n\n    sum = sum + counter\n    counter += 1\nprint(\"Sum of 1 until %d: %d\" % (n, sum))",
         "options": [
-          "第一行修改为n=0",
+          "第一行修改为n = 0",
           "第四行添加:",
           "第六行取消缩进",
           "最后一行缩进"
@@ -603,7 +603,7 @@
       },
       "3-7": {
         "stem": "在未导入任何模块的新环境中运行这段代码，最先出现什么结果？",
-        "code": "while True:\n    forward(200)\n    right(144)\n    if abs(pos()) <1:\n        break\nend_fill()",
+        "code": "while True:\n    forward(200)\n    right(144)\n    if abs(pos()) < 1:\n        break\nend_fill()",
         "options": [
           "NameError",
           "TypeError",
@@ -619,7 +619,7 @@
       },
       "3-8": {
         "stem": "下面这段代码运行后将输出（　）。",
-        "code": "world=\"world\"\nprint(\"hello\"+world)",
+        "code": "world = \"world\"\nprint(\"hello\" + world)",
         "options": [
           "helloworld",
           "\"hello\"world",
@@ -634,12 +634,12 @@
       },
       "3-9": {
         "stem": "根据斐波那契数列的定义，输出不大于 1000 的序列元素。横线上应填什么？",
-        "code": "a,b=0,1\nwhile a<1000:\n    print(a, end=\",\")\n    a,b=b,________",
+        "code": "a, b = 0, 1\nwhile a < 1000:\n    print(a, end=\",\")\n    a, b = b, ________",
         "options": [
           "a",
           "b",
-          "a+b",
-          "a-b"
+          "a + b",
+          "a - b"
         ],
         "answer": "C",
         "topic": "并行赋值",
@@ -651,10 +651,10 @@
       "3-10": {
         "stem": "下面循环体的执行次数与其他不同的是（　）。",
         "options": [
-          "i=0\nwhile i<=100:\n    print(i)\n    i+=1",
+          "i = 0\nwhile i <= 100:\n    print(i)\n    i += 1",
           "for i in range(100):\n    print(i)",
-          "for i in range(100,0,-1):\n    print(i)",
-          "i=100\nwhile i>0:\n    print(i)\n    i-=1"
+          "for i in range(100, 0, -1):\n    print(i)",
+          "i = 100\nwhile i > 0:\n    print(i)\n    i -= 1"
         ],
         "answer": "A",
         "topic": "循环边界",
@@ -679,7 +679,7 @@
       },
       "3-12": {
         "stem": "下面这段代码运行后将输出（　）。",
-        "code": "flag=False\nname=\"小黑\"\nif name==\"小蓝\":\n    flag=True\n    print(\"Welcome boss!\")\nelse:\n    print(name)",
+        "code": "flag = False\nname = \"小黑\"\nif name == \"小蓝\":\n    flag = True\n    print(\"Welcome boss!\")\nelse:\n    print(name)",
         "options": [
           "小蓝",
           "小黑",
@@ -694,7 +694,7 @@
       },
       "3-13": {
         "stem": "若准备输入 80，下面程序执行时会出现什么情况？",
-        "code": "score=int(input(\"请输入一个分数:\"))\ngrade ='A'\nif score>=60:\n    grade='D'\nelif score>=70:\n    grade='C'\nelif score>=80:\n    grade='B'\nelse score>=90:\n    grade='A'\nprint(grade)",
+        "code": "score = int(input(\"请输入一个分数:\"))\ngrade = 'A'\nif score >= 60:\n    grade = 'D'\nelif score >= 70:\n    grade = 'C'\nelif score >= 80:\n    grade = 'B'\nelse score >= 90:\n    grade = 'A'\nprint(grade)",
         "options": [
           "D",
           "B",
@@ -753,7 +753,7 @@
       },
       "3-17": {
         "stem": "下面这段代码运行后将输出（　）。",
-        "code": "for i in range(0,2):\n    print(i)",
+        "code": "for i in range(0, 2):\n    print(i)",
         "options": [
           "1 2",
           "0 1 2",
@@ -768,12 +768,12 @@
       },
       "3-18": {
         "stem": "横线处填入（　）可使k值只打印一次。",
-        "code": "k=1\nwhile k<=2:\n    print(k)\n    if k>0:\n        __________",
+        "code": "k = 1\nwhile k <= 2:\n    print(k)\n    if k > 0:\n        __________",
         "options": [
           "continue",
           "break",
-          "k=k+1",
-          "k=k-1"
+          "k = k + 1",
+          "k = k - 1"
         ],
         "answer": "B",
         "topic": "循环追踪",
@@ -784,7 +784,7 @@
       },
       "3-19": {
         "stem": "下面两段 for 循环分别打印哪些数？选项用两行区分两段结果。",
-        "code": "for i in range(3):print(i, end=' ')\nfor i in range(2,5):print(i, end=' ')",
+        "code": "for i in range(3):print(i, end=' ')\nfor i in range(2, 5):print(i, end=' ')",
         "options": [
           "0 1 2 3\n2 3 4 5",
           "0 1 2 3\n2 3 4",
@@ -800,17 +800,17 @@
       },
       "3-20": {
         "stem": "若要编写一个判断输入数据是否为偶数的程序，可以在横线处填入（　）。",
-        "code": "x=int(input(\"请输入一个整数:\"))\nif(________)==0:\n    print(\"这个数是偶数\")",
+        "code": "x = int(input(\"请输入一个整数:\"))\nif(________) == 0:\n    print(\"这个数是偶数\")",
         "options": [
-          "x%2",
-          "x//2",
-          "x/2",
+          "x % 2",
+          "x // 2",
+          "x / 2",
           "其他三个选项都不对"
         ],
         "answer": "A",
         "topic": "奇偶判断",
-        "why": "横线外已经写了 ==0，需要填入一个“⟦偶数时结果为零⟧”的表达式。\n取 x = 6，6%2 得 0，⟪6//2 得 3⟫，6/2 得 3.0。再试 x = 7，7%2 得 1，⟪能区分奇偶⟫。⟦因此填 x % 2⟧。",
-        "tip": "把 7 块糖每两块分一包。7//2 得 3 包，7%2 余 1 块。⟦判断奇偶只看有没有剩⟧。",
+        "why": "横线外已经写了 == 0，需要填入一个“⟦偶数时结果为零⟧”的表达式。\n取 x = 6，6 % 2 得 0，⟪6 // 2 得 3⟫，6 / 2 得 3.0。再试 x = 7，7 % 2 得 1，⟪能区分奇偶⟫。⟦因此填 x % 2⟧。",
+        "tip": "把 7 块糖每两块分一包。7 // 2 得 3 包，7 % 2 余 1 块。⟦判断奇偶只看有没有剩⟧。",
         "adapted": true,
         "basic": "input 得到文字，int 将它转为整数。% 求除法的余数，// 求向下取整的商，== 用于比较两个值是否相等。"
       },
@@ -845,7 +845,7 @@
       },
       "3-23": {
         "stem": "k 的初值为整数 1000，下面的 while 循环执行多少次？",
-        "code": "k=1000\nwhile k>1:\n    print(k)\n    k=k/2",
+        "code": "k = 1000\nwhile k > 1:\n    print(k)\n    k = k / 2",
         "options": [
           "9",
           "10",
@@ -919,9 +919,9 @@
       "4-5": {
         "stem": "对于非空列表 x，要在开头插入一个元素 3 并保留所有原元素，应使用哪行代码？",
         "options": [
-          "x[0:0]=[3]",
-          "x[0:1]=[3]",
-          "x[1:1]=[3]",
+          "x[0:0] = [3]",
+          "x[0:1] = [3]",
+          "x[1:1] = [3]",
           "其他三个选项都不对"
         ],
         "answer": "A",
@@ -942,7 +942,7 @@
         "answer": "D",
         "topic": "序列重复",
         "why": "列表乘整数会把整个列表⟦重复连接⟧三遍，长度由 3 ⟦变成 9⟧。若要把各数乘 3，需要⟪逐个计算⟫。",
-        "tip": "拿短例子验算。[2] * 3 得 [2, 2, 2]，而 2*3 得 6。⟦先圈出方括号⟧，再决定是重复还是做乘法。",
+        "tip": "拿短例子验算。[2] * 3 得 [2, 2, 2]，而 2 * 3 得 6。⟦先圈出方括号⟧，再决定是重复还是做乘法。",
         "basic": "乘号的含义与数据类型有关。数字乘整数会做乘法，列表乘正整数会把整段元素按原顺序重复。"
       },
       "4-7": {
@@ -1013,7 +1013,7 @@
         "answer": "B",
         "topic": "元组拼接",
         "why": "逗号把 (1,) 和 (2,) 各自构造成⟦单元素元组⟧。两个元组相加得到 ⟦(1, 2)⟧，若去掉两个逗号才会⟪算出 3⟫。",
-        "tip": "给两个括号各加一个逗号，运算就变了。(1)+(2) 得 3，⟦(1,)+(2,)⟧ 得 (1, 2)。",
+        "tip": "给两个括号各加一个逗号，运算就变了。(1) + (2) 得 3，⟦(1,) + (2,)⟧ 得 (1, 2)。",
         "basic": "元组是一组按顺序存放、创建后不能替换其中元素的数据。单元素元组靠逗号标明。只有圆括号时，可能只是把算式括起来。"
       },
       "4-12": {
@@ -1061,10 +1061,10 @@
       "4-15": {
         "stem": "对于序列 s，哪种切片写法能从下标 i 开始，以 k 为步长取到下标 j 之前？",
         "options": [
-          "s[i,j,k]",
+          "s[i, j, k]",
           "s[i;j;k]",
           "s[i:j:k]",
-          "s(i,j,k)"
+          "s(i, j, k)"
         ],
         "answer": "C",
         "topic": "切片语法",
@@ -1104,10 +1104,10 @@
       "4-18": {
         "stem": "以下能够实现向列表ls中增加五个元素的操作是（　）。",
         "options": [
-          "ls.append([1,2,3,4,5])",
-          "ls.append(1,2,3,4,5)",
-          "ls+=1,2,3,4,5",
-          "ls.insert(1,2,3,4,5)"
+          "ls.append([1, 2, 3, 4, 5])",
+          "ls.append(1, 2, 3, 4, 5)",
+          "ls += 1, 2, 3, 4, 5",
+          "ls.insert(1, 2, 3, 4, 5)"
         ],
         "answer": "C",
         "topic": "扩展与打包",
@@ -1119,10 +1119,10 @@
       "4-19": {
         "stem": "（　）能显示出一个列表[0,2,4,6,8]。",
         "options": [
-          "range(1,9,2)",
-          "list(range(1,9,2))",
-          "range(0,10,2)",
-          "list(range(0,10,2))"
+          "range(1, 9, 2)",
+          "list(range(1, 9, 2))",
+          "range(0, 10, 2)",
+          "list(range(0, 10, 2))"
         ],
         "answer": "D",
         "topic": "范围转列表",
@@ -1134,9 +1134,9 @@
         "stem": "下面（　）的数据类型是元组。",
         "options": [
           "(-50,)",
-          "list('a','b','c')",
+          "list('a', 'b', 'c')",
           "(-100)",
-          "[1,2,('c','d')]"
+          "[1, 2, ('c', 'd')]"
         ],
         "answer": "A",
         "topic": "元组识别",
@@ -1177,10 +1177,10 @@
       "5-3": {
         "stem": "以下语句中正确的是（　）。",
         "options": [
-          "s={[\"iks\":\"dsa\"]}",
-          "t[][]=[12,1214,242]",
-          "s=\"435\",45",
-          "t[]=[12,1214,242]"
+          "s = {[\"iks\":\"dsa\"]}",
+          "t[][] = [12, 1214, 242]",
+          "s = \"435\", 45",
+          "t[] = [12, 1214, 242]"
         ],
         "answer": "C",
         "topic": "元组打包",
@@ -1276,7 +1276,7 @@
       },
       "5-10": {
         "stem": "执行下面的代码会发生什么？",
-        "code": "s={'a',1,'b',2}\nprint(s['b'])",
+        "code": "s = {'a', 1, 'b', 2}\nprint(s['b'])",
         "options": [
           "运行时抛出 TypeError",
           "'b'",
@@ -1307,10 +1307,10 @@
       "5-12": {
         "stem": "以下不能创建字典的Python语句是（　）。",
         "options": [
-          "dict1={}",
-          "dict2={1:8}",
-          "dict3={[1,2,3]:\"users\"}",
-          "dict4={(1,2,3):\"users\"}"
+          "dict1 = {}",
+          "dict2 = {1:8}",
+          "dict3 = {[1, 2, 3]:\"users\"}",
+          "dict4 = {(1, 2, 3):\"users\"}"
         ],
         "answer": "C",
         "topic": "可哈希的键",
@@ -1321,10 +1321,10 @@
       "5-13": {
         "stem": "以下不能创建字典的Python语句是（　）。",
         "options": [
-          "dict1={}",
-          "dict2={2:6}",
-          "dict3=dict([2,4],[3,6])",
-          "dict4=dict(([2,4],[3,6]))"
+          "dict1 = {}",
+          "dict2 = {2:6}",
+          "dict3 = dict([2, 4], [3, 6])",
+          "dict4 = dict(([2, 4], [3, 6]))"
         ],
         "answer": "C",
         "topic": "构造字典",
@@ -1334,7 +1334,7 @@
       },
       "5-14": {
         "stem": "以下Python语句的运行结果是（　）。",
-        "code": "d1={'a':1,'b':2};d2=dict(d1);d1['a']=6\nsum=d1['a']+d2['a']\nprint(sum)",
+        "code": "d1 = {'a':1, 'b':2};d2 = dict(d1);d1['a'] = 6\nsum = d1['a'] + d2['a']\nprint(sum)",
         "options": [
           "2",
           "3",
@@ -1448,7 +1448,7 @@
       },
       "6-1": {
         "stem": "下面的函数调用 f(12, 34) 返回什么？",
-        "code": "f = lambda x, y: x*y\nf(12, 34)",
+        "code": "f = lambda x, y: x * y\nf(12, 34)",
         "options": [
           "12",
           "22",
@@ -1463,7 +1463,7 @@
       },
       "6-2": {
         "stem": "下面的代码打印什么？",
-        "code": "f1 = lambda x: x*2\nf2 = lambda x: x**2\nprint(f1(f2(2)))",
+        "code": "f1 = lambda x: x * 2\nf2 = lambda x: x ** 2\nprint(f1(f2(2)))",
         "options": [
           "2",
           "4",
@@ -1473,7 +1473,7 @@
         "answer": "D",
         "topic": "嵌套调用",
         "why": "先算 f2(2)。规则是 ⟪x ** 2⟫，⟦把 2 平方得到 4⟧。\n再算 f1(4)。规则是 ⟪x * 2⟫，把 4 乘以 2 ⟦得到 8⟧。最外层 print 输出 8。",
-        "tip": "换成 3 检查星号。3*2 是两个 3 相加，得 6。⟦3**2 是两个 3 相乘⟧，得 9。",
+        "tip": "换成 3 检查星号。3 * 2 是两个 3 相加，得 6。⟦3 ** 2 是两个 3 相乘⟧，得 9。",
         "basic": "f1 和 f2 是两个函数。嵌套调用时，里面的函数先交出结果，外面的函数再拿这个结果继续算。* 表示乘法，** 表示乘方。"
       },
       "6-3": {
@@ -1493,7 +1493,7 @@
       },
       "6-4": {
         "stem": "用 * 解包元组调用函数，打印结果是什么？",
-        "code": "def f1(a, b, c):\n    print(a+b)\nnums = (1, 2, 3)\nf1(*nums)",
+        "code": "def f1(a, b, c):\n    print(a + b)\nnums = (1, 2, 3)\nf1(*nums)",
         "options": [
           "语法错",
           "6",
@@ -1508,7 +1508,7 @@
       },
       "6-5": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def f(a,b):\n    if b==0:print(a)\n    else:f(b,a%b)\nf(9,6)",
+        "code": "def f(a, b):\n    if b == 0:print(a)\n    else:f(b, a % b)\nf(9, 6)",
         "options": [
           "语法错",
           "3",
@@ -1523,7 +1523,7 @@
       },
       "6-6": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def judge(param1,*param2):\n    print(type(param2))\n    print(param2)\njudge(1,2,3,4,5)",
+        "code": "def judge(param1, *param2):\n    print(type(param2))\n    print(param2)\njudge(1, 2, 3, 4, 5)",
         "options": [
           "<class 'tuple'>\n(2, 3, 4, 5)",
           "<class 'int'>\n1",
@@ -1553,7 +1553,7 @@
       },
       "6-8": {
         "stem": "用户输入非负整数时，下面代码实现的功能是（　）。",
-        "code": "def fact(n):\n    if n==0:\n        return 1\n    else:\n        return n*fact(n-1)\nnum=eval(input(\"请输入一个整数：\"))\nprint(fact(abs(int(num))))",
+        "code": "def fact(n):\n    if n == 0:\n        return 1\n    else:\n        return n * fact(n - 1)\nnum = eval(input(\"请输入一个整数：\"))\nprint(fact(abs(int(num))))",
         "options": [
           "接收用户输入的整数n，输出n的阶乘值",
           "接收用户输入的整数n，判断n是否是素数并输出结论",
@@ -1569,7 +1569,7 @@
       },
       "6-9": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "d={}\nfor i in range(26):\n    d[chr(i+ord(\"a\"))]=chr((i+13)%26+ord(\"a\"))\nfor c in \"Python\":\n    print(d.get(c,c),end=\"\")",
+        "code": "d = {}\nfor i in range(26):\n    d[chr(i + ord(\"a\"))] = chr((i + 13) % 26 + ord(\"a\"))\nfor c in \"Python\":\n    print(d.get(c, c), end=\"\")",
         "options": [
           "Plguba",
           "Cabugl",
@@ -1578,7 +1578,7 @@
         ],
         "answer": "A",
         "topic": "字符映射",
-        "why": "第一段循环建立字典 d。i = 0 时，左边 chr(97) 是 a，右边把位置加 13，得到 n，于是 ⟦d['a'] = 'n'⟧。\n再看 y，它在小写字母中编号为 24（从 0 算）。24+13=37，⟦37%26=11⟧，位置 11 对应 l。\n第二段逐个读 \"Python\"。d.get(c, c) 表示查到就换，查不到就保留原字符。⟪大写 P 没在小写字典里⟫，⟦仍为 P⟧。\ny、t、h、o、n 依次换成 l、g、u、b、a。end=\"\" 让每次打印后不换行，连起来是 ⟦Plguba⟧。",
+        "why": "第一段循环建立字典 d。i = 0 时，左边 chr(97) 是 a，右边把位置加 13，得到 n，于是 ⟦d['a'] = 'n'⟧。\n再看 y，它在小写字母中编号为 24（从 0 算）。24+13=37，⟦37 % 26=11⟧，位置 11 对应 l。\n第二段逐个读 \"Python\"。d.get(c, c) 表示查到就换，查不到就保留原字符。⟪大写 P 没在小写字典里⟫，⟦仍为 P⟧。\ny、t、h、o、n 依次换成 l、g、u、b、a。end=\"\" 让每次打印后不换行，连起来是 ⟦Plguba⟧。",
         "tip": "把 26 个小写字母排成圆圈，每个字母走 13 格。%26 负责绕回开头，⟦大写 P 根本没进这张小写字母表⟧。",
         "basic": "ord 把字符转成编号，chr 把编号转回字符。小写字母的编号连续，a 对应 97。%26 取除以 26 的余数，让位置始终在 0 到 25 之间。"
       },
@@ -1593,7 +1593,7 @@
         ],
         "answer": "B",
         "topic": "位置参数求和",
-        "why": "func(1, 2, 3) 把三个数字⟪打包给 p⟫，⟦得到 (1, 2, 3)⟧。\nsum(p) 计算 1+2+3，最后⟦返回 6⟧。",
+        "why": "func(1, 2, 3) 把三个数字⟪打包给 p⟫，⟦得到 (1, 2, 3)⟧。\nsum(p) 计算 1 + 2 + 3，最后⟦返回 6⟧。",
         "tip": "定义处的 * 像收纳袋，⟦把几个参数装在一起⟧。调用处的 * 像打开袋子，把里面的值逐个送进去。",
         "basic": "定义函数时，*p 会把按位置传来的参数收成一个元组。sum 能把一组数字加起来，return 把结果交回调用处。"
       },
@@ -1629,7 +1629,7 @@
       },
       "6-13": {
         "stem": "当 n 是正整数时，下面的函数实现什么功能？",
-        "code": "def fact(n):\n    if n==1:\n        f=1\n    else:\n        f=n*fact(n-1)\n    return f",
+        "code": "def fact(n):\n    if n == 1:\n        f = 1\n    else:\n        f = n * fact(n - 1)\n    return f",
         "options": [
           "n的乘法",
           "n的阶乘",
@@ -1645,7 +1645,7 @@
       },
       "6-14": {
         "stem": "下列代码中的实参是（　）。",
-        "code": "def showmul(x):\n    return x*x\nn=3\ny=showmul(n)\nprint(y)",
+        "code": "def showmul(x):\n    return x * x\nn = 3\ny = showmul(n)\nprint(y)",
         "options": [
           "x",
           "showmul",
@@ -1660,7 +1660,7 @@
       },
       "6-15": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def main(name):\n    if name=='a':\n        print(1)\n    else:\n        print(2)\nmain('a')",
+        "code": "def main(name):\n    if name == 'a':\n        print(1)\n    else:\n        print(2)\nmain('a')",
         "options": [
           "1,1",
           "3",
@@ -1684,14 +1684,14 @@
         ],
         "answer": "D",
         "topic": "函数与求值",
-        "why": "eval(\"2*3+1\") 先算⟦乘法 2×3⟧，再加 1，⟦结果是 7⟧，符合 D。\n定义参数时没写类型也有⟪运算限制⟫，例如 2+3 可以执行，2 + \"3\" 会报⟪类型错误⟫。",
+        "why": "eval(\"2*3+1\") 先算⟦乘法 2×3⟧，再加 1，⟦结果是 7⟧，符合 D。\n定义参数时没写类型也有⟪运算限制⟫，例如 2 + 3 可以执行，2 + \"3\" 会报⟪类型错误⟫。",
         "tip": "return 像出口。函数可以写多个出口，普通分支中走到一个 return 就会⟦结束这次调用⟧。",
         "adapted": true,
         "basic": "函数可以在不同分支写多条 return，也可以不写。eval 用来对字符串中的 Python 表达式求值。"
       },
       "6-17": {
         "stem": "关于以下程序说法错误的是（　）。",
-        "code": "def func(a,b):\n    c=a**2+b\n    b=a\n    return c\na=10\nb=100\nc=func(a,b)+a",
+        "code": "def func(a, b):\n    c = a ** 2 + b\n    b = a\n    return c\na = 10\nb = 100\nc = func(a, b) + a",
         "options": [
           "执行该程序后，变量c的值为200",
           "该函数名称为func",
@@ -1700,7 +1700,7 @@
         ],
         "answer": "A",
         "topic": "局部变量",
-        "why": "函数外 a = 10、b = 100。调用 func(a, b) 时，函数内的 a、b 先拿到 10、100。\n函数内 ⟦c=10²+100=200⟧。接着 b = a ⟪只让局部 b 变成 10⟫。return c 把 200 交回去。\n函数外还有一个 +a，所以外面的 ⟦c = 200 + 10 = 210⟧。外面的 a、b ⟪仍为 10、100⟫。",
+        "why": "函数外 a = 10、b = 100。调用 func(a, b) 时，函数内的 a、b 先拿到 10、100。\n函数内 ⟦c = 10² + 100 = 200⟧。接着 b = a ⟪只让局部 b 变成 10⟫。return c 把 200 交回去。\n函数外还有一个 +a，所以外面的 ⟦c = 200 + 10 = 210⟧。外面的 a、b ⟪仍为 10、100⟫。",
         "tip": "在草稿纸上分“函数内”和“函数外”两栏。函数内算完 200，回到外面要把整行补成 ⟦c = 200 + 10⟧。",
         "basic": "形参 a、b 和函数体内赋值的 c 是函数内部的局部名字。函数外即使有同名变量，也要分开记录。**2 表示平方。"
       },
@@ -1720,7 +1720,7 @@
       },
       "6-19": {
         "stem": "最后一行调用的返回值是多少？",
-        "code": "f=lambda x,y:y+x\nf(10,10)",
+        "code": "f = lambda x, y:y + x\nf(10, 10)",
         "options": [
           "10",
           "20",
@@ -1735,7 +1735,7 @@
       },
       "6-20": {
         "stem": "关于以下程序的描述中，错误的是（　）。",
-        "code": "def fact(n):\n    s=1\n    for i in range(1,n+1):\n        s*=i\n    return s",
+        "code": "def fact(n):\n    s = 1\n    for i in range(1, n + 1):\n        s *= i\n    return s",
         "options": [
           "代码中n是可选参数",
           "fact（n）函数功能为求n的阶乘",
@@ -1750,7 +1750,7 @@
       },
       "6-21": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def func(a,b):\n    a*=b\n    return a\ns=func(5,2)\nprint(s)",
+        "code": "def func(a, b):\n    a *= b\n    return a\ns = func(5, 2)\nprint(s)",
         "options": [
           "25",
           "20",
@@ -1765,7 +1765,7 @@
       },
       "6-22": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "ls=[\"car\",\"truck\"]\ndef funC(A):\n    ls.append(A)\n    return\nfunC(\"bus\")\nprint(ls)",
+        "code": "ls = [\"car\", \"truck\"]\ndef funC(A):\n    ls.append(A)\n    return\nfunC(\"bus\")\nprint(ls)",
         "options": [
           "['bus']",
           "['car','truck']",
@@ -1780,7 +1780,7 @@
       },
       "6-23": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "t=10.5\ndef above_zero(t):\n    return t>0",
+        "code": "t = 10.5\ndef above_zero(t):\n    return t > 0",
         "options": [
           "10.5",
           "False",
@@ -1789,13 +1789,13 @@
         ],
         "answer": "C",
         "topic": "定义与执行",
-        "why": "脚本先给 t 赋值 10.5，然后定义 above_zero。到这里⟦程序就结束了⟧，所以⟦没有输出⟧。\n若补上 print(above_zero(t))，函数会判断 10.5>0，⟪返回 True⟫，外层 print 才把 True 显示出来。",
+        "why": "脚本先给 t 赋值 10.5，然后定义 above_zero。到这里⟦程序就结束了⟧，所以⟦没有输出⟧。\n若补上 print(above_zero(t))，函数会判断 10.5 > 0，⟪返回 True⟫，外层 print 才把 True 显示出来。",
         "tip": "写好菜谱是定义，照着做菜是调用，端到桌上是显示结果。⟦题里只写好了菜谱⟧。",
         "basic": "定义函数、调用函数、显示结果是三个动作。def 先把规则保存下来，写函数名加括号才会执行函数体，print 才负责显示。"
       },
       "6-24": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def young(age):\n    if 12<=age<=17:\n        print('作为一个大学生，你很年轻')\n    elif age<12:\n        print('作为一个大学生，你太年轻了')\n    elif age<=28:\n        print('作为一个大学生，你要努力学习')\n    else:\n        print('作为一个大学生，你很有毅力')\nyoung(18)",
+        "code": "def young(age):\n    if 12 <= age <= 17:\n        print('作为一个大学生，你很年轻')\n    elif age < 12:\n        print('作为一个大学生，你太年轻了')\n    elif age <= 28:\n        print('作为一个大学生，你要努力学习')\n    else:\n        print('作为一个大学生，你很有毅力')\nyoung(18)",
         "options": [
           "作为一个大学生，你很有毅力",
           "作为一个大学生，你很年轻",
@@ -1811,7 +1811,7 @@
       },
       "6-25": {
         "stem": "下列Python语句的运行结果是（　）\t。",
-        "code": "def fibRate(n):\n    if n<=0:\n        return-1\n    elif n==1:\n        return-1\n    elif n==2:\n        return 1\n    else:\n        L=[1,1]\n        for i in range(2,n):\n            L.append(L[-1]+L[-2])\n    return L[-2]/L[-1]\nprint(fibRate(5))",
+        "code": "def fibRate(n):\n    if n <= 0:\n        return-1\n    elif n == 1:\n        return-1\n    elif n == 2:\n        return 1\n    else:\n        L = [1, 1]\n        for i in range(2, n):\n            L.append(L[-1] + L[-2])\n    return L[-2] / L[-1]\nprint(fibRate(5))",
         "options": [
           "-1",
           "0.625",
@@ -1842,7 +1842,7 @@
       },
       "6-27": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def Hello(familyName,age):\n    if age>50:\n        print('您好！'+familyName+'大爷')\n    elif age>40:\n        print('您好！'+familyName+'叔叔')\n    elif age>30:\n        print('您好！'+familyName+'大哥')\n    else:\n        print(\"您好！\"+\"小\"+familyName)\nHello(age=60,familyName=\"王\")",
+        "code": "def Hello(familyName, age):\n    if age > 50:\n        print('您好！' + familyName + '大爷')\n    elif age > 40:\n        print('您好！' + familyName + '叔叔')\n    elif age > 30:\n        print('您好！' + familyName + '大哥')\n    else:\n        print(\"您好！\" + \"小\" + familyName)\nHello(age=60, familyName=\"王\")",
         "options": [
           "函数调用出错",
           "您好！王叔叔",
@@ -1851,14 +1851,14 @@
         ],
         "answer": "D",
         "topic": "按名称传参",
-        "why": "Hello(age=60, familyName=\"王\") ⟦按名字配对⟧，familyName 得到“王”，age 得到 60。\n第一条判断 ⟦60>50 成立⟧，直接执行这一支，⟪后面的 elif 不再检查⟫。\n把“您好！”、“王”、“大爷”三段文字接起来，输出“⟦您好！王大爷⟧”。",
+        "why": "Hello(age=60, familyName=\"王\") ⟦按名字配对⟧，familyName 得到“王”，age 得到 60。\n第一条判断 ⟦60 > 50 成立⟧，直接执行这一支，⟪后面的 elif 不再检查⟫。\n把“您好！”、“王”、“大爷”三段文字接起来，输出“⟦您好！王大爷⟧”。",
         "tip": "像给快递贴姓名标签。写明 age=60 后，60 会送到 age，⟦哪怕 age 排在第二位⟧。",
         "adapted": true,
         "basic": "调用时写“参数名=值”，Python 会按名字把值交给对应参数，这叫关键字传参。函数里的 + 用于拼接字符串。"
       },
       "6-28": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def f(x):\n    cc=10\n    x=0\n    return cc\nx=2\nprint(f(x))",
+        "code": "def f(x):\n    cc = 10\n    x = 0\n    return cc\nx = 2\nprint(f(x))",
         "options": [
           "0",
           "1",
@@ -1873,7 +1873,7 @@
       },
       "6-29": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def f(n):\n    L=[ ]\n    for i in range(1,n):\n        if n%i==0:\n            L.append(i)\n    return L\nprint(f(8))",
+        "code": "def f(n):\n    L = [ ]\n    for i in range(1, n):\n        if n % i == 0:\n            L.append(i)\n    return L\nprint(f(8))",
         "options": [
           "[1,2,3,4,5,6,7]",
           "[1,2,3,4,5,6,7,8]",
@@ -1889,7 +1889,7 @@
       },
       "6-30": {
         "stem": "运行此程序，如果输入数字6，则输出的结果是（　）。",
-        "code": "def ff(n):\n    L=[]\n    for i in range(1,n+1):\n        if n%i!=0:\n            L.append(i)\n    return L\na1=int(input(\"\"))\nprint(ff(a1))",
+        "code": "def ff(n):\n    L = []\n    for i in range(1, n + 1):\n        if n % i != 0:\n            L.append(i)\n    return L\na1 = int(input(\"\"))\nprint(ff(a1))",
         "options": [
           "[4,5]",
           "[1,2,3,4,5,6]",
@@ -1898,13 +1898,13 @@
         ],
         "answer": "A",
         "topic": "筛选非因数",
-        "why": "输入 6，ff(6) 中的 range(1, n + 1) 变为 range(1, 7)，⟦检查 1 到 6⟧。\n1、2、3、6 可以整除 6，⟪所以都跳过⟫。6%4=2，6%5=1，⟦只有 4、5 通过条件⟧。\nappend 按顺序把它们放进列表，所以返回并打印 ⟦[4, 5]⟧。",
+        "why": "输入 6，ff(6) 中的 range(1, n + 1) 变为 range(1, 7)，⟦检查 1 到 6⟧。\n1、2、3、6 可以整除 6，⟪所以都跳过⟫。6 % 4=2，6 % 5=1，⟦只有 4、5 通过条件⟧。\nappend 按顺序把它们放进列表，所以返回并打印 ⟦[4, 5]⟧。",
         "tip": "!= 中的感叹号提醒你“排除相等”。余数不等于 0，⟦留下的恰好是不能整除的数⟧。",
         "basic": "% 求余数，!= 表示不等于。因此 n % i != 0 专门选除不尽的情况。int(input(\"\")) 会把输入的文字转成整数。"
       },
       "6-31": {
         "stem": "下列Python语句的运行结果是（　）。",
-        "code": "def xc(x,y):\n    for k in range(1,x+1):\n        if k/3==int(k/3):\n            y+=1\n    return y\nprint(xc(3,1))",
+        "code": "def xc(x, y):\n    for k in range(1, x + 1):\n        if k / 3 == int(k / 3):\n            y += 1\n    return y\nprint(xc(3, 1))",
         "options": [
           "0",
           "1",
@@ -1913,7 +1913,7 @@
         ],
         "answer": "C",
         "topic": "计数器",
-        "why": "xc(3, 1) 表示 x = 3、⟦y = 1⟧。range(1, x + 1) 让 k 依次取 1、2、3。\n1/3 和 2/3 都有小数部分，⟪前两轮不加⟫。3/3=1.0，与整数 1 比较相等，⟦执行一次 y += 1⟧。\ny 从 1 ⟦变成 2⟧，return y 把 2 交给 print 显示。",
+        "why": "xc(3, 1) 表示 x = 3、⟦y = 1⟧。range(1, x + 1) 让 k 依次取 1、2、3。\n1 / 3 和 2 / 3 都有小数部分，⟪前两轮不加⟫。3 / 3=1.0，与整数 1 比较相等，⟦执行一次 y += 1⟧。\ny 从 1 ⟦变成 2⟧，return y 把 2 交给 print 显示。",
         "tip": "像计数器一开机就显示 1。命中一次后显示 2。⟦先看初值⟧，再数加了几次。",
         "adapted": true,
         "basic": "k / 3 算出商。这里 k 为正整数，int(k / 3) 去掉商的小数部分。两者相等说明商本来就是整数，也就是 k 能被 3 整除。"
@@ -2021,7 +2021,7 @@
       },
       "7-8": {
         "stem": "假设 fname.txt 可正常打开且非空，循环中的变量 x 表示什么？",
-        "code": "fo=open('fname.txt', \"r\")\nfor x in fo:\n    print(x)\nfo.close()",
+        "code": "fo = open('fname.txt', \"r\")\nfor x in fo:\n    print(x)\nfo.close()",
         "options": [
           "变量x表示文件中的一组字符",
           "变量x表示文件中的全体字符",

@@ -497,3 +497,19 @@ test('刷题页 Python 科目提供编程实操入口，且不改选择题数据
   assert.match(html, /编程实操/)
   assert.equal(catalog.find(c => c.id === 'python').files.find(f => f.id === 'book').ids.length, 130)
 })
+
+test('刷题展示代码统一空格，原题语法错误和输出选项保持原样', () => {
+  const python = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8')).find(c => c.id === 'python')
+  const q = id => python.questions[id]
+  assert.match(q('3-2').code, /^a = 52\nb = 62\nc = b \+ 1\n/)
+  assert.match(q('3-2').why, /a = 52、b = 62/)
+  assert.deepEqual(q('3-2').options, ['a+c', '52b+1', '115', '"a+c"'])
+  assert.match(q('3-3').code, /print eval\(/)
+  assert.match(q('3-6').code, /while counter <= n\n/)
+  assert.doesNotMatch(q('3-6').code, /while counter <= n:/)
+  assert.match(q('3-13').code, /else score >= 90:/)
+  assert.deepEqual(q('3-20').options.slice(0, 3), ['x % 2', 'x // 2', 'x / 2'])
+  assert.match(q('6-17').why, /c = 10² \+ 100 = 200/)
+  assert.match(bank.questions.find(item => item.id === '3-12').teach[0], /d = b² - 4ac/)
+  assert.match(bank.questions.find(item => item.id === '2-7').teach[1], /\(2000 - 4\) % 12/)
+})
