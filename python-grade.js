@@ -347,13 +347,9 @@ function gradeById(question, code, runs) {
   if (id === '3-12') {
     if (!/不是二次方程|a\s*=\s*0|二次项系数/.test(runs[0].stdout)) return fail(`a=0 时应提示不是二次方程。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}。`)
     if (/x1=/.test(runs[0].stdout) && /None|Error/.test(runs[0].stdout)) return fail('a=0 时不要继续求根，否则后面会用到还没有算出来的 x1、x2。')
-    const r1 = extractNumbers(runs[1].stdout)
-    if (!(r1.includes(1) && r1.includes(2))) return fail(`方程 x^2-3x+2=0 的根是 1 和 2。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。`)
-    if (!/j|i|虚|复数/.test(runs[2].stdout) && extractNumbers(runs[2].stdout).length < 2) {
-      return fail(`方程 x^2+1=0 没有实数根，应输出复数根或明确给出两个根。你的输出是：${normalizeOutput(runs[2].stdout) || '（没有输出）'}。`)
-    }
-    const r3 = extractNumbers(runs[3].stdout)
-    if (!r3.some(n => almostEqual(n, -1, 0.02))) return fail(`方程 x^2+2x+1=0 有重根 -1。你的输出是：${normalizeOutput(runs[3].stdout) || '（没有输出）'}。判别式等于 0 时两个根相同。`)
+    if (!realRootsMatch(runs[1].stdout, [1, 2])) return fail(`方程 x^2-3x+2=0 的两个根应是 1 和 2。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。`)
+    if (!complexRootsMatch(runs[2].stdout, 1, 0, 1)) return fail(`方程 x^2+1=0 的根应是 i 和 -i，也就是 1j 和 -1j。不能只打印几个无关数字。你的输出是：${normalizeOutput(runs[2].stdout) || '（没有输出）'}。`)
+    if (!doubleRootMatch(runs[3].stdout, -1)) return fail(`方程 x^2+2x+1=0 的两个根都是 -1。你的输出是：${normalizeOutput(runs[3].stdout) || '（没有输出）'}。判别式等于 0 时两个根相同，不能只在输出里碰巧出现一次 -1。`)
     return ok()
   }
 
@@ -434,24 +430,18 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '5-3') {
-    if (!runs[0].stdout.includes('l') || !includesNumber(runs[0].stdout, 2, 0)) return fail(`输入 hello 时，l 出现 2 次，其余字母 1 次。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}`)
-    const hello = runs[0].stdout
-    if (hello.indexOf('l') > hello.search(/h|e|o/) && /h[\s\S]*l/.test(hello) === false) {
-      // order check: 2 should appear before the count 1 lines if sorted desc
-    }
-    if (!/2/.test(hello.split('\n').slice(0, 3).join('\n')) && hello.indexOf('2') > hello.lastIndexOf('1')) {
-      return fail('应按出现次数从大到小输出，次数多的字符排在前面。')
-    }
-    if (![...runs[1].stdout].length) return fail('输入第二个测试字符串时没有输出。')
+    const hello = countReport(runs[0].stdout, 'hello')
+    if (!hello.ok) return fail(`输入 hello 时，l 出现 2 次，h、e、o 各 1 次。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}。${hello.reason}`)
+    if (!hello.descending) return fail(`输入 hello 时，应按出现次数从大到小输出，l 的 2 次要排在只出现 1 次的字母前面。你的输出是：${normalizeOutput(runs[0].stdout)}`)
+    const second = countReport(runs[1].stdout, 'aba c')
+    if (!second.ok) return fail(`输入 aba c 时，a 出现 2 次，b、空格、c 各 1 次。空格也是字符。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。${second.reason}`)
+    if (!second.descending) return fail(`输入 aba c 时，也要按出现次数从大到小输出。你的输出是：${normalizeOutput(runs[1].stdout)}`)
     return ok()
   }
 
   if (id === '5-4') {
-    const out = first.stdout
-    for (const word of ['Python', 'C++', 'C#', 'VB']) {
-      if (!out.includes(word) && !(word === 'VB' && /VB\.?NET/i.test(out))) return fail(`结果中应能看到 ${word}。请分别输出并集、交集、差集和对称差。`)
-    }
-    if (!/C#/.test(out)) return fail('只在 IEEE 前五、不在 TIOBE 前五的语言是 C#。')
+    const checked = checkRankingSets(first.stdout)
+    if (!checked.ok) return fail(checked.reason)
     return ok()
   }
 
@@ -533,16 +523,191 @@ function gradeById(question, code, runs) {
 }
 
 export function inputPlans(question, test) {
-  const inputs = test.inputs || []
-  const plans = [inputs]
-  if (inputs.length > 1 && inputs.every(item => !String(item).includes(','))) {
-    plans.push([inputs.join(',')])
-    plans.push([inputs.join(' ')])
+  const inputs = (test.inputs || []).map(String)
+  const plans = []
+  const add = plan => {
+    const key = JSON.stringify(plan)
+    if (!plans.some(item => JSON.stringify(item) === key)) plans.push(plan)
+  }
+  add(inputs)
+  if (inputs.length > 1 && inputs.every(item => !/[,，\s]/.test(item))) {
+    add([inputs.join(',')])
+    add([inputs.join(' ')])
   }
   if (inputs.length === 1 && /[,，\s]/.test(inputs[0])) {
-    plans.push(String(inputs[0]).split(/[,，\s]+/).filter(Boolean))
+    add([inputs[0].replace(/[,，]/g, ' ')])
+    add(inputs[0].split(/[,，\s]+/).filter(Boolean))
   }
   return plans
+}
+
+export function shouldRetryInput(run) {
+  if (!run || run.ok) return false
+  return /EOFError|ValueError|TypeError|没有更多输入|等待输入|not enough values|could not convert|unpack|invalid literal/i.test(String(run.error || run.stderr || ''))
+}
+
+function realRootsMatch(text, expected) {
+  const roots = extractNumbers(text).filter(n => expected.some(item => almostEqual(n, item, 0.02)))
+  return expected.every(item => roots.some(n => almostEqual(n, item, 0.02)))
+}
+
+function extractComplexRoots(text) {
+  const roots = []
+  const src = String(text || '')
+  const full = /([+-]?\d+(?:\.\d+)?)\s*([+-])\s*(\d+(?:\.\d+)?)\s*[ji]/gi
+  let match
+  while ((match = full.exec(src))) {
+    roots.push({ re: Number(match[1]), im: (match[2] === '-' ? -1 : 1) * Number(match[3]) })
+  }
+  const stripped = src.replace(full, ' ')
+  const imag = /([+-]?\d+(?:\.\d+)?)\s*[ji]/gi
+  while ((match = imag.exec(stripped))) roots.push({ re: 0, im: Number(match[1]) })
+  if (/\b([+-]?)[ji]\b/i.test(stripped)) {
+    for (const item of stripped.matchAll(/(^|[^0-9.])([+-]?)[ji]\b/gi)) {
+      roots.push({ re: 0, im: item[2] === '-' ? -1 : 1 })
+    }
+  }
+  return roots
+}
+
+function isRoot(root, a, b, c) {
+  const re = a * (root.re * root.re - root.im * root.im) + b * root.re + c
+  const im = a * (2 * root.re * root.im) + b * root.im
+  return Math.hypot(re, im) < 1e-3
+}
+
+function complexRootsMatch(text, a, b, c) {
+  const roots = extractComplexRoots(text).filter(root => isRoot(root, a, b, c))
+  const uniq = []
+  for (const root of roots) {
+    if (!uniq.some(item => almostEqual(item.re, root.re, 0.02) && almostEqual(item.im, root.im, 0.02))) uniq.push(root)
+  }
+  return uniq.length >= 2 && uniq.some(root => root.im > 0.5) && uniq.some(root => root.im < -0.5)
+}
+
+function doubleRootMatch(text, root) {
+  const hits = extractNumbers(text).filter(n => almostEqual(n, root, 0.02))
+  if (hits.length >= 2) return true
+  return new RegExp(`(?:两个根|重根|x1\\s*=\\s*x2).{0,12}${root}`).test(String(text)) && hits.length >= 1
+}
+
+function parseCountPairs(text) {
+  const pairs = []
+  for (const line of String(text || '').split(/\n/)) {
+    const quoted = line.match(/["']([^"']*)["']\s*[:：,，]?\s*(-?\d+)/)
+    if (quoted) {
+      const raw = quoted[1]
+      pairs.push([raw.trim() === '' ? ' ' : raw.trim(), Number(quoted[2])])
+      continue
+    }
+    const plain = line.match(/^\s*(\S)\s*[:：,，]?\s*(-?\d+)\s*$/)
+    if (plain) {
+      pairs.push([plain[1], Number(plain[2])])
+      continue
+    }
+    const spaced = line.match(/^(.*?)\s*[:：]\s*(-?\d+)\s*$/)
+    if (spaced && spaced[1] !== '') pairs.push([spaced[1].replace(/^["'\s]+|["'\s]+$/g, '') || ' ', Number(spaced[2])])
+  }
+  return pairs
+}
+
+function countReport(text, sample) {
+  const expect = {}
+  for (const ch of sample) expect[ch] = (expect[ch] || 0) + 1
+  const pairs = parseCountPairs(text)
+  if (!pairs.length) return { ok: false, descending: false, reason: '没有看到“字符 : 次数”这样的统计结果。' }
+  const got = {}
+  for (const [ch, n] of pairs) got[ch] = n
+  for (const [ch, n] of Object.entries(expect)) {
+    const key = ch === ' ' ? (Object.hasOwn(got, ' ') ? ' ' : Object.keys(got).find(item => item.trim() === '')) : ch
+    if (got[key] !== n) return { ok: false, descending: false, reason: `字符 ${ch === ' ' ? '空格' : ch} 的次数应为 ${n}。` }
+  }
+  const descending = pairs.every((pair, i) => i === 0 || pairs[i - 1][1] >= pair[1])
+  return { ok: true, descending, reason: '' }
+}
+
+function languageSet(text) {
+  const found = new Set()
+  const src = String(text || '')
+  if (/\bPython\b/.test(src)) found.add('Python')
+  if (/C\+\+/.test(src)) found.add('C++')
+  if (/(^|[^A-Za-z0-9+#])C([^A-Za-z0-9+#]|$)/.test(src)) found.add('C')
+  if (/\bJava\b/.test(src)) found.add('Java')
+  if (/C#/.test(src)) found.add('C#')
+  if (/VB\.?NET/i.test(src)) found.add('VB.NET')
+  return found
+}
+
+function sameSet(actual, expected) {
+  return actual.size === expected.size && [...expected].every(item => actual.has(item))
+}
+
+function sectionAfter(text, labels) {
+  const src = String(text || '')
+  const starts = labels.map(label => src.search(label)).filter(i => i >= 0)
+  if (!starts.length) return ''
+  const start = Math.min(...starts)
+  const lineEnd = src.indexOf('\n', start)
+  const head = lineEnd >= 0 ? src.slice(start, lineEnd + 1) : src.slice(start)
+  const rest = lineEnd >= 0 ? src.slice(lineEnd + 1) : ''
+  const next = rest.search(/上榜|同时排名|两个榜单中同时|只在\s*IEEE|只有在IEEE|只有在一个|只在一个|IEEE排行榜前五|TIOBE排行榜前五|并集|交集|对称差/)
+  return head + (next >= 0 ? rest.slice(0, next) : rest)
+}
+
+function checkRankingSets(text) {
+  const union = languageSet(sectionAfter(text, [/上榜的所有语言/, /并集/]))
+  const inter = languageSet(sectionAfter(text, [/同时排名前五/, /两个榜单中同时/, /交集/]))
+  const onlyI = languageSet(sectionAfter(text, [/只在\s*IEEE/, /只有在IEEE/, /没有在TIOBE/]))
+  const xor = languageSet(sectionAfter(text, [/只有在一个榜单/, /只在一个榜单/, /对称差/]))
+  const expectUnion = new Set(['Python', 'C++', 'C', 'Java', 'C#', 'VB.NET'])
+  const expectInter = new Set(['Python', 'C++', 'C', 'Java'])
+  const expectOnlyI = new Set(['C#'])
+  const expectXor = new Set(['C#', 'VB.NET'])
+  if (!sameSet(union, expectUnion)) return { ok: false, reason: `上榜的所有语言应包含 Python、C++、C、Java、C#、VB.NET。当前这一问看到的是：${[...union].join('、') || '（没有找到这一问的结果）'}。` }
+  if (!sameSet(inter, expectInter)) return { ok: false, reason: `两个榜单同时前五的语言应是 Python、C++、C、Java，不应包含 C# 或 VB.NET。当前这一问看到的是：${[...inter].join('、') || '（没有找到这一问的结果）'}。` }
+  if (!sameSet(onlyI, expectOnlyI)) return { ok: false, reason: `只在 IEEE 前五的语言应只有 C#。当前这一问看到的是：${[...onlyI].join('、') || '（没有找到这一问的结果）'}。` }
+  if (!sameSet(xor, expectXor)) return { ok: false, reason: `只在一个榜单前五的语言应是 C# 和 VB.NET。当前这一问看到的是：${[...xor].join('、') || '（没有找到这一问的结果）'}。` }
+  return { ok: true, reason: '' }
+}
+
+export function caseLooksRight(question, index, run) {
+  if (!run?.ok) return false
+  const id = question.id
+  const out = run.stdout || ''
+  if (id === '3-9') {
+    if (index === 0) return includesNumber(out, 6, 0.05)
+    if (index === 1) return includesNumber(out, 12, 0.05)
+    return /不.?能构成|无法构成|不是三角形|不能组成/.test(out)
+  }
+  if (id === '3-11') {
+    const checks = [
+      { bmi: 22.86, who: '正常', nat: '正常' },
+      { bmi: 17.3, who: '偏瘦', nat: '偏瘦' },
+      { bmi: 24.22, who: '正常', nat: '偏胖' },
+      { bmi: 31.14, who: '肥胖', nat: '肥胖' }
+    ]
+    const item = checks[index]
+    if (!item) return false
+    const thin = item.who === '偏瘦' ? /偏瘦|偏廋/.test(out) : out.includes(item.who)
+    const thinNat = item.nat === '偏瘦' ? /偏瘦|偏廋/.test(out) : out.includes(item.nat)
+    return includesNumber(out, item.bmi, 0.08) && thin && thinNat
+  }
+  if (id === '3-12') {
+    if (index === 0) return /不是二次方程|a\s*=\s*0|二次项系数/.test(out)
+    if (index === 1) return realRootsMatch(out, [1, 2])
+    if (index === 2) return complexRootsMatch(out, 1, 0, 1)
+    return doubleRootMatch(out, -1)
+  }
+  if (id === '6-3') return includesNumber(out, index === 0 ? 9 : 150, 0)
+  return true
+}
+
+export function chooseGradedRun(question, index, attempts) {
+  const matched = attempts.find(run => caseLooksRight(question, index, run))
+  if (matched) return matched
+  const okRun = attempts.find(run => run?.ok)
+  if (okRun) return okRun
+  return attempts[attempts.length - 1]
 }
 
 export function testsFor(question) {

@@ -4,7 +4,7 @@ import { readFileSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { gradeQuestion, testsFor, diagnoseRuntime, findChinesePunctuation, inputPlans } from '../python-grade.js'
+import { gradeQuestion, testsFor, diagnoseRuntime, findChinesePunctuation, inputPlans, chooseGradedRun, caseLooksRight } from '../python-grade.js'
 import { pythonQuestion, pythonHome } from '../python-view.js'
 import { quizView } from '../student-view.js'
 import { initialQuiz, quizScope } from '../quiz.js'
@@ -23,38 +23,41 @@ function mapCode(code, cwd) {
     .replaceAll('D:\\file3.txt', join(cwd, 'file3.txt'))
 }
 
-function runLocal(code, inputs) {
+function runPlan(code, plan) {
   const cwd = mkdtempSync(join(tmpdir(), 'py-lab-'))
   for (const name of ['file1.txt', 'ihad.txt', 'result.txt']) {
     writeFileSync(join(cwd, name), readFileSync(new URL(name, filesRoot)))
   }
-  const plans = inputPlans({}, { inputs })
-  let last
-  for (const plan of plans) {
-    const result = spawnSync('python3', ['-c', mapCode(code, cwd)], {
-      input: plan.join('\n') + (plan.length ? '\n' : ''),
-      encoding: 'utf8',
-      cwd,
-      timeout: 15000
-    })
-    last = {
-      ok: result.status === 0,
-      stdout: result.stdout || '',
-      stderr: result.stderr || '',
-      error: result.stderr || '',
-      files: {
-        'file2.txt': existsSync(join(cwd, 'file2.txt')) ? readFileSync(join(cwd, 'file2.txt'), 'utf8') : null,
-        'file3.txt': existsSync(join(cwd, 'file3.txt')) ? readFileSync(join(cwd, 'file3.txt'), 'utf8') : null
-      }
+  const result = spawnSync('python3', ['-c', mapCode(code, cwd)], {
+    input: plan.join('\n') + (plan.length ? '\n' : ''),
+    encoding: 'utf8',
+    cwd,
+    timeout: 15000
+  })
+  return {
+    ok: result.status === 0,
+    stdout: result.stdout || '',
+    stderr: result.stderr || '',
+    error: result.stderr || '',
+    files: {
+      'file2.txt': existsSync(join(cwd, 'file2.txt')) ? readFileSync(join(cwd, 'file2.txt'), 'utf8') : null,
+      'file3.txt': existsSync(join(cwd, 'file3.txt')) ? readFileSync(join(cwd, 'file3.txt'), 'utf8') : null
     }
-    if (last.ok) return last
-    if (!/EOFError|没有更多输入/.test(last.error)) return last
   }
-  return last
+}
+
+function runLocal(question, index, code, inputs) {
+  const attempts = []
+  for (const plan of inputPlans(question, { inputs })) {
+    const run = runPlan(code, plan)
+    attempts.push(run)
+    if (caseLooksRight(question, index, run)) break
+  }
+  return chooseGradedRun(question, index, attempts)
 }
 
 function gradeCode(question, code) {
-  const runs = testsFor(question).map(item => runLocal(code, item.inputs || []))
+  const runs = testsFor(question).map((item, index) => runLocal(question, index, code, item.inputs || []))
   return { result: gradeQuestion(question, code, runs), runs }
 }
 
@@ -120,7 +123,7 @@ print("x=",x,"sin(x)=",y)`
   const indent = `s=float(input())
 if s>=90:
 print("A")`
-  const syn = runLocal(indent, ['95'])
+  const syn = runPlan(indent, ['95'])
   assert.equal(syn.ok, false)
   assert.match(diagnoseRuntime(syn.error, indent), /缩进|第 \d+ 行/)
 
@@ -138,12 +141,114 @@ test('讲解标注成对，页面含题目、参考程序和讲解三块', () =>
     assert.match(html, />题目</)
     assert.match(html, /标准参考程序/)
     assert.match(html, />讲解</)
+    assert.equal((html.match(/本题新增/g) || []).length, 1, q.id)
+    assert.doesNotMatch(q.teach.join('\n'), /本题新增/)
     assert.doesNotMatch(html, /原参考答案已更正|进度保存在当前浏览器/)
     assert.doesNotMatch(html, /\sstyle=/)
   }
   const home = pythonHome(bank, {})
   assert.match(home, /编程实操/)
   assert.match(home, /#code\/2-1/)
+})
+
+test('等价输入可通过，已指出的错答不能通过', () => {
+  const byId = id => bank.questions.find(q => q.id === id)
+  const triangle = `import math
+a=float(input())
+b=float(input())
+c=float(input())
+if a+b>c and b+c>a and c+a>b:
+    t=(a+b+c)/2
+    print(math.sqrt(t*(t-a)*(t-b)*(t-c)))
+else:
+    print("不能构成三角形")`
+  assert.equal(gradeCode(byId('3-9'), triangle).result.pass, true)
+  const triangleSpace = `import math
+a,b,c=map(float, input().split())
+if a+b>c and b+c>a and c+a>b:
+    t=(a+b+c)/2
+    print(math.sqrt(t*(t-a)*(t-b)*(t-c)))
+else:
+    print("不能构成三角形")`
+  assert.equal(gradeCode(byId('3-9'), triangleSpace).result.pass, true)
+  assert.equal(gradeCode(byId('3-9'), byId('3-9').reference).result.pass, true)
+
+  const bmi = `h=float(input())
+w=float(input())
+bmi=w/h/h
+print(bmi)
+if bmi<18.5:
+    print("偏瘦","偏瘦")
+elif bmi<24:
+    print("正常","正常")
+elif bmi<25:
+    print("正常","偏胖")
+elif bmi<28:
+    print("偏胖","偏胖")
+elif bmi<30:
+    print("偏胖","肥胖")
+else:
+    print("肥胖","肥胖")`
+  assert.equal(gradeCode(byId('3-11'), bmi).result.pass, true)
+
+  const quad = `import math, cmath
+a=float(input())
+b=float(input())
+c=float(input())
+if a==0:
+    print("不是二次方程")
+else:
+    d=b*b-4*a*c
+    if d>=0:
+        print((-b+math.sqrt(d))/(2*a))
+        print((-b-math.sqrt(d))/(2*a))
+    else:
+        print((-b+cmath.sqrt(d))/(2*a))
+        print((-b-cmath.sqrt(d))/(2*a))`
+  assert.equal(gradeCode(byId('3-12'), quad).result.pass, true)
+  const fakeRoots = `a,b,c=eval(input())
+if a==0:
+    print("不是二次方程")
+else:
+    print(1,2,-1,0)`
+  const fake = gradeCode(byId('3-12'), fakeRoots).result
+  assert.equal(fake.pass, false)
+  assert.match(fake.message, /i 和 -i|两个根都是 -1|1 和 2/)
+
+  const fact = `def f(n):
+    s=1
+    for i in range(1,n+1):
+        s*=i
+    return s
+a=int(input())
+b=int(input())
+c=int(input())
+print(f(a)+f(b)+f(c))`
+  assert.equal(gradeCode(byId('6-3'), fact).result.pass, true)
+
+  const unsorted = `s=input()
+d={}
+for ch in s:
+    d[ch]=d.get(ch,0)+1
+for ch,n in d.items():
+    print(ch, n)`
+  const unsortedResult = gradeCode(byId('5-3'), unsorted).result
+  assert.equal(unsortedResult.pass, false)
+  assert.match(unsortedResult.message, /从大到小|hello|次数/)
+
+  const alwaysHello = `s=input()
+d={"h":1,"e":1,"l":2,"o":1}
+for ch,n in sorted(d.items(), key=lambda x:x[1], reverse=True):
+    print(ch, n)`
+  const helloOnly = gradeCode(byId('5-3'), alwaysHello).result
+  assert.equal(helloOnly.pass, false)
+  assert.match(helloOnly.message, /aba c|空格|a 出现/)
+
+  const listed = `print('Python','C++','C','Java','C#','VB.NET')`
+  const listedResult = gradeCode(byId('5-4'), listed).result
+  assert.equal(listedResult.pass, false)
+  assert.match(listedResult.message, /上榜|同时前五|只在 IEEE|只在一个榜单/)
+  assert.equal(gradeCode(byId('5-4'), byId('5-4').reference).result.pass, true)
 })
 
 test('刷题页 Python 科目提供编程实操入口，且不改选择题数据', () => {

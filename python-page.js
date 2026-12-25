@@ -1,6 +1,6 @@
-import { runPython, getRuntime } from './python-run.js?v=20261225-8'
-import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation } from './python-grade.js?v=20261225-8'
-import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261225-8'
+import { runPython, getRuntime } from './python-run.js?v=20261225-9'
+import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261225-9'
+import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261225-9'
 
 const DRAFT_KEY = 'python-code'
 const PASS_KEY = 'python-pass'
@@ -30,7 +30,7 @@ export function savePassed(id) {
 }
 
 export async function loadPythonBank() {
-  const response = await fetch('./python-data.json?v=20261225-8')
+  const response = await fetch('./python-data.json?v=20261225-9')
   if (!response.ok) throw new Error('题目加载失败，请检查网络。')
   return response.json()
 }
@@ -125,7 +125,7 @@ export async function runInteractive(state, question) {
   if (result.files?.['file2.txt']) state.output += `\n[D:\\file2.txt]\n${result.files['file2.txt']}`
   if (result.files?.['file3.txt']) state.output += `\n[D:\\file3.txt]\n${result.files['file3.txt']}`
   if (!result.ok) {
-    const { diagnoseRuntime } = await import('./python-grade.js?v=20261225-8')
+    const { diagnoseRuntime } = await import('./python-grade.js?v=20261225-9')
     state.diagnosis = diagnoseRuntime(result.error || result.stderr, code)
   }
   paintAll(state)
@@ -139,15 +139,15 @@ export async function sendInteractiveInput(state, question) {
   await runInteractive(state, question)
 }
 
-async function runForGrade(code, inputs) {
-  const plans = inputPlans({ id: '' }, { inputs })
-  let last = null
+async function runForGrade(question, index, code, inputs) {
+  const plans = inputPlans(question, { inputs })
+  const attempts = []
   for (const plan of plans) {
-    last = await runPython(code, { inputs: plan, interactive: false, echoInput: false })
-    if (last.ok) return last
-    if (!/EOFError|没有更多输入|等待输入/.test(String(last.error || last.stderr || ''))) return last
+    const run = await runPython(code, { inputs: plan, interactive: false, echoInput: false })
+    attempts.push(run)
+    if (caseLooksRight(question, index, run)) break
   }
-  return last
+  return chooseGradedRun(question, index, attempts)
 }
 
 export async function gradeCurrent(state, question) {
@@ -160,8 +160,8 @@ export async function gradeCurrent(state, question) {
   await getRuntime()
   const tests = testsFor(question)
   const runs = []
-  for (const test of tests) {
-    runs.push(await runForGrade(code, test.inputs || []))
+  for (const [index, test] of tests.entries()) {
+    runs.push(await runForGrade(question, index, code, test.inputs || []))
   }
   const result = gradeQuestion(question, code, runs)
   state.passedNow = result.pass
