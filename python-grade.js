@@ -35,12 +35,33 @@ function includesNumber(text, expected, eps = 1e-3) {
   return extractNumbers(text).some(n => almostEqual(n, expected, eps))
 }
 
-function hasForeignNumber(text, expected, candidates, eps = 1e-6) {
-  return candidates.some(candidate => !almostEqual(candidate, expected, eps) && includesNumber(text, candidate, eps))
+function inputNumbers(inputs = []) {
+  return inputs.flatMap(item => extractNumbers(String(item)))
 }
 
-function answerNumberOk(text, expected, candidates, eps = 1e-6) {
-  return includesNumber(text, expected, eps) && !hasForeignNumber(text, expected, candidates, eps)
+function explainedByInput(candidate, inputs = []) {
+  const raw = inputs.map(String).join(' ')
+  if (raw.includes(String(candidate))) return true
+  return inputNumbers(inputs).some(n => almostEqual(n, candidate, 1e-6))
+}
+
+function lineHasNumber(line, value, eps) {
+  return extractNumbers(line).some(n => Math.abs(n - value) <= Math.max(eps, 1e-6) || almostEqual(n, value, eps))
+}
+
+function answerNumberOk(text, expected, candidates, eps = 1e-6, inputs = []) {
+  if (!includesNumber(text, expected, eps)) return false
+  const lines = normalizeOutput(text).split('\n').filter(Boolean)
+  const foreignOn = line => candidates.filter(candidate => {
+    if (explainedByInput(candidate, inputs)) return false
+    if (almostEqual(candidate, 1, eps) && !almostEqual(expected, 1, eps)) return false
+    return lineHasNumber(line, candidate, Math.max(eps, 1e-6))
+  })
+  if (lines.some(line => foreignOn(line).length >= 2)) return false
+  return lines.some(line => {
+    if (!includesNumber(line, expected, eps)) return false
+    return foreignOn(line).every(candidate => almostEqual(candidate, expected, eps))
+  })
 }
 
 function tokensIn(text, tokens) {
@@ -168,7 +189,7 @@ function gradeById(question, code, runs) {
       { inputs: [60, 70, 80], expect: 69 }
     ]
     for (let i = 0; i < cases.length; i++) {
-      if (!answerNumberOk(runs[i].stdout, cases[i].expect, [80, 100, 69], 0.02)) {
+      if (!answerNumberOk(runs[i].stdout, cases[i].expect, [80, 100, 69], 0.02, cases[i].inputs.map(String))) {
         return fail(`输入短跑 ${cases[i].inputs[0]}、跳绳 ${cases[i].inputs[1]}、跳远 ${cases[i].inputs[2]} 时，总评应约为 ${cases[i].expect}。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。请检查权重是否分别是 0.4、0.3、0.3。`)
       }
     }
@@ -190,7 +211,7 @@ function gradeById(question, code, runs) {
   if (id === '2-3') {
     const cases = [[123, 6], [908, 17], [100, 1]]
     for (let i = 0; i < cases.length; i++) {
-      if (!answerNumberOk(runs[i].stdout, cases[i][1], [6, 17, 1])) {
+      if (!answerNumberOk(runs[i].stdout, cases[i][1], [6, 17, 1], 1e-6, [String(cases[i][0])])) {
         return fail(`输入 ${cases[i][0]} 时，各位数字之和应为 ${cases[i][1]}。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。可用 // 和 % 分别取出百位、十位、个位。`)
       }
     }
@@ -200,7 +221,7 @@ function gradeById(question, code, runs) {
   if (id === '2-4') {
     const cases = [[0, 0], [30, 0.5], [90, 1]]
     for (let i = 0; i < cases.length; i++) {
-      if (!answerNumberOk(runs[i].stdout, cases[i][1], [0, 0.5, 1], 0.02)) {
+      if (!answerNumberOk(runs[i].stdout, cases[i][1], [0, 0.5, 1], 0.02, [String(cases[i][0])])) {
         return fail(`输入 ${cases[i][0]} 度时，正弦值应约为 ${cases[i][1]}，不能把 0、0.5、1 一起打印出来。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。math.sin 使用弧度，角度要先乘 π/180。`)
       }
     }
@@ -218,9 +239,9 @@ function gradeById(question, code, runs) {
     for (let i = 0; i < cases.length; i++) {
       const nums = extractNumbers(runs[i].stdout)
       const { h, m, s, sec } = cases[i]
-      const allowed = new Set([h, m, s, sec])
+      const allowed = new Set([h, m, s, sec, 60, 3600])
       const hit = nums.includes(h) && nums.includes(m) && nums.includes(s)
-      const foreign = nums.some(n => cases.some(other => other.sec !== sec && [other.h, other.m, other.s, other.sec].includes(n) && !allowed.has(n)))
+      const foreign = nums.some(n => cases.some(other => other.sec !== sec && [other.h, other.m, other.s].includes(n) && !allowed.has(n)))
       if (!hit || foreign) return fail(`输入 ${sec} 秒应显示 ${h} 小时 ${m} 分 ${s} 秒，不能把其他测试的时间也打印出来。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。小时用 //3600，分钟用 //60%60，秒用 %60。`)
     }
     return ok()
@@ -229,7 +250,7 @@ function gradeById(question, code, runs) {
   if (id === '2-6') {
     const cases = [[345, 543], [100, 1], [120, 21], [907, 709]]
     for (let i = 0; i < cases.length; i++) {
-      if (!answerNumberOk(runs[i].stdout, cases[i][1], [543, 1, 21, 709])) {
+      if (!answerNumberOk(runs[i].stdout, cases[i][1], [543, 1, 21, 709], 1e-6, [String(cases[i][0])])) {
         return fail(`输入 ${cases[i][0]} 时，倒置结果应为 ${cases[i][1]}。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。注意 100 倒置后是 1，不是 001。`)
       }
     }
@@ -292,7 +313,7 @@ function gradeById(question, code, runs) {
   if (id === '3-4') {
     const cases = [[0, 1], [1, 1], [5, 120], [7, 5040]]
     for (let i = 0; i < cases.length; i++) {
-      if (!answerNumberOk(runs[i].stdout, cases[i][1], [1, 120, 5040])) {
+      if (!answerNumberOk(runs[i].stdout, cases[i][1], [1, 120, 5040], 1e-6, [String(cases[i][0])])) {
         return fail(`n=${cases[i][0]} 时，n! 应为 ${cases[i][1]}。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。0! 和 1! 都是 1，循环要从 1 乘到 n。`)
       }
     }
@@ -335,16 +356,16 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '3-9') {
-    if (!answerNumberOk(runs[0].stdout, 6, [6, 12], 0.05)) return fail(`边长 3、4、5 的三角形面积应为 6.00 左右。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}。`)
-    if (!answerNumberOk(runs[1].stdout, 12, [6, 12], 0.05)) return fail(`边长 5、5、6 的面积应约为 12。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。海伦公式里 t=(a+b+c)/2。`)
+    if (!answerNumberOk(runs[0].stdout, 6, [6, 12], 0.05, ['3', '4', '5'])) return fail(`边长 3、4、5 的三角形面积应为 6.00 左右。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}。`)
+    if (!answerNumberOk(runs[1].stdout, 12, [6, 12], 0.05, ['5', '5', '6'])) return fail(`边长 5、5、6 的面积应约为 12。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。海伦公式里 t=(a+b+c)/2。`)
     if (!/不.?能构成|无法构成|不是三角形|不能组成/.test(runs[2].stdout)) return fail(`边长 1、2、3 不能构成三角形，应给出提示。你的输出是：${normalizeOutput(runs[2].stdout) || '（没有输出）'}。任意两边之和要大于第三边。`)
     return ok()
   }
 
   if (id === '3-10') {
-    if (!answerNumberOk(runs[0].stdout, 0, [0, 212, 37], 0.2) || !/[Cc]/.test(runs[0].stdout)) return fail(`输入 32F 应转换成约 0C。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}。`)
-    if (!answerNumberOk(runs[1].stdout, 212, [0, 212, 37], 0.2) || !/[Ff]/.test(runs[1].stdout)) return fail(`输入 100C 应转换成约 212F。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。`)
-    if (!answerNumberOk(runs[2].stdout, 37, [0, 212, 37], 0.2)) return fail(`输入 98.6F 应约为 37C。你的输出是：${normalizeOutput(runs[2].stdout) || '（没有输出）'}。公式 C=(F-32)/1.8。`)
+    if (!answerNumberOk(runs[0].stdout, 0, [0, 212, 37], 0.2, ['32']) || !/[Cc]/.test(runs[0].stdout)) return fail(`输入 32F 应转换成约 0C。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}。`)
+    if (!answerNumberOk(runs[1].stdout, 212, [0, 212, 37], 0.2, ['100']) || !/[Ff]/.test(runs[1].stdout)) return fail(`输入 100C 应转换成约 212F。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。`)
+    if (!answerNumberOk(runs[2].stdout, 37, [0, 212, 37], 0.2, ['98.6'])) return fail(`输入 98.6F 应约为 37C。你的输出是：${normalizeOutput(runs[2].stdout) || '（没有输出）'}。公式 C=(F-32)/1.8。`)
     if (!/有误|错误|不正确|无效/.test(runs[3].stdout)) return fail(`输入 12K 这类无法识别的符号时应提示有误。你的输出是：${normalizeOutput(runs[3].stdout) || '（没有输出）'}。`)
     return ok()
   }
@@ -404,11 +425,16 @@ function gradeById(question, code, runs) {
 
   if (id === '4-2') {
     const out = first.stdout
-    const named = ['A', 'B', 'C', 'D'].filter(name => new RegExp(`\\b${name}\\b`).test(out))
-    if (/不是\s*D|D\s*不是小偷|小偷不是\s*D/.test(out)) return fail(`结论否定了 D，但按“三人真话、一人假话”，小偷是 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
-    if (named.some(name => name !== 'D')) return fail(`小偷只有 D 一个人，不能把 A、B、C 也列成小偷。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
-    if (/\bD\b/.test(out) && /小偷/.test(out)) return ok()
-    if (/\bC\b/.test(out)) return fail('按题目条件逐一假设：只有小偷是 D 时，恰好三人说真话、一人说假话。输出 C 不符合“三人真话、一人假话”。请把 A、B、C、D 四句话都写成条件再统计。')
+    if (/小偷不是\s*D|D\s*不是小偷|不是小偷的是\s*D/.test(out)) {
+      return fail(`结论否定了 D，但按“三人真话、一人假话”，小偷是 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
+    }
+    const lines = normalizeOutput(out).split('\n')
+    const verdicts = lines.filter(line => /小偷是|小偷为|是小偷/.test(line) && !/假设/.test(line) && !/不是小偷/.test(line))
+    const last = verdicts[verdicts.length - 1] || ''
+    const named = ['A', 'B', 'C', 'D'].filter(name => new RegExp(`\\b${name}\\b`).test(last))
+    if (named.length === 1 && named[0] === 'D') return ok()
+    if (named.some(name => name !== 'D')) return fail(`最终结论只能是小偷 D，不能把 A、B、C 也列成小偷。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
+    if (/\bC\b/.test(last || out)) return fail('按题目条件逐一假设：只有小偷是 D 时，恰好三人说真话、一人说假话。输出 C 不符合“三人真话、一人假话”。请把 A、B、C、D 四句话都写成条件再统计。')
     return fail(`应分析出小偷是 D。你的输出是：${normalizeOutput(out) || '（没有输出）'}。`)
   }
 
@@ -435,7 +461,7 @@ function gradeById(question, code, runs) {
       ['2024.12.31', 366]
     ]
     for (let i = 0; i < cases.length; i++) {
-      if (!answerNumberOk(runs[i].stdout, cases[i][1], [61, 60, 5, 365, 366])) {
+      if (!answerNumberOk(runs[i].stdout, cases[i][1], [61, 60, 5, 365, 366], 1e-6, [cases[i][0]])) {
         return fail(`日期 ${cases[i][0]} 是该年的第 ${cases[i][1]} 天。你的输出是：${normalizeOutput(runs[i].stdout) || '（没有输出）'}。闰年 2 月有 29 天，3 月 1 日在闰年是第 61 天。`)
       }
     }
@@ -507,14 +533,14 @@ function gradeById(question, code, runs) {
   }
 
   if (id === '6-3') {
-    if (!answerNumberOk(runs[0].stdout, 9, [9, 150])) return fail(`1!+2!+3! 应为 9。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}`)
-    if (!answerNumberOk(runs[1].stdout, 150, [9, 150])) return fail(`3!+4!+5! 应为 150。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。请先分别求阶乘，再把三个结果加起来。`)
+    if (!answerNumberOk(runs[0].stdout, 9, [9, 150], 1e-6, ['1', '2', '3'])) return fail(`1!+2!+3! 应为 9。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}`)
+    if (!answerNumberOk(runs[1].stdout, 150, [9, 150], 1e-6, ['3', '4', '5'])) return fail(`3!+4!+5! 应为 150。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}。请先分别求阶乘，再把三个结果加起来。`)
     return ok()
   }
 
   if (id === '6-4') {
-    if (!answerNumberOk(runs[0].stdout, 120, [120, 1])) return fail(`5! 应为 120。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}`)
-    if (!answerNumberOk(runs[1].stdout, 1, [120, 1])) return fail(`1! 应为 1。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}`)
+    if (!answerNumberOk(runs[0].stdout, 120, [120, 1], 1e-6, ['5'])) return fail(`5! 应为 120。你的输出是：${normalizeOutput(runs[0].stdout) || '（没有输出）'}`)
+    if (!answerNumberOk(runs[1].stdout, 1, [120, 1], 1e-6, ['1'])) return fail(`1! 应为 1。你的输出是：${normalizeOutput(runs[1].stdout) || '（没有输出）'}`)
     return ok()
   }
 

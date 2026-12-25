@@ -264,6 +264,16 @@ test('否定答案、对应关系写反和打印全部候选都不能通过', ()
   assert.equal(gradeCode(byId('4-2'), 'print("小偷不是 D")').result.pass, false)
   assert.equal(gradeCode(byId('4-2'), 'print("小偷是 A B C D")').result.pass, false)
   assert.equal(gradeCode(byId('4-2'), 'print("D")').result.pass, false)
+  assert.equal(gradeCode(byId('4-2'), 'print("小偷是：", "C")').result.pass, false)
+  const trace = `suspects=['A','B','C','D']
+for x in suspects:
+    said = [(x!='A'), (x=='C'), (x=='D'), (x!='C')]
+    print("假设", x, "是小偷，说真话的人数是", sum(said))
+    if sum(said)==3:
+        print("小偷是：", x)
+        break`
+  assert.equal(gradeCode(byId('4-2'), trace).result.pass, true)
+  assert.equal(gradeCode(byId('4-2'), 'print("A、B、C 都不是小偷")\nprint("小偷是：D")').result.pass, true)
 
   assert.equal(gradeCode(byId('5-1'), byId('5-1').reference).result.pass, true)
   const swapped = `print("江苏 7")
@@ -295,6 +305,12 @@ print('鼠牛虎兔龙蛇马羊猴鸡狗猪')`
   assert.equal(gradeCode(byId('2-1'), `a,b,c=80,90,70
 input()
 print(80, 100, 69)`).result.pass, false)
+  assert.equal(gradeCode(byId('3-4'), `n=int(input("请输入n的值："))
+s=1
+for i in range(1, n+1):
+    s*=i
+print(1, 120, 5040)
+print(f"{n}!={s}")`).result.pass, false)
   assert.equal(gradeCode(byId('5-2'), `print("女生共有2名，男生共有4名")
 print("李四 王二 丁克")`).result.pass, false)
   assert.equal(gradeCode(byId('7-2'), `print("很满意 18")
@@ -302,6 +318,49 @@ print("满意 27")
 print("一般 14")
 print("不满意 28")
 print("很满意")`).result.pass, false)
+})
+
+test('结果旁边打印输入或计算过程仍应通过', () => {
+  const byId = id => bank.questions.find(q => q.id === id)
+  const cases = [
+    ['2-1', `a,b,c=eval(input()),eval(input()),eval(input())
+print("三项成绩", a, b, c)
+print("总评", a*0.4+b*0.3+c*0.3)`],
+    ['2-3', `n=input()
+print("输入", n, "各位", n[0], n[1], n[2])
+print(int(n[0])+int(n[1])+int(n[2]))`],
+    ['2-5', `sec=int(input())
+print("输入秒数", sec)
+print(sec//3600, (sec//60)%60, sec%60)`],
+    ['2-6', `n=input()
+print("原数", n)
+print(int(n[::-1]))`],
+    ['3-4', `n=int(input("请输入n的值："))
+s=1
+for i in range(1, n+1):
+    s*=i
+    print("乘到", i, "当前是", s)
+print(f"{n}!={s}")`],
+    ['4-4', `date=input()
+y,m,d=map(int, date.split('.'))
+days=[0,31,28,31,30,31,30,31,31,30,31,30,31]
+if y%400==0 or (y%4==0 and y%100!=0):
+    days[2]=29
+print("输入日期", date)
+print(sum(days[:m])+d)`],
+    ['6-4', `def fact(n):
+    print("计算", "*".join(str(i) for i in range(1, n+1)) or "1")
+    s=1
+    for i in range(1, n+1):
+        s*=i
+    return s
+n=int(input())
+print(fact(n))`]
+  ]
+  for (const [id, code] of cases) {
+    const graded = gradeCode(byId(id), code)
+    assert.equal(graded.result.pass, true, `${id}: ${graded.result.message}`)
+  }
 })
 
 test('刷题页 Python 科目提供编程实操入口，且不改选择题数据', () => {
