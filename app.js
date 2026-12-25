@@ -1,8 +1,8 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261225-2'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261225-2'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261225-2'
-import { icon } from './icons.js?v=20261225-2'
-import { renderAdmin } from './admin.js?v=20261225-2'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261225-3'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261225-3'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261225-3'
+import { icon } from './icons.js?v=20261225-3'
+import { renderAdmin } from './admin.js?v=20261225-3'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -298,7 +298,7 @@ async function loadQuiz() {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
-      const response = await fetch('./quiz-data.json?v=20261225-2')
+      const response = await fetch('./quiz-data.json?v=20261225-3')
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
