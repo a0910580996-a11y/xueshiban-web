@@ -220,7 +220,7 @@ test('365 道去重题和心理学各文件题位均可作答，答前隐藏解�
       assert.ok(html.includes('答对了 · 正确答案 ' + item.answer))
       assert.doesNotMatch(html, /quiz-reason is-wrong/)
       assert.ok(html.includes('记忆要点'))
-      if (id === '3-9') assert.ok(html.includes('a&lt;1000'))
+      if (id === '3-9') assert.ok(html.includes('a &lt; 1000'))
     }
     assert.equal(summarize(scope(state)).correct, scope(state).order.length)
   }

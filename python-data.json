@@ -18,7 +18,7 @@
         "90",
         "70"
       ],
-      "reference": "run = eval(input(\"短跑成绩：\"))\nrope = eval(input(\"3分钟跳绳成绩：\"))\nlongJump = eval(input(\"跳远成绩：\"))\nscore = run*0.4+rope*0.3+longJump*0.3\nprint(\"体育测试总评成绩：\",score)",
+      "reference": "run = eval(input(\"短跑成绩：\"))\nrope = eval(input(\"3分钟跳绳成绩：\"))\nlongJump = eval(input(\"跳远成绩：\"))\nscore = run * 0.4 + rope * 0.3 + longJump * 0.3\nprint(\"体育测试总评成绩：\", score)",
       "newPoints": "变量、input()、把输入转成数字、乘法与加法、print()",
       "teach": [
         "⟦变量⟧、⟦input()⟧、⟦eval() 或 int()⟧、⟦print()⟧。程序要先拿到三个成绩，再按权重算出总评。",
@@ -49,13 +49,13 @@
       "sampleInputs": [
         "3"
       ],
-      "reference": "m=int(input(\"请输入一个1~12间的整数：\"))\nmonths=\"JanFebMarAprMayJunJulAugSepOctNovDec\"\npos=(m-1)*3\nprint(months[pos:pos+3])",
+      "reference": "m = int(input(\"请输入一个1~12间的整数：\"))\nmonths = \"JanFebMarAprMayJunJulAugSepOctNovDec\"\npos = (m - 1) * 3\nprint(months[pos:pos + 3])",
       "newPoints": "字符串、下标从 0 开始、切片",
       "teach": [
         "⟦字符串⟧、⟦下标⟧、⟦切片⟧。12 个月份缩写都是 3 个字母，可以首尾相接放进一个长字符串。",
-        "⟦months=\"JanFebMarAprMayJunJulAugSepOctNovDec\"⟧ 里，Jan 占据位置 0、1、2，Feb 占据 3、4、5。输入月份 m 后，起点是 ⟦(m-1)*3⟧。⟪月份从 1 开始，下标从 0 开始⟫，所以要先减 1。",
-        "⟦months[pos:pos+3]⟧ 表示从 pos 取到 pos+3 之前，正好 3 个字母。输入 3 得到 Mar。",
-        "也可以用列表 months=['Jan','Feb',...]，再输出 months[m-1]。⟪不要写成 months[m]⟫，否则 1 月会拿到 Feb，12 月还会越界。"
+        "⟦months = \"JanFebMarAprMayJunJulAugSepOctNovDec\"⟧ 里，Jan 占据位置 0、1、2，Feb 占据 3、4、5。输入月份 m 后，起点是 ⟦(m - 1) * 3⟧。⟪月份从 1 开始，下标从 0 开始⟫，所以要先减 1。",
+        "⟦months[pos:pos + 3]⟧ 表示从 pos 取到 pos + 3 之前，正好 3 个字母。输入 3 得到 Mar。",
+        "也可以用列表 months = ['Jan', 'Feb', ...]，再输出 months[m - 1]。⟪不要写成 months[m]⟫，否则 1 月会拿到 Feb，12 月还会越界。"
       ],
       "sampleOutput": "请输入一个1~12间的整数：3\nMar\n"
     },
@@ -71,12 +71,12 @@
       "sampleInputs": [
         "123"
       ],
-      "reference": "n=int(input(\"请输入一个三位数的整数：\"))\nb=n//100\ns=n//10%10\ng=n%10\nd=b+s+g\nprint(\"和为：\",d)",
+      "reference": "n = int(input(\"请输入一个三位数的整数：\"))\nb = n // 100\ns = n // 10 % 10\ng = n % 10\nd = b + s + g\nprint(\"和为：\", d)",
       "newPoints": "整除 // 、取余 %",
       "teach": [
         "⟦// 整除⟧ 和 ⟦% 取余⟧。123 的百位、十位、个位分别是 1、2、3，和为 6。",
-        "⟦n//100⟧ 丢掉后面两位，得到百位。⟦n%10⟧ 只留下最后一位，得到个位。十位可以先 ⟦n//10⟧ 变成 12，再 %10 得到 2。",
-        "数据变化：n=908 时，b=9，s=0，g=8，和为 17。⟪不要用 /⟫，因为 Python 3 的 / 会得到小数。",
+        "⟦n // 100⟧ 丢掉后面两位，得到百位。⟦n % 10⟧ 只留下最后一位，得到个位。十位可以先 ⟦n // 10⟧ 变成 12，再 %10 得到 2。",
+        "数据变化：n = 908 时，b = 9，s = 0，g = 8，和为 17。⟪不要用 /⟫，因为 Python 3 的 / 会得到小数。",
         "也可以把数字先变成字符串，再把每一位转回整数相加。两种写法都对，关键是真的拆出了每一位。"
       ],
       "sampleOutput": "请输入一个三位数的整数：123\n和为： 6\n"
@@ -99,15 +99,15 @@
           "note": "打开 D:\\P 文件夹中的 p2.py，将程序补充完整，计算一个角度的正弦值。"
         }
       ],
-      "template": "#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码\n#请在此补充导入数学模块的语句\nx=float(input(\"请输入角度：\"))\ny=#请在此补充调用正弦函数计算正弦值\nprint(\"x=\",x,\"sin(x)=\",y)",
+      "template": "#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码\n#请在此补充导入数学模块的语句\nx = float(input(\"请输入角度：\"))\ny = #请在此补充调用正弦函数计算正弦值\nprint(\"x=\", x, \"sin(x)=\", y)",
       "framework": [
-        "x=float(input(",
-        "print(\"x=\",x,\"sin(x)="
+        "x = float(input(",
+        "print(\"x=\", x, \"sin(x)="
       ],
       "sampleInputs": [
         "30"
       ],
-      "reference": "import math\nx=float(input(\"请输入角度：\"))\ny=math.sin(x*math.pi/180)   #角度转弧度\nprint(\"x=\",x,\"sin(x)=\",y)",
+      "reference": "import math\nx = float(input(\"请输入角度：\"))\ny = math.sin(x * math.pi / 180)   #角度转弧度\nprint(\"x=\", x, \"sin(x)=\", y)",
       "newPoints": "import math、角度转弧度、函数调用",
       "teach": [
         "⟦import math⟧、⟦math.sin()⟧、⟦math.pi⟧。题目给的是角度，库函数要的是弧度。",
@@ -129,12 +129,12 @@
       "sampleInputs": [
         "3661"
       ],
-      "reference": "x=int(input(\"请输入秒数：\"))\ns=x%60       #秒\nm=x//60%60   #分钟\nh=x//3600    #小时\nprint(h,\":\",m,\":\",s)",
+      "reference": "x = int(input(\"请输入秒数：\"))\ns = x % 60       #秒\nm = x // 60 % 60   #分钟\nh = x // 3600    #小时\nprint(h, \":\", m, \":\", s)",
       "newPoints": "用 // 和 % 拆分时间",
       "teach": [
         "继续用 ⟦//⟧ 和 ⟦%⟧ 拆时间。1 小时 = 3600 秒，1 分钟 = 60 秒。",
-        "⟦h = x//3600⟧ 得到整小时。剩下的秒数里，⟦m = x//60%60⟧ 得到分钟，⟦s = x%60⟧ 得到秒。3661 秒就是 1 小时 1 分 1 秒。",
-        "⟪分钟不能写成 x//60⟫，否则 3661 会得到 61 分钟，没有把整小时扣掉。先整除 60 得到总分钟，再对 60 取余，才是不足 1 小时的那部分。",
+        "⟦h = x // 3600⟧ 得到整小时。剩下的秒数里，⟦m = x // 60 % 60⟧ 得到分钟，⟦s = x % 60⟧ 得到秒。3661 秒就是 1 小时 1 分 1 秒。",
+        "⟪分钟不能写成 x // 60⟫，否则 3661 会得到 61 分钟，没有把整小时扣掉。先整除 60 得到总分钟，再对 60 取余，才是不足 1 小时的那部分。",
         "输出格式只要能看出小时、分、秒即可，例如 1 : 1 : 1 或 1:1:1。"
       ],
       "sampleOutput": "请输入秒数：3661\n1 : 1 : 1\n"
@@ -151,11 +151,11 @@
       "sampleInputs": [
         "345"
       ],
-      "reference": "n=int(input(\"请输入一个三位数的整数：\"))\nb=n//100\ns=n//10%10\ng=n%10\nd=g*100+s*10+b\nprint(\"倒置的数为：\",d)",
+      "reference": "n = int(input(\"请输入一个三位数的整数：\"))\nb = n // 100\ns = n // 10 % 10\ng = n % 10\nd = g * 100 + s * 10 + b\nprint(\"倒置的数为：\", d)",
       "newPoints": "把拆开的数字重新组合",
       "teach": [
         "拆位之后再 ⟦按新的权重组回去⟧。345 倒置是 543。",
-        "仍先取出百位 b、十位 s、个位 g。倒置后个位变成百位，所以 ⟦d = g*100 + s*10 + b⟧。",
+        "仍先取出百位 b、十位 s、个位 g。倒置后个位变成百位，所以 ⟦d = g * 100 + s * 10 + b⟧。",
         "⟪100 倒置后应是 1⟫，不是 001。如果先转成字符串再反转，最后再转回整数，也能得到 1。",
         "题目还要求程序保存为 p5.py 并放到 D:\\实验2。在线练习时把程序写对即可；上机考试时再按文件夹和文件名保存。"
       ],
@@ -173,12 +173,12 @@
       "sampleInputs": [
         "2000"
       ],
-      "reference": "year=eval(input(\"请输入你的出生年份：\"))\nsx=\"鼠牛虎兔龙蛇马羊猴鸡狗猪\"\nindex=(year-4)%12\nprint(\"你的生肖是：\",sx[index])",
+      "reference": "year = eval(input(\"请输入你的出生年份：\"))\nsx = \"鼠牛虎兔龙蛇马羊猴鸡狗猪\"\nindex = (year - 4) % 12\nprint(\"你的生肖是：\", sx[index])",
       "newPoints": "用余数做周期编号",
       "teach": [
         "⟦周期问题用 %⟧。十二生肖一轮是 12 年，余数相同的年份生肖相同。",
-        "字符串 sx 的下标 0 对应鼠。公元 4 年是鼠年，所以 ⟦index = (year-4)%12⟧。2000 年：(2000-4)%12=4，sx[4] 是 ⟦龙⟧。",
-        "⟪不要用 year%12 直接当生肖⟫，因为余数 0 不一定对应鼠，起点要对齐到已知年份。",
+        "字符串 sx 的下标 0 对应鼠。公元 4 年是鼠年，所以 ⟦index = (year - 4) % 12⟧。2000 年：(2000 - 4) % 12=4，sx[4] 是 ⟦龙⟧。",
+        "⟪不要用 year % 12 直接当生肖⟫，因为余数 0 不一定对应鼠，起点要对齐到已知年份。",
         "输出时用 sx[index] 取出一个汉字。输入 1996、2008、2020 都应得到鼠。"
       ],
       "sampleOutput": "请输入你的出生年份：2000\n你的生肖是： 龙\n"
@@ -193,13 +193,13 @@
       "stem": "设计一个程序实现倒三角的九九乘法表。",
       "needLoop": true,
       "sampleInputs": [],
-      "reference": "for i in range(1,10):\n    for j in range(i,10):\n        print(f\"{i}*{j}={i*j}\",end=\"\\t\")\n    print()",
+      "reference": "for i in range(1, 10):\n    for j in range(i, 10):\n        print(f\"{i}*{j}={i * j}\", end=\"\\t\")\n    print()",
       "newPoints": "for 循环、range、嵌套循环、print 的 end",
       "teach": [
         "⟦for 循环⟧、⟦range()⟧、⟦循环嵌套⟧。倒三角的意思是第 1 行从 1*1 写到 1*9，第 2 行从 2*2 写到 2*9，最后一行只有 9*9。",
-        "⟦range(1,10)⟧ 依次给出 1 到 9，⟪取不到 10⟫。外层 i 表示行，内层 j 从 i 走到 9，所以每行开头都是 i*i。",
+        "⟦range(1, 10)⟧ 依次给出 1 到 9，⟪取不到 10⟫。外层 i 表示行，内层 j 从 i 走到 9，所以每行开头都是 i * i。",
         "⟦end=\"\\t\"⟧ 让同一行的式子用制表符隔开且不换行。内层结束后再 ⟦print()⟧ 换到下一行。前面已经用过 print，这里只要记住 end 能改结尾。",
-        "常见写错：内层仍从 1 开始，结果变成完整矩形；range 写成 range(1,9) 少了 9；或者忘了换行，全部挤在一行。"
+        "常见写错：内层仍从 1 开始，结果变成完整矩形；range 写成 range(1, 9) 少了 9；或者忘了换行，全部挤在一行。"
       ],
       "sampleOutput": "1*1=1\t1*2=2\t1*3=3\t1*4=4\t1*5=5\t1*6=6\t1*7=7\t1*8=8\t1*9=9\t\n2*2=4\t2*3=6\t2*4=8\t2*5=10\t2*6=12\t2*7=14\t2*8=16\t2*9=18\t\n3*3=9\t3*4=12\t3*5=15\t3*6=18\t3*7=21\t3*8=24\t3*9=27\t\n4*4=16\t4*5=20\t4*6=24\t4*7=28\t4*8=32\t4*9=36\t\n5*5=25\t5*6=30\t5*7=35\t5*8=40\t5*9=45\t\n6*6=36\t6*7=42\t6*8=48\t6*9=54\t\n7*7=49\t7*8=56\t7*9=63\t\n8*8=64\t8*9=72\t\n9*9=81\t\n"
     },
@@ -215,13 +215,13 @@
       "sampleInputs": [
         "85"
       ],
-      "reference": "s=float(input(\"请输入一个百分制的学生成绩：\"))\nif s>=0 and s<60:\n    print(\"E\")\nelif s>=60 and s<70:\n    print(\"D\")\nelif s>=70 and s<80:\n    print(\"C\")\nelif s>=80 and s<90:\n    print(\"B\")\nelif s>=90 and s<=100:\n    print(\"A\")\nelse:\n    print(\"成绩有误！\")",
+      "reference": "s = float(input(\"请输入一个百分制的学生成绩：\"))\nif s >= 0 and s < 60:\n    print(\"E\")\nelif s >= 60 and s < 70:\n    print(\"D\")\nelif s >= 70 and s < 80:\n    print(\"C\")\nelif s >= 80 and s < 90:\n    print(\"B\")\nelif s >= 90 and s <= 100:\n    print(\"A\")\nelse:\n    print(\"成绩有误！\")",
       "newPoints": "if / elif / else、比较运算、逻辑运算 and",
       "teach": [
         "⟦if⟧、⟦elif⟧、⟦else⟧。程序按条件选择一条路走，条件那一行末尾必须有英文冒号，下面的语句必须缩进。",
         "等级边界要逐个写清：⟦90 到 100 为 A⟧，80 到 89 为 B，70 到 79 为 C，60 到 69 为 D，0 到 59 为 E。小于 0 或大于 100 走 else。",
-        "⟦and⟧ 表示两个条件同时成立。判断 60 分时，s>=60 and s<70 才是 D。⟪90 分以上包含 90⟫，题目写的是 90 分以上为 A。",
-        "常见写错：先判断 s>=60 再判断 s>=90，高分会被前面的条件截走；漏掉 100 分或 0 分；else 下面的 print 没有缩进，程序根本运行不起来。"
+        "⟦and⟧ 表示两个条件同时成立。判断 60 分时，s >= 60 and s < 70 才是 D。⟪90 分以上包含 90⟫，题目写的是 90 分以上为 A。",
+        "常见写错：先判断 s >= 60 再判断 s >= 90，高分会被前面的条件截走；漏掉 100 分或 0 分；else 下面的 print 没有缩进，程序根本运行不起来。"
       ],
       "sampleOutput": "请输入一个百分制的学生成绩：85\nB\n"
     },
@@ -243,21 +243,21 @@
           "note": "打开 D:\\O 文件夹中的 p2.py，将程序补充完整，输入一个年份并判断是否是闰年。"
         }
       ],
-      "template": "#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码\ny=# 请在此补充输入年份的语句\nif # 请在此补充闰年判断依据的条件语句\n    print(y,\"年是闰年！\")\nelse:\n    print(y,\"年不是闰年！\")",
+      "template": "#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码\ny = # 请在此补充输入年份的语句\nif # 请在此补充闰年判断依据的条件语句\n    print(y, \"年是闰年！\")\nelse:\n    print(y, \"年不是闰年！\")",
       "framework": [
-        "print(y,\"年是闰年！\")",
-        "print(y,\"年不是闰年！\")"
+        "print(y, \"年是闰年！\")",
+        "print(y, \"年不是闰年！\")"
       ],
       "sampleInputs": [
         "2024"
       ],
-      "reference": "y=int(input(\"请输入一个年份：\"))\nif ((y%4==0) and (y%100!=0))or((y%4==0) and (y%400==0)):\n    print(y,\"年是闰年！\")\nelse:\n    print(y,\"年不是闰年！\")",
+      "reference": "y = int(input(\"请输入一个年份：\"))\nif ((y % 4 == 0) and (y % 100 != 0)) or ((y % 4 == 0) and (y % 400 == 0)):\n    print(y, \"年是闰年！\")\nelse:\n    print(y, \"年不是闰年！\")",
       "newPoints": "闰年条件、% 判断整除",
       "teach": [
         "用 ⟦% 判断整除⟧ 写闰年条件。能被 4 整除且不能被 100 整除，或者能被 400 整除，就是闰年。",
-        "填空题已经给出输入提示之外的框架。第一空补输入，例如 ⟦y=int(input(\"请输入一个年份：\"))⟧。第二空补条件。输出两行不要改。",
-        "⟦2024⟧ 是闰年，⟦2023⟧ 不是。⟦2000⟧ 能被 400 整除，是闰年；⟦1900⟧ 能被 100 整除但不能被 400 整除，不是闰年。⟪只写 y%4==0 会把 1900 判错⟫。",
-        "参考写法可以是 (y%4==0 and y%100!=0) or (y%400==0)。逻辑对即可，不必和某一种括号完全相同。"
+        "填空题已经给出输入提示之外的框架。第一空补输入，例如 ⟦y = int(input(\"请输入一个年份：\"))⟧。第二空补条件。输出两行不要改。",
+        "⟦2024⟧ 是闰年，⟦2023⟧ 不是。⟦2000⟧ 能被 400 整除，是闰年；⟦1900⟧ 能被 100 整除但不能被 400 整除，不是闰年。⟪只写 y % 4 == 0 会把 1900 判错⟫。",
+        "参考写法可以是 (y % 4 == 0 and y % 100 != 0) or (y % 400 == 0)。逻辑对即可，不必和某一种括号完全相同。"
       ],
       "sampleOutput": "请输入一个年份：2024\n2024 年是闰年！\n"
     },
@@ -280,21 +280,21 @@
           "note": "打开 D:\\O 文件夹中的 p1.py，将程序补充完整，求 n 的阶乘。"
         }
       ],
-      "template": "#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码\nn=int(input(\"请输入n的值：\"))\ns=1\n# 请在此补充循环语句\n   # 请在此补充循环体语句\nprint(f\"{n}!={s}\")",
+      "template": "#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码\nn = int(input(\"请输入n的值：\"))\ns = 1\n# 请在此补充循环语句\n   # 请在此补充循环体语句\nprint(f\"{n}!={s}\")",
       "framework": [
-        "n=int(input(",
-        "s=1",
+        "n = int(input(",
+        "s = 1",
         "print(f\"{n}!={s}\")"
       ],
       "sampleInputs": [
         "5"
       ],
-      "reference": "n=int(input(\"请输入n的值：\"))\ns=1\nfor i in range(1,n+1):\n    s=s*i\nprint(f\"{n}!={s}\")",
+      "reference": "n = int(input(\"请输入n的值：\"))\ns = 1\nfor i in range(1, n + 1):\n    s = s * i\nprint(f\"{n}!={s}\")",
       "newPoints": "累乘、循环变量",
       "teach": [
         "用循环做 ⟦累乘⟧。n! = 1×2×…×n。先把结果 s 设为 1，再把 1 到 n 依次乘进去。",
-        "填空题保留 n 的输入、s=1 和最后的输出。循环可写成 ⟦for i in range(1, n+1)⟧，循环体写 ⟦s = s * i⟧。⟪range 的终点要写成 n+1⟫，否则乘不到 n。",
-        "数据变化：n=5 时，s 依次变成 1、2、6、24、120。n=1 或 n=0 时循环可以一次都不执行，s 仍是 1，这正好符合 1!=1。",
+        "填空题保留 n 的输入、s = 1 和最后的输出。循环可写成 ⟦for i in range(1, n + 1)⟧，循环体写 ⟦s = s * i⟧。⟪range 的终点要写成 n + 1⟫，否则乘不到 n。",
+        "数据变化：n = 5 时，s 依次变成 1、2、6、24、120。n = 1 或 n = 0 时循环可以一次都不执行，s 仍是 1，这正好符合 1!=1。",
         "常见写错：s 初始写成 0，后面怎么乘都是 0；循环体没有缩进；或者直接 print(120) 这种写死答案。"
       ],
       "sampleOutput": "请输入n的值：5\n5!=120\n"
@@ -316,19 +316,19 @@
           "note": "打开 D:\\P 文件夹中的 p1.py，将程序补充完整，求 1~100 以内所有 3 的倍数的和。"
         }
       ],
-      "template": "#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码\ns=0\n# 请在此补充循环语句\n    # 请在此补充循环体语句\nprint(\"1~100以内所有3的倍数的和为：\",s)",
+      "template": "#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码\ns = 0\n# 请在此补充循环语句\n    # 请在此补充循环体语句\nprint(\"1~100以内所有3的倍数的和为：\", s)",
       "framework": [
-        "s=0",
-        "print(\"1~100以内所有3的倍数的和为：\",s)"
+        "s = 0",
+        "print(\"1~100以内所有3的倍数的和为：\", s)"
       ],
       "sampleInputs": [],
-      "reference": "s=0\nfor i in range(3,101,3):\n    s=s+i\nprint(\"1~100以内所有3的倍数的和为：\",s)",
+      "reference": "s = 0\nfor i in range(3, 101, 3):\n    s = s + i\nprint(\"1~100以内所有3的倍数的和为：\", s)",
       "newPoints": "range 的步长、累加",
       "teach": [
         "⟦range 的第三个参数是步长⟧。3 的倍数可以写成 3,6,9,…,99。",
         "⟦range(3, 101, 3)⟧ 从 3 开始，每次加 3，到 101 之前停止，所以包含 99，不包含 100。累加前 s 必须是 ⟦0⟧，这是填空框架里已经给好的。",
-        "也可以 for i in range(1,101): if i%3==0: s+=i。两种都能得到 ⟦1683⟧。",
-        "⟪不要把 100 算进去⟫，100 不是 3 的倍数。也不要 range(3,100,3)，那样会漏掉 99。"
+        "也可以 for i in range(1, 101): if i % 3 == 0: s += i。两种都能得到 ⟦1683⟧。",
+        "⟪不要把 100 算进去⟫，100 不是 3 的倍数。也不要 range(3, 100, 3)，那样会漏掉 99。"
       ],
       "sampleOutput": "1~100以内所有3的倍数的和为： 1683\n"
     },
@@ -351,13 +351,13 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "print(\"水仙花数为：\")\nfor i in range(100,1000):\n    a=i//100\n    b=i//10%10\n    c=i%10\n    if i==pow(a,3)+pow(b,3)+pow(c,3):\n        print(i,end=\" \")",
+      "reference": "print(\"水仙花数为：\")\nfor i in range(100, 1000):\n    a = i // 100\n    b = i // 10 % 10\n    c = i % 10\n    if i == pow(a, 3) + pow(b, 3) + pow(c, 3):\n        print(i, end=\" \")",
       "newPoints": "穷举三位数、立方",
       "teach": [
         "⟦穷举⟧。三位数不多，可以从 100 走到 999，逐个检查。",
-        "对每个 i，先拆出百位 a、十位 b、个位 c，再判断 ⟦i 是否等于 a³+b³+c³⟧。立方可写成 pow(a,3) 或 a**3。",
+        "对每个 i，先拆出百位 a、十位 b、个位 c，再判断 ⟦i 是否等于 a³+b³+c³⟧。立方可写成 pow(a, 3) 或 a ** 3。",
         "四个水仙花数是 ⟦153、370、371、407⟧。题目例子 371=27+343+1。",
-        "⟪范围不要写成 range(100,999)⟫，否则会漏掉 999 的检查；虽然 999 不是水仙花数，但习惯上应走到 1000 之前。也不要把 371 直接打印出来交差。"
+        "⟪范围不要写成 range(100, 999)⟫，否则会漏掉 999 的检查；虽然 999 不是水仙花数，但习惯上应走到 1000 之前。也不要把 371 直接打印出来交差。"
       ],
       "sampleOutput": "水仙花数为：\n153 370 371 407 "
     },
@@ -374,12 +374,12 @@
       "sampleInputs": [
         "17"
       ],
-      "reference": "n = int(input(\"请输入一个大于或等于2的正整数：\"))\nfor i in range(2,n):\n    if n % i == 0:\n        print(f\"{n}不是素数。\")\n        break\nelse:\n    print(f\"{n}是素数。\")",
+      "reference": "n = int(input(\"请输入一个大于或等于2的正整数：\"))\nfor i in range(2, n):\n    if n % i == 0:\n        print(f\"{n}不是素数。\")\n        break\nelse:\n    print(f\"{n}是素数。\")",
       "newPoints": "break、for-else",
       "teach": [
         "⟦break⟧ 和 ⟦for 后面的 else⟧。素数只能被 1 和自己整除。题目保证 n≥2。",
-        "用 i 从 2 试到 n-1。一旦 ⟦n%i==0⟧，说明找到了别的因数，打印不是素数并 break 离开循环。",
-        "如果循环一次都没有 break，就会执行 for 的 else，打印是素数。⟦2⟧ 的 range(2,2) 是空的，也会走到 else，所以 2 是素数。",
+        "用 i 从 2 试到 n - 1。一旦 ⟦n % i == 0⟧，说明找到了别的因数，打印不是素数并 break 离开循环。",
+        "如果循环一次都没有 break，就会执行 for 的 else，打印是素数。⟦2⟧ 的 range(2, 2) 是空的，也会走到 else，所以 2 是素数。",
         "⟪else 必须和 for 对齐，并且下面的 print 要缩进⟫。也可以不用 for-else，改用一个标记变量记录有没有找到因数。"
       ],
       "sampleOutput": "请输入一个大于或等于2的正整数：17\n17是素数。\n"
@@ -394,13 +394,13 @@
       "stem": "编写一个程序输出2~100之间的素数。",
       "needLoop": true,
       "sampleInputs": [],
-      "reference": "for n in range(2,101):\n    for i in range(2,n):\n        if n%i==0:\n            break\n    else:\n        print(n,end=\" \")",
+      "reference": "for n in range(2, 101):\n    for i in range(2, n):\n        if n % i == 0:\n            break\n    else:\n        print(n, end=\" \")",
       "newPoints": "把素数判断放进外层循环",
       "teach": [
         "⟦外层枚举候选数，内层判断是否素数⟧。上一题已经会判断一个数，这里把 n 从 2 换到 100。",
         "内层如果发现因数就 break；如果内层顺利结束，for-else 打印这个 n。2 没有可试的因数，也会被打印。",
-        "2 到 100 的素数一共 25 个，开头是 2 3 5 7，结尾是 97。⟪range(2,101) 才能取到 100⟫，但 100 不是素数，不会输出。",
-        "常见写错：内层 range 写成 range(2,n+1)，每个数都能被自己整除，结果一个素数都没有；或者把 print 放进内层，同一个素数被打印多次。"
+        "2 到 100 的素数一共 25 个，开头是 2 3 5 7，结尾是 97。⟪range(2, 101) 才能取到 100⟫，但 100 不是素数，不会输出。",
+        "常见写错：内层 range 写成 range(2, n + 1)，每个数都能被自己整除，结果一个素数都没有；或者把 print 放进内层，同一个素数被打印多次。"
       ],
       "sampleOutput": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 "
     },
@@ -417,12 +417,12 @@
         "3,4,5"
       ],
       "formula": "S = √[t(t−a)(t−b)(t−c)]，其中 t=(a+b+c)/2",
-      "reference": "import math\na,b,c=eval(input(\"请输入三角形的三条边：\"))\nif a+b>c and b+c>a and c+a>b:\n    t=(a+b+c)/2\n    s=math.sqrt(t*(t-a)*(t-b)*(t-c))\n    print(\"三角形的面积为：%.2f\"%(s))\nelse:\n    print(\"你输入的三条边不才能构成三角形！\")",
+      "reference": "import math\na, b, c = eval(input(\"请输入三角形的三条边：\"))\nif a + b > c and b + c > a and c + a > b:\n    t = (a + b + c) / 2\n    s = math.sqrt(t * (t - a) * (t - b) * (t - c))\n    print(\"三角形的面积为：%.2f\" % (s))\nelse:\n    print(\"你输入的三条边不才能构成三角形！\")",
       "newPoints": "海伦公式、构成三角形的条件、math.sqrt",
       "teach": [
         "⟦海伦公式⟧ 和 ⟦构成三角形的条件⟧。任意两边之和必须大于第三边。",
-        "先读入 a、b、c。可以用一次输入 3,4,5，也可以分三次输入。条件写成 ⟦a+b>c and b+c>a and c+a>b⟧。1、2、3 刚好 1+2=3，不能构成三角形。",
-        "能构成时，t 是半周长，面积是根号下 t(t-a)(t-b)(t-c)。⟦math.sqrt⟧ 用来开方。3、4、5 的面积是 ⟦6⟧。",
+        "先读入 a、b、c。可以用一次输入 3,4,5，也可以分三次输入。条件写成 ⟦a + b > c and b + c > a and c + a > b⟧。1、2、3 刚好 1+2=3，不能构成三角形。",
+        "能构成时，t 是半周长，面积是根号下 t(t - a)(t - b)(t - c)。⟦math.sqrt⟧ 用来开方。3、4、5 的面积是 ⟦6⟧。",
         "⟪不要在不能构成时还去开方⟫，否则可能对负数开方而报错。输出保留两位小数即可，提示文字不必和某一种写法完全相同。",
         "参考程序里提示写成了“不才能构成三角形”，意思就是不能构成。自己编写时写成“不能构成”也可以，判题看的是有没有正确判断并给出提示。"
       ],
@@ -440,12 +440,12 @@
       "sampleInputs": [
         "32F"
       ],
-      "reference": "s=input(\"请输入带有符号的温度值：\")\nif s[-1]==\"F\" or s[-1]==\"f\":\n    c=(eval(s[0:-1])-32)/1.8\n    print(f\"转换后的温度是：{c:.2f}C\")\nelif s[-1]==\"C\" or s[-1]==\"c\":\n    f=1.8*eval(s[0:-1])+32\n    print(f\"转换后的温度是：{f:.2f}F\")\nelse:\n    print(\"你的输入有误！\")",
+      "reference": "s = input(\"请输入带有符号的温度值：\")\nif s[-1] == \"F\" or s[-1] == \"f\":\n    c = (eval(s[0:-1]) - 32) / 1.8\n    print(f\"转换后的温度是：{c:.2f}C\")\nelif s[-1] == \"C\" or s[-1] == \"c\":\n    f = 1.8 * eval(s[0:-1]) + 32\n    print(f\"转换后的温度是：{f:.2f}F\")\nelse:\n    print(\"你的输入有误！\")",
       "newPoints": "字符串下标、切片去掉末尾符号、分支转换",
       "teach": [
         "用 ⟦字符串最后一个字符⟧ 判断单位。输入像 32F、100C 这样，数字和符号连在一起。",
         "⟦s[-1]⟧ 是最后一个字符，⟦s[0:-1]⟧ 是去掉最后一个字符后的数字部分。F 或 f 转摄氏，C 或 c 转华氏，其他符号提示有误。",
-        "公式必须记牢：⟦C=(F-32)/1.8⟧，⟦F=C*1.8+32⟧。32F 应得到 0C，100C 应得到 212F。输出通常保留两位小数。",
+        "公式必须记牢：⟦C = (F - 32) / 1.8⟧，⟦F = C * 1.8 + 32⟧。32F 应得到 0C，100C 应得到 212F。输出通常保留两位小数。",
         "⟪不要把 32F 整段拿去 eval⟫，会因为字母报错。else 分支的提示语句要缩进，否则程序无法运行。"
       ],
       "sampleOutput": "请输入带有符号的温度值：32F\n转换后的温度是：0.00C\n"
@@ -494,11 +494,11 @@
           ]
         }
       ],
-      "reference": "height, weight = eval(input(\"请输入身高(米)和体重(公斤)[逗号隔开]: \"))\nbmi = weight / pow(height, 2)\nprint(f\"BMI 数值为：{bmi:.2f}\")\nwho,nat = \"\", \"\"\nif bmi < 18.5:\n    who,nat = \"偏瘦\", \"偏瘦\"\nelif 18.5 <= bmi < 24:\n    who, nat = \"正常\", \"正常\"\nelif 24 <= bmi < 25:\n    who, nat = \"正常\", \"偏胖\"\nelif 25 <= bmi < 28:\n    who, nat = \"偏胖\", \"偏胖\"\nelif 28 <= bmi < 30:\n    who, nat = \"偏胖\", \"肥胖\"\nelse:\n    who, nat = \"肥胖\", \"肥胖\"\nprint(f\"BMI 指标为:国际'{who}', 国内'{nat}'\")",
+      "reference": "height, weight = eval(input(\"请输入身高(米)和体重(公斤)[逗号隔开]: \"))\nbmi = weight / pow(height, 2)\nprint(f\"BMI 数值为：{bmi:.2f}\")\nwho, nat = \"\", \"\"\nif bmi < 18.5:\n    who, nat = \"偏瘦\", \"偏瘦\"\nelif 18.5 <= bmi < 24:\n    who, nat = \"正常\", \"正常\"\nelif 24 <= bmi < 25:\n    who, nat = \"正常\", \"偏胖\"\nelif 25 <= bmi < 28:\n    who, nat = \"偏胖\", \"偏胖\"\nelif 28 <= bmi < 30:\n    who, nat = \"偏胖\", \"肥胖\"\nelse:\n    who, nat = \"肥胖\", \"肥胖\"\nprint(f\"BMI 指标为:国际'{who}', 国内'{nat}'\")",
       "newPoints": "多分支覆盖不同标准、BMI 公式",
       "teach": [
         "⟦同一数值按两套标准分类⟧。BMI = 体重 / 身高的平方，身高单位是米。",
-        "国际和国内在 24、25、28、30 附近分界不同。例如 BMI=24.2 时，国际仍可算正常，国内已经是偏胖。所以要把区间拆细，⟪不能只写一套 if⟫。",
+        "国际和国内在 24、25、28、30 附近分界不同。例如 BMI = 24.2 时，国际仍可算正常，国内已经是偏胖。所以要把区间拆细，⟪不能只写一套 if⟫。",
         "表格里偏瘦写成了“偏廋”，程序输出用“偏瘦”即可。先打印 BMI 数值，再打印两个分类。",
         "输入可以是 1.75,70。⟪身高不要误用厘米⟫，否则 BMI 会小得离谱。边界上 18.5、24、25、28、30 要按题目表格和通行写法仔细放进对应区间。"
       ],
@@ -516,13 +516,13 @@
       "sampleInputs": [
         "1,-3,2"
       ],
-      "reference": "import math\nimport cmath\na,b,c = eval(input(\"请输入一元二次方程的二次项系数，一次项系数，常数项，分别用逗号分隔：\"))\nif a == 0:\n    print(\"二次项系数为0，不是二次方程！\")\nelse:\n    d = b * b - 4 * a * c\n    if d >= 0:\n        x1 = (-b + math.sqrt(d)) / (2 * a)\n        x2 = (-b - math.sqrt(d)) / (2 * a)\n    else:\n        x1 = (-b + cmath.sqrt(d)) / (2 * a)\n        x2 = (-b - cmath.sqrt(d)) / (2 * a)\n    print(f\"x1={x1:.2f}\")\n    print(f\"x2={x2:.2f}\")",
+      "reference": "import math\nimport cmath\na, b, c = eval(input(\"请输入一元二次方程的二次项系数，一次项系数，常数项，分别用逗号分隔：\"))\nif a == 0:\n    print(\"二次项系数为0，不是二次方程！\")\nelse:\n    d = b * b - 4 * a * c\n    if d >= 0:\n        x1 = (-b + math.sqrt(d)) / (2 * a)\n        x2 = (-b - math.sqrt(d)) / (2 * a)\n    else:\n        x1 = (-b + cmath.sqrt(d)) / (2 * a)\n        x2 = (-b - cmath.sqrt(d)) / (2 * a)\n    print(f\"x1={x1:.2f}\")\n    print(f\"x2={x2:.2f}\")",
       "newPoints": "判别式、实根与复根、分支后才能使用的变量",
       "teach": [
-        "⟦判别式 d=b²-4ac⟧。a 为 0 时不是二次方程，应立刻提示，⟪不要再去求根⟫。",
-        "d>0 有两个不同实根，d=0 有两个相同实根，d<0 没有实根，可用 cmath.sqrt 得到复数根。求根公式是 ⟦(-b±√d)/(2a)⟧。",
+        "⟦判别式 d = b² - 4ac⟧。a 为 0 时不是二次方程，应立刻提示，⟪不要再去求根⟫。",
+        "d > 0 有两个不同实根，d = 0 有两个相同实根，d < 0 没有实根，可用 cmath.sqrt 得到复数根。求根公式是 ⟦(-b±√d)/(2a)⟧。",
         "方程 x²-3x+2=0 的根是 2 和 1。x²+2x+1=0 的重根是 -1。输出两个根即可。",
-        "常见写错：a=0 时已经提示，后面却继续 print(x1)，这时 x1 还没算出来；或者 d<0 仍用 math.sqrt，程序报错。打印 x1、x2 的语句应放在 a 不为 0 的分支里。"
+        "常见写错：a = 0 时已经提示，后面却继续 print(x1)，这时 x1 还没算出来；或者 d < 0 仍用 math.sqrt，程序报错。打印 x1、x2 的语句应放在 a 不为 0 的分支里。"
       ],
       "sampleOutput": "请输入一元二次方程的二次项系数，一次项系数，常数项，分别用逗号分隔：1,-3,2\nx1=2.00\nx2=1.00\n"
     },
@@ -536,11 +536,11 @@
       "stem": "编写一个程序，模拟掷两个骰子100000次，统计各点数出现的概率。",
       "needLoop": true,
       "sampleInputs": [],
-      "reference": "from random import *\n\nfaces=[0]*13\nfor i in range(100000):\n    face1=randint(1,6)\n    face2=randint(1,6)\n    faces[face1+face2]+=1\n\nprint(\"模拟掷两个骰子100000次结果如下：\")\nfor i in range(2,13):\n    rate=faces[i]/100000*100\n    print(\"点数{}共出现了{}次\".format(i,faces[i]),end=\",\")\n    print(\"出现概率{:.2f}%\".format(rate))",
+      "reference": "from random import *\n\nfaces = [0] * 13\nfor i in range(100000):\n    face1 = randint(1, 6)\n    face2 = randint(1, 6)\n    faces[face1 + face2] += 1\n\nprint(\"模拟掷两个骰子100000次结果如下：\")\nfor i in range(2, 13):\n    rate = faces[i] / 100000 * 100\n    print(\"点数{}共出现了{}次\".format(i, faces[i]), end=\",\")\n    print(\"出现概率{:.2f}%\".format(rate))",
       "newPoints": "列表计数、random.randint、概率",
       "teach": [
-        "⟦用列表当计数器⟧、⟦randint(1,6)⟧。两个骰子点数之和只能是 2 到 12。",
-        "⟦faces=[0]*13⟧ 准备 0 到 12 号格子，真正用到的是 2 到 12。每次把两个随机点数相加，对应格子加 1。",
+        "⟦用列表当计数器⟧、⟦randint(1, 6)⟧。两个骰子点数之和只能是 2 到 12。",
+        "⟦faces = [0] * 13⟧ 准备 0 到 12 号格子，真正用到的是 2 到 12。每次把两个随机点数相加，对应格子加 1。",
         "概率 = 次数 / 100000。点数 7 的组合最多，概率应接近 ⟦16.7%⟧；2 和 12 最少，接近 ⟦2.8%⟧。每个点数都要给出次数或概率。",
         "⟪这是随机题，不能拿某一次固定输出去对答案⟫。判题看次数总和是否约为 100000，以及 7 是否明显多于 2 和 12。不要只打印最后一种点数的概率。"
       ],
@@ -555,7 +555,7 @@
       "title": "谁是小偷",
       "stem": "警察抓了A、B、C、D四个偷窃嫌疑犯，其中只有一个人是真正的小偷，审问记录如下：\nA说：“我不是小偷。”\nB说：“C是小偷。”\nC说：“小偷肯定是D。”\nD说：“C是冤枉人。”\n已知四人中有三人说的是真话，一人说的是假话，编写程序分析谁是小偷。",
       "sampleInputs": [],
-      "reference": "suspects=['A','B','C','D']\nfor x in suspects:\n    said = [(x!='A'), (x=='C'), (x=='D'), (x!='C')]\n    if sum(said)==3:\n        print(\"小偷是：\", x)\n        break",
+      "reference": "suspects = ['A', 'B', 'C', 'D']\nfor x in suspects:\n    said = [(x != 'A'), (x == 'C'), (x == 'D'), (x != 'C')]\n    if sum(said) == 3:\n        print(\"小偷是：\", x)\n        break",
       "newPoints": "列表遍历、把语句变成真假值、假设法",
       "teach": [
         "⟦假设法⟧。真正的小偷只有一个，可以依次假设 A、B、C、D 是小偷，看谁能让恰好三句话为真。",
@@ -601,7 +601,7 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "lst = [[\"20101001\", \"张强\", 98], ['20101002', \"李万能\", 78], [\"20101003\", \"郭亮\", 84]]\nfor element in sorted(lst, key=lambda row: row[2], reverse=True):\n    print(element)\navg = sum([c[2] for c in lst])/len(lst)\nprint(f\"平均分：{avg:.2f}\")",
+      "reference": "lst = [[\"20101001\", \"张强\", 98], ['20101002', \"李万能\", 78], [\"20101003\", \"郭亮\", 84]]\nfor element in sorted(lst, key=lambda row: row[2], reverse=True):\n    print(element)\navg = sum([c[2] for c in lst]) / len(lst)\nprint(f\"平均分：{avg:.2f}\")",
       "newPoints": "二维列表、sorted、平均分",
       "teach": [
         "⟦列表里再放列表⟧。每一行是一名学生，成绩在下标 2。",
@@ -623,12 +623,12 @@
       "sampleInputs": [
         "2024.3.1"
       ],
-      "reference": "date=input(\"请输入一个日期（年月日用“.”分隔）：\")\nyear,month,day=map(int,date.split(\".\"))\nday_month=[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]\nif year%400==0 or (year%4==0 and year%100!=0):\n    day_month[1]=29\nif month==1:\n    print(f\"{date}是该年度的第{day}天。\")\nelse:\n    print(f\"{date}是该年度的第{sum(day_month[:month-1])+day}天\")",
+      "reference": "date = input(\"请输入一个日期（年月日用“.”分隔）：\")\nyear, month, day = map(int, date.split(\".\"))\nday_month = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]\nif year % 400 == 0 or (year % 4 == 0 and year % 100 != 0):\n    day_month[1] = 29\nif month == 1:\n    print(f\"{date}是该年度的第{day}天。\")\nelse:\n    print(f\"{date}是该年度的第{sum(day_month[:month - 1]) + day}天\")",
       "newPoints": "split 拆分、列表切片求和、闰年 2 月",
       "teach": [
         "⟦split 拆字符串⟧、⟦列表切片求和⟧。输入格式是 2024.3.1。",
         "先准备每个月的天数，2 月先写成 28。如果是闰年，再把 ⟦day_month[1] 改成 29⟧。列表下标 1 才是二月。",
-        "第几天 = 前面几个月的天数之和 + 当月日期。⟦sum(day_month[:month-1])⟧ 正好加到上个月为止。2024.3.1 是第 ⟦61⟧ 天，2023.3.1 是第 ⟦60⟧ 天。",
+        "第几天 = 前面几个月的天数之和 + 当月日期。⟦sum(day_month[:month - 1])⟧ 正好加到上个月为止。2024.3.1 是第 ⟦61⟧ 天，2023.3.1 是第 ⟦60⟧ 天。",
         "⟪f-string 的花括号和括号要配对⟫。一月可以直接输出日期本身，不必再加前面的月份。"
       ],
       "sampleOutput": "请输入一个日期（年月日用“.”分隔）：2024.3.1\n2024.3.1是该年度的第61天\n"
@@ -651,11 +651,11 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "dicBoys={\"江苏\":8,\"浙江\":5,\"山东\":5,\"安徽\":4,\"福建\":2}\ndicGirls={\"江苏\":4,\"浙江\":2,\"吉林\":1}\n\ndic=dicBoys.copy()\nfor k,v in dicGirls.items():\n    dic[k]=dic.get(k,0)+v\n\nprint(dic)",
+      "reference": "dicBoys = {\"江苏\":8, \"浙江\":5, \"山东\":5, \"安徽\":4, \"福建\":2}\ndicGirls = {\"江苏\":4, \"浙江\":2, \"吉林\":1}\n\ndic = dicBoys.copy()\nfor k, v in dicGirls.items():\n    dic[k] = dic.get(k, 0) + v\n\nprint(dic)",
       "newPoints": "字典、get、合并计数",
       "teach": [
         "⟦字典⟧ 用键找值。省份是键，人数是值。",
-        "先把男生字典复制一份，再遍历女生字典。⟦dic.get(k,0)+v⟧ 的意思是：原来有这个省就取出人数，没有就当 0，再加上女生人数。",
+        "先把男生字典复制一份，再遍历女生字典。⟦dic.get(k, 0) + v⟧ 的意思是：原来有这个省就取出人数，没有就当 0，再加上女生人数。",
         "合并后江苏 12、浙江 7、山东 5、安徽 4、福建 2、吉林 1。⟪吉林只出现在女生统计里⟫，合并时不能丢掉。",
         "直接 print 一个写好的结果字典，看不出合并过程。上机时还要按题目保存文件；在线练习先保证合并结果正确。"
       ],
@@ -721,10 +721,10 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "dicStus={\"张三\":(\"男\",18),\"李四\":(\"女\",19),\"王二\":(\"女\",20),\"赵六\":(\"男\",18),\"丁克\":(\"女\",19),\"程一\":(\"女\",17)}\n\ncnts={}\nnames=[]\n\nfor k,v in dicStus.items():\n    cnts[v[0]]=cnts.get(v[0],0)+1\n    if v[1]>18:\n        names.append(k)\n\nprint(f\"女生共有{cnts['女']}名，男生共有{cnts['男']}名\")\nprint(\"其中年龄超过18岁的学生有：\")\nprint(names)",
+      "reference": "dicStus = {\"张三\":(\"男\", 18), \"李四\":(\"女\", 19), \"王二\":(\"女\", 20), \"赵六\":(\"男\", 18), \"丁克\":(\"女\", 19), \"程一\":(\"女\", 17)}\n\ncnts = {}\nnames = []\n\nfor k, v in dicStus.items():\n    cnts[v[0]] = cnts.get(v[0], 0) + 1\n    if v[1] > 18:\n        names.append(k)\n\nprint(f\"女生共有{cnts['女']}名，男生共有{cnts['男']}名\")\nprint(\"其中年龄超过18岁的学生有：\")\nprint(names)",
       "newPoints": "字典嵌套元组、按条件收集名单",
       "teach": [
-        "字典的值可以是 ⟦元组⟧，例如 (\"女\",19)。姓名是键。",
+        "字典的值可以是 ⟦元组⟧，例如 (\"女\", 19)。姓名是键。",
         "遍历时 v[0] 是性别，v[1] 是年龄。用另一个字典统计男女人数，用列表收集姓名。",
         "结果应是女生 ⟦4⟧ 名、男生 ⟦2⟧ 名。超过 18 岁的是 ⟦李四、王二、丁克⟧。⟪刚好 18 岁不算超过⟫，张三和赵六不要放进名单。",
         "程一 17 岁也不该出现。名单顺序可以和表格顺序一致，也可以不同，但人名不能多、不能少。"
@@ -744,11 +744,11 @@
       "sampleInputs": [
         "hello"
       ],
-      "reference": "s=input(\"请任意输入若干个字符：\")\nd={}\nfor ch in s:\n    d[ch]=d.get(ch,0)+1\nprint(\"字符串中每个字符出现的次数：\")\nd_order=sorted(d.items(),key=lambda x:x[1],reverse=True)\nfor ch,n in d_order:\n    print('\"',ch,'\"',\":\",n)",
+      "reference": "s = input(\"请任意输入若干个字符：\")\nd = {}\nfor ch in s:\n    d[ch] = d.get(ch, 0) + 1\nprint(\"字符串中每个字符出现的次数：\")\nd_order = sorted(d.items(), key=lambda x:x[1], reverse=True)\nfor ch, n in d_order:\n    print('\"', ch, '\"', \":\", n)",
       "newPoints": "字典计数、按值排序",
       "teach": [
         "⟦用字典统计次数⟧，并且题目明确要求使用字典。",
-        "逐个读取字符，⟦d[ch]=d.get(ch,0)+1⟧。第一次见到就从 0 变成 1，再次见到就加 1。hello 里 l 是 2，其余是 1。",
+        "逐个读取字符，⟦d[ch] = d.get(ch, 0) + 1⟧。第一次见到就从 0 变成 1，再次见到就加 1。hello 里 l 是 2，其余是 1。",
         "⟦sorted(d.items(), key=次数, reverse=True)⟧ 按次数从大到小排。输出时次数多的应在前面。",
         "⟪for 循环下面的 print 必须缩进⟫。空格也是字符，输入里如果有空格，也应统计进去。"
       ],
@@ -763,7 +763,7 @@
       "title": "两个排行榜的集合运算",
       "stem": "IEEE和TIOBE是两大热门编程语言排行榜。截止2025年10月，IEEE排行榜排行前五的编程语言分别是Python、C++、C、Java和C#，TIOBE排行榜排行前五的编程语言分别是Java、C、Python、C++和VB.net。请编写程序求出：\n（1）上榜的所有语言。\n（2）在两个榜单中同时排名前五的语言。\n（3）只有在IEEE排行榜排行前五而没有在TIOBE排名前五的语言。\n（4）只在一个榜单排行前五名的语言。",
       "sampleInputs": [],
-      "reference": "setI={'Python','C++','C','Java','C#'}\nsetT={'Java','C','Python','C++','VB.NET'}\n\nprint(\"IEEE排行榜前五的编程语言有：\")\nprint(setI)\n\nprint(\"TIOBE排行榜前五的编程语言有：\")\nprint(setT)\n\nprint(\"上榜的所有语言有：\")\nprint(setI|setT)\n\nprint(\"在两个榜单中同时排名前五的语言有：\")\nprint(setI&setT)\n\nprint(\"只在IEEE榜排名前五而没有在TIOBE排名前五的语言有：\")\nprint(setI-setT)\n\nprint(\"只有在一个榜单排名前五的语言有：\")\nprint(setI^setT)",
+      "reference": "setI = {'Python', 'C++', 'C', 'Java', 'C#'}\nsetT = {'Java', 'C', 'Python', 'C++', 'VB.NET'}\n\nprint(\"IEEE排行榜前五的编程语言有：\")\nprint(setI)\n\nprint(\"TIOBE排行榜前五的编程语言有：\")\nprint(setT)\n\nprint(\"上榜的所有语言有：\")\nprint(setI | setT)\n\nprint(\"在两个榜单中同时排名前五的语言有：\")\nprint(setI & setT)\n\nprint(\"只在IEEE榜排名前五而没有在TIOBE排名前五的语言有：\")\nprint(setI - setT)\n\nprint(\"只有在一个榜单排名前五的语言有：\")\nprint(setI ^ setT)",
       "newPoints": "集合、并交差、对称差",
       "teach": [
         "⟦集合⟧。集合不强调顺序，适合做“有哪些、共同有哪些”。",
@@ -795,7 +795,7 @@
       "sampleInputs": [
         "Your smile will make my whole world bright."
       ],
-      "reference": "def rate(origin,userInput):\n    right=0\n    for origin_char,user_char in zip(origin,userInput):\n        if origin_char==user_char:\n            right+=1\n    return right/len(origin)\n\norigin=\"Your smile will make my whole world bright.\"\nprint(origin)\nuserInput=input(\"输入：\")\nif len(origin)!=len(userInput):\n    print(\"字符串长度不一致，请重新输入\")\nelse:\n    print(f\"准确率为：{rate(origin,userInput):.2%}\")",
+      "reference": "def rate(origin, userInput):\n    right = 0\n    for origin_char, user_char in zip(origin, userInput):\n        if origin_char == user_char:\n            right += 1\n    return right / len(origin)\n\norigin = \"Your smile will make my whole world bright.\"\nprint(origin)\nuserInput = input(\"输入：\")\nif len(origin) != len(userInput):\n    print(\"字符串长度不一致，请重新输入\")\nelse:\n    print(f\"准确率为：{rate(origin, userInput):.2%}\")",
       "newPoints": "def 定义函数、参数与返回值、zip",
       "teach": [
         "⟦函数⟧。题目要求使用函数，所以必须有 def。函数把“比较两个字符串、计算准确率”单独收起来，需要时再调用。",
@@ -827,7 +827,7 @@
       "sampleInputs": [
         "very important person"
       ],
-      "reference": "def fun(s):\n    lst=s.split()    # 将短语拆分成单词\n    return [x[0].upper() for x in lst]    # 生成单词首字母大写列表\n\ns=input(\"请输入短语：\")\nprint(\"\".join(fun(s)))",
+      "reference": "def fun(s):\n    lst = s.split()    # 将短语拆分成单词\n    return [x[0].upper() for x in lst]    # 生成单词首字母大写列表\n\ns = input(\"请输入短语：\")\nprint(\"\".join(fun(s)))",
       "newPoints": "函数返回列表、split、upper、join",
       "teach": [
         "函数可以 ⟦return 一个结果⟧ 给调用者。缩略词要大写，例如 very important person 得到 ⟦VIP⟧。",
@@ -850,11 +850,11 @@
       "sampleInputs": [
         "1,2,3"
       ],
-      "reference": "def f(n):\n    s = 1\n    for i in range(1, n + 1):\n        s = s * i\n    return s\n\na, b, c = eval(input(\"请分别输入a,b,c的值（用英文逗号分隔）：\"))\nprint(f\"{a}!+{b}!+{c}!={f(a)+f(b)+f(c)}\")",
+      "reference": "def f(n):\n    s = 1\n    for i in range(1, n + 1):\n        s = s * i\n    return s\n\na, b, c = eval(input(\"请分别输入a,b,c的值（用英文逗号分隔）：\"))\nprint(f\"{a}!+{b}!+{c}!={f(a) + f(b) + f(c)}\")",
       "newPoints": "把阶乘写成可重复调用的函数",
       "teach": [
         "⟦同一个函数调用多次⟧。a!、b!、c! 算法相同，只是 n 不同，适合写成函数。",
-        "函数 f(n) 里用循环求出 n! 并 return。外面读入 a、b、c 后，计算 ⟦f(a)+f(b)+f(c)⟧。",
+        "函数 f(n) 里用循环求出 n! 并 return。外面读入 a、b、c 后，计算 ⟦f(a) + f(b) + f(c)⟧。",
         "1、2、3 的结果是 1+2+6=⟦9⟧。3、4、5 的结果是 6+24+120=⟦150⟧。",
         "⟪不要把 sum 当作变量名去覆盖内置函数⟫，虽然有时仍能运行，但后面再用 sum() 就会出错。题目要求使用函数，不要把三个循环平铺写三遍却没有 def。"
       ],
@@ -873,12 +873,12 @@
       "sampleInputs": [
         "5"
       ],
-      "reference": "def f(n):\n    s=1\n    for i in range(1,n+1):\n        s=s*i\n    return s\nn=int(input(\"请输入计算n!的n值：\"))\nprint(f(n))",
+      "reference": "def f(n):\n    s = 1\n    for i in range(1, n + 1):\n        s = s * i\n    return s\nn = int(input(\"请输入计算n!的n值：\"))\nprint(f(n))",
       "newPoints": "函数定义与调用的完整过程",
       "teach": [
         "把第 3 章的阶乘改写成函数。定义时写参数 n，调用时把真正的数字传进去。",
         "⟦def f(n):⟧ 只是告诉 Python 有这样一个工具，⟪定义本身不会立刻计算⟫。真正执行发生在 f(n) 被调用时。",
-        "5! = 120。函数里仍然先让 s=1，再乘到 n，最后 return s。外面 print(f(n)) 才能看到结果。",
+        "5! = 120。函数里仍然先让 s = 1，再乘到 n，最后 return s。外面 print(f(n)) 才能看到结果。",
         "常见写错：函数里算出了 s 却忘记 return，外面打印得到 None；或者写了函数却没有调用。"
       ],
       "sampleOutput": "请输入计算n!的n值：5\n120\n"
@@ -902,7 +902,7 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "from string import punctuation\ndef gettext():\n    with open(r\"D:\\ihad.txt\",\"r\") as f:\n        txt=f.read()\n    for ch in punctuation:\n        txt=txt.replace(ch,\" \")\n    return txt\n\nihadtxt=gettext()\nwords=ihadtxt.split()\ncounts={}\nfor word in words:\n    counts[word]=counts.get(word,0)+1\nexcludes={\"the\",\"of\",\"to\",\"and\",\"a\",\"be\"}\nfor word in excludes:\n    del(counts[word])\nres = sorted(counts.items(),key = lambda x:x[1],reverse = True)\nfor i in range(10):\n    word,count=res[i]\n    print(f\"{word:<10}{count:>5}\")",
+      "reference": "from string import punctuation\ndef gettext():\n    with open(r\"D:\\ihad.txt\", \"r\") as f:\n        txt = f.read()\n    for ch in punctuation:\n        txt = txt.replace(ch, \" \")\n    return txt\n\nihadtxt = gettext()\nwords = ihadtxt.split()\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\nexcludes = {\"the\", \"of\", \"to\", \"and\", \"a\", \"be\"}\nfor word in excludes:\n    del(counts[word])\nres = sorted(counts.items(), key=lambda x:x[1], reverse=True)\nfor i in range(10):\n    word, count = res[i]\n    print(f\"{word:<10}{count:>5}\")",
       "newPoints": "读文件、去掉标点、字典计数后排序",
       "teach": [
         "⟦open 读文件⟧。路径继续写 D:\\ihad.txt。模拟卷 P 中对应文件是 D:\\P\\ihad.txt，练习环境里这两个路径都能读到同一份文本。",
@@ -931,7 +931,7 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "with open(r\"D:\\result.txt\",\"r\",encoding=\"utf-8\") as f:\n    result=f.read()\ncomments=[\"很满意\",\"满意\",\"一般\",\"不满意\"]\nresultList=result.split(\",\")\ncommentCnts=[0]*4\nfor i in range(4):\n    commentCnts[i]=resultList.count(comments[i])\nmost=max(commentCnts)\nmostComment=comments[commentCnts.index(most)]\nprint(\"根据统计，对今天伙食感觉：\")\nfor i in range(4):\n    print(f\"'{comments[i]}'的学生{commentCnts[i]}人；\")\n\nprint(f\"调查结果中，出现次数最多的评语是{mostComment}\")",
+      "reference": "with open(r\"D:\\result.txt\", \"r\", encoding=\"utf-8\") as f:\n    result = f.read()\ncomments = [\"很满意\", \"满意\", \"一般\", \"不满意\"]\nresultList = result.split(\",\")\ncommentCnts = [0] * 4\nfor i in range(4):\n    commentCnts[i] = resultList.count(comments[i])\nmost = max(commentCnts)\nmostComment = comments[commentCnts.index(most)]\nprint(\"根据统计，对今天伙食感觉：\")\nfor i in range(4):\n    print(f\"'{comments[i]}'的学生{commentCnts[i]}人；\")\n\nprint(f\"调查结果中，出现次数最多的评语是{mostComment}\")",
       "newPoints": "读中文文本、split、count、max",
       "teach": [
         "读取中文文件时建议加上 ⟦encoding=\"utf-8\"⟧。路径写 D:\\result.txt；模拟卷 O 中是 D:\\O\\result.txt。",
@@ -951,7 +951,7 @@
       "stem": "文本文件D:\\file1.txt 中有 n 行，每行为一个整数，编写程序读取 file1.txt中的数据，按照从小到大的顺序排列后保存到D:\\file2.txt文本文件中。",
       "needOpen": true,
       "sampleInputs": [],
-      "reference": "with open(r'D:\\file1.txt','r') as f:\n    list1=f.readlines()\nlist2=sorted(list(map(lambda x:int(x.strip()),list1)))\nlist3=list(map(lambda x:str(x)+'\\n',list2))\nwith open(r'D:\\file2.txt','w') as f:\n    for s in list3:\n        f.write(s)",
+      "reference": "with open(r'D:\\file1.txt', 'r') as f:\n    list1 = f.readlines()\nlist2 = sorted(list(map(lambda x:int(x.strip()), list1)))\nlist3 = list(map(lambda x:str(x) + '\\n', list2))\nwith open(r'D:\\file2.txt', 'w') as f:\n    for s in list3:\n        f.write(s)",
       "newPoints": "readlines、写文件、排序",
       "teach": [
         "⟦读文件和写文件⟧。file1.txt 每行一个整数，读进来时还是文字，要先变成 int 才能按数值排序。",
@@ -987,7 +987,7 @@
         "70",
         "80"
       ],
-      "reference": "n=int(input(\"请输入学生的人数：\"))\nwith open(r\"D:\\file3.txt\",\"w\") as f:\n    for i in range(n):\n        num=input(\"请输入学号：\")\n        name=input(\"请输入姓名：\")\n        s1=input(\"请输入语文成绩：\")\n        s2=input(\"请输入数学成绩：\")\n        s3=input(\"请输入英语成绩：\")\n        f.write(num+\",\"+name+\",\"+s1+\",\"+s2+\",\"+s3+\"\\n\")\nwith open(r\"D:\\file3.txt\") as f:\n    t1=t2=t3=0\n    while True:\n        student=f.readline()\n        if student==\"\":\n            break\n        list1=student.strip().split(\",\")\n        s=float(list1[2])+float(list1[3])+float(list1[4])\n        aver=s/3\n        print(f\"{list1[1]}的平均分为：{aver:.2f}\")\n        t1=t1+float(list1[2])\n        t2=t2+float(list1[3])\n        t3=t3+float(list1[4])\nprint(f\"语文的平均分为：{t1/n:.2f}\")\nprint(f\"数学的平均分为：{t2/n:.2f}\")\nprint(f\"英语的平均分为：{t3/n:.2f}\")",
+      "reference": "n = int(input(\"请输入学生的人数：\"))\nwith open(r\"D:\\file3.txt\", \"w\") as f:\n    for i in range(n):\n        num = input(\"请输入学号：\")\n        name = input(\"请输入姓名：\")\n        s1 = input(\"请输入语文成绩：\")\n        s2 = input(\"请输入数学成绩：\")\n        s3 = input(\"请输入英语成绩：\")\n        f.write(num + \",\" + name + \",\" + s1 + \",\" + s2 + \",\" + s3 + \"\\n\")\nwith open(r\"D:\\file3.txt\") as f:\n    t1 = t2 = t3 = 0\n    while True:\n        student = f.readline()\n        if student == \"\":\n            break\n        list1 = student.strip().split(\",\")\n        s = float(list1[2]) + float(list1[3]) + float(list1[4])\n        aver = s / 3\n        print(f\"{list1[1]}的平均分为：{aver:.2f}\")\n        t1 = t1 + float(list1[2])\n        t2 = t2 + float(list1[3])\n        t3 = t3 + float(list1[4])\nprint(f\"语文的平均分为：{t1 / n:.2f}\")\nprint(f\"数学的平均分为：{t2 / n:.2f}\")\nprint(f\"英语的平均分为：{t3 / n:.2f}\")",
       "newPoints": "先写后读、按行解析、多个平均分",
       "teach": [
         "⟦先把输入写入文件，再读回来统计⟧。参考程序把文件建在 D:\\file3.txt。",
