@@ -247,7 +247,14 @@ for ch,n in sorted(d.items(), key=lambda x:x[1], reverse=True):
   const listed = `print('Python','C++','C','Java','C#','VB.NET')`
   const listedResult = gradeCode(byId('5-4'), listed).result
   assert.equal(listedResult.pass, false)
-  assert.match(listedResult.message, /上榜|同时前五|只在 IEEE|只在一个榜单/)
+  assert.match(listedResult.message, /上榜|同时前五|只在 IEEE|只在一个榜单|四个问题/)
+  const numbered = `setI={'Python','C++','C','Java','C#'}
+setT={'Java','C','Python','C++','VB.NET'}
+print("(1)", setI|setT)
+print("(2)", setI&setT)
+print("(3)", setI-setT)
+print("(4)", setI^setT)`
+  assert.equal(gradeCode(byId('5-4'), numbered).result.pass, true)
   assert.equal(gradeCode(byId('5-4'), byId('5-4').reference).result.pass, true)
 })
 

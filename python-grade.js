@@ -654,20 +654,62 @@ function sectionAfter(text, labels) {
   return head + (next >= 0 ? rest.slice(0, next) : rest)
 }
 
+function numberedSections(text) {
+  const src = String(text || '')
+  const marks = [...src.matchAll(/[（(]\s*([1-4])\s*[）)]/g)]
+  if (marks.length < 4) return null
+  const sections = []
+  for (let n = 1; n <= 4; n++) {
+    const start = marks.find(item => item[1] === String(n))
+    const next = marks.find(item => item.index > start.index)
+    if (!start) return null
+    sections.push(src.slice(start.index, next ? next.index : src.length))
+  }
+  return sections
+}
+
+function setGroups(text) {
+  return [...String(text || '').matchAll(/\{([^{}]*)\}/g)].map(match => languageSet(match[1]))
+}
+
+function fourAnswersMatch(groups) {
+  const expect = [
+    new Set(['Python', 'C++', 'C', 'Java', 'C#', 'VB.NET']),
+    new Set(['Python', 'C++', 'C', 'Java']),
+    new Set(['C#']),
+    new Set(['C#', 'VB.NET'])
+  ]
+  if (groups.length < 4) return false
+  for (let i = 0; i <= groups.length - 4; i++) {
+    if (expect.every((item, offset) => sameSet(groups[i + offset], item))) return true
+  }
+  return false
+}
+
 function checkRankingSets(text) {
-  const union = languageSet(sectionAfter(text, [/上榜的所有语言/, /并集/]))
-  const inter = languageSet(sectionAfter(text, [/同时排名前五/, /两个榜单中同时/, /交集/]))
-  const onlyI = languageSet(sectionAfter(text, [/只在\s*IEEE/, /只有在IEEE/, /没有在TIOBE/]))
-  const xor = languageSet(sectionAfter(text, [/只有在一个榜单/, /只在一个榜单/, /对称差/]))
-  const expectUnion = new Set(['Python', 'C++', 'C', 'Java', 'C#', 'VB.NET'])
-  const expectInter = new Set(['Python', 'C++', 'C', 'Java'])
-  const expectOnlyI = new Set(['C#'])
-  const expectXor = new Set(['C#', 'VB.NET'])
-  if (!sameSet(union, expectUnion)) return { ok: false, reason: `上榜的所有语言应包含 Python、C++、C、Java、C#、VB.NET。当前这一问看到的是：${[...union].join('、') || '（没有找到这一问的结果）'}。` }
-  if (!sameSet(inter, expectInter)) return { ok: false, reason: `两个榜单同时前五的语言应是 Python、C++、C、Java，不应包含 C# 或 VB.NET。当前这一问看到的是：${[...inter].join('、') || '（没有找到这一问的结果）'}。` }
-  if (!sameSet(onlyI, expectOnlyI)) return { ok: false, reason: `只在 IEEE 前五的语言应只有 C#。当前这一问看到的是：${[...onlyI].join('、') || '（没有找到这一问的结果）'}。` }
-  if (!sameSet(xor, expectXor)) return { ok: false, reason: `只在一个榜单前五的语言应是 C# 和 VB.NET。当前这一问看到的是：${[...xor].join('、') || '（没有找到这一问的结果）'}。` }
-  return { ok: true, reason: '' }
+  const titled = [/上榜的所有语言/, /并集/].some(label => label.test(text))
+    && [/同时排名前五/, /两个榜单中同时/, /交集/].some(label => label.test(text))
+    && [/只在\s*IEEE/, /只有在IEEE/, /没有在TIOBE/].some(label => label.test(text))
+    && [/只有在一个榜单/, /只在一个榜单/, /对称差/].some(label => label.test(text))
+  if (titled) {
+    const union = languageSet(sectionAfter(text, [/上榜的所有语言/, /并集/]))
+    const inter = languageSet(sectionAfter(text, [/同时排名前五/, /两个榜单中同时/, /交集/]))
+    const onlyI = languageSet(sectionAfter(text, [/只在\s*IEEE/, /只有在IEEE/, /没有在TIOBE/]))
+    const xor = languageSet(sectionAfter(text, [/只有在一个榜单/, /只在一个榜单/, /对称差/]))
+    const expectUnion = new Set(['Python', 'C++', 'C', 'Java', 'C#', 'VB.NET'])
+    const expectInter = new Set(['Python', 'C++', 'C', 'Java'])
+    const expectOnlyI = new Set(['C#'])
+    const expectXor = new Set(['C#', 'VB.NET'])
+    if (!sameSet(union, expectUnion)) return { ok: false, reason: `上榜的所有语言应包含 Python、C++、C、Java、C#、VB.NET。当前这一问看到的是：${[...union].join('、') || '（没有找到这一问的结果）'}。` }
+    if (!sameSet(inter, expectInter)) return { ok: false, reason: `两个榜单同时前五的语言应是 Python、C++、C、Java，不应包含 C# 或 VB.NET。当前这一问看到的是：${[...inter].join('、') || '（没有找到这一问的结果）'}。` }
+    if (!sameSet(onlyI, expectOnlyI)) return { ok: false, reason: `只在 IEEE 前五的语言应只有 C#。当前这一问看到的是：${[...onlyI].join('、') || '（没有找到这一问的结果）'}。` }
+    if (!sameSet(xor, expectXor)) return { ok: false, reason: `只在一个榜单前五的语言应是 C# 和 VB.NET。当前这一问看到的是：${[...xor].join('、') || '（没有找到这一问的结果）'}。` }
+    return { ok: true, reason: '' }
+  }
+  const numbered = numberedSections(text)
+  const groups = numbered ? numbered.map(languageSet) : setGroups(text)
+  if (fourAnswersMatch(groups) || fourAnswersMatch(setGroups(text))) return { ok: true, reason: '' }
+  return { ok: false, reason: `请按题目四个问题依次给出结果：上榜全部语言、两边都有的语言、只在 IEEE 的 C#、只在一个榜单的 C# 和 VB.NET。当前输出是：${normalizeOutput(text) || '（没有输出）'}。` }
 }
 
 export function caseLooksRight(question, index, run) {
