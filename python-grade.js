@@ -159,10 +159,15 @@ function requireNoError(run, code) {
   return null
 }
 
+function compactFramework(text) {
+  return String(text || '').replace(/\s+/g, '')
+}
+
 function checkFillFramework(question, code) {
   if (!question.template) return null
   const required = question.framework || []
-  const missing = required.filter(snippet => !normalizeOutput(code).includes(snippet) && !code.includes(snippet))
+  const compactCode = compactFramework(code)
+  const missing = required.filter(snippet => !compactCode.includes(compactFramework(snippet)))
   if (missing.length) {
     return fail(`填空题要保留原来的程序框架，只补全挖空处。当前代码缺少原框架中的：${missing.join('；')}。请不要把整题改写成另一份程序。`)
   }

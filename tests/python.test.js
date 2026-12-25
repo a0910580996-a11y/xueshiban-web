@@ -324,6 +324,23 @@ print('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec')`
   assert.equal(gradeCode(byId('2-2'), `m=int(input())
 months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 print(months[m-1])`).result.pass, true)
+  assert.equal(gradeCode(byId('2-2'), `m = int(input())
+months = "JanFebMarAprMayJunJulAugSepOctNovDec"
+pos = (m - 1) * 3
+print(months[pos:pos + 3])`).result.pass, true)
+  assert.equal(gradeCode(byId('2-2'), `m=int(input())
+months="JanFebMarAprMayJunJulAugSepOctNovDec"
+pos=(m-1)*3
+print(months[pos:pos+3])`).result.pass, true)
+  assert.match(byId('2-2').reference, /m = int\(input/)
+  assert.match(byId('2-2').teach.join('\n'), /months = "JanFebMarAprMayJunJulAugSepOctNovDec"/)
+
+  const filledPep8 = `#注意：做程序填空题请删除答题位置的注释文字，并书写题目所要求实现功能的代码
+import math
+x = float(input("请输入角度："))
+y = math.sin(x * math.pi / 180)
+print("x=", x, "sin(x)=", y)`
+  assert.equal(gradeCode(byId('2-4'), filledPep8).result.pass, true)
 
   const grades = `s=eval(input())
 print('A B C D E 成绩有误')`
