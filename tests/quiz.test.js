@@ -810,3 +810,16 @@ test('心理学多段解析单独成段并高亮 tip，Python 分步解析仍转
   if (rendered.includes('__')) assert.ok(pyHtml.includes('__'))
   if (rendered.includes('**')) assert.ok(pyHtml.includes('**'))
 })
+
+// Every original question and its aliases must retain the pre-existing emphasis.
+test('四科所有题目和别名均保留原解析高亮，不泄漏原始标记', () => {
+  for (const course of catalog) {
+    for (const id of Object.keys(course.questions)) {
+      const item = quizItem(course, id)
+      const html = formatAnnotated(item.why)
+      assert.match(html, /<mark class="quiz-hl">[^<]+<\/mark>/, `${course.id}/${id}`)
+      assert.doesNotMatch(html, /⟦|⟧|⟪|⟫/, `${course.id}/${id}`)
+      assert.doesNotMatch(formatAnnotated(item.tip), /⟦|⟧|⟪|⟫/, `${course.id}/${id} tip`)
+    }
+  }
+})
