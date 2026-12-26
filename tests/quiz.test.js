@@ -823,3 +823,85 @@ test('四科所有题目和别名均保留原解析高亮，不泄漏原始标�
     }
   }
 })
+
+test('背题模式覆盖四科、单选多选判断与原彩色解析，不修改练习答案和错题状态', () => {
+  for (const course of catalog) {
+    const state = { ...initialQuiz(), course: course.id, memorize: true }
+    const ids = allQuestions(course)
+    const indexes = [0, ids.findIndex(id => isMulti(quizItem(course, id))), ids.findIndex(id => isJudge(quizItem(course, id))), ids.length - 1].filter(i => i >= 0)
+    for (const index of new Set(indexes)) {
+      moveTo(state, scope(state), index)
+      const current = scope(state)
+      const item = quizItem(course, current.id)
+      const html = view(state)
+      assert.equal(current.memorize, true)
+      assert.equal(current.id, ids[index])
+      assert.match(html, /选择题背题/)
+      assert.match(html, /data-action="quiz-memorize" aria-pressed="true"/)
+      assert.match(html, new RegExp('正确答案 ' + item.answer))
+      assert.match(html, /class="quiz-reason"/)
+      assert.match(html, /<mark class="quiz-hl">/)
+      assert.doesNotMatch(html, /未作答 · 正确答案|答对了 · 正确答案|quiz-reason is-wrong|去未答题|确认答案/)
+      assert.equal((html.match(/quiz-option is-right/g) || []).length, normalizeAnswer(item.answer).length)
+      assert.equal((html.match(/data-action="quiz-answer"[^>]*disabled/g) || []).length, item.options.length)
+      const before = JSON.stringify(state)
+      answerQuestion(state, current, item.answer)
+      assert.equal(JSON.stringify(state), before)
+      assert.equal(summarize(current).answered, 0)
+      assert.equal(blockDone(current), false)
+      if (index === ids.length - 1) assert.match(html, /data-action="quiz-next" disabled/)
+      assert.match(html, /题目导航/)
+    }
+    assert.deepEqual(state.practice, {})
+    assert.deepEqual(state.mistakes, {})
+  }
+})
+
+test('背题按科目文件章节保存独立位置，重新打开保留；切回答题恢复原进度与多选草稿', () => {
+  const state = { ...initialQuiz(), course: 'python', chapter: '2' }
+  const initial = scope(state)
+  moveTo(state, initial, 3)
+  answerQuestion(state, scope(state), quizItem(initial.course, scope(state).id).answer)
+  markMistake(state, initial.course, scope(state).id)
+  const practice = JSON.stringify(state.practice)
+  const mistakes = JSON.stringify(state.mistakes)
+  state.memorize = true
+  assert.equal(scope(state).session.index, 3)
+  moveTo(state, scope(state), 5)
+  state.chapter = '3'
+  assert.equal(scope(state).session.index, 0)
+  moveTo(state, scope(state), 2)
+  state.chapter = '2'
+  assert.equal(scope(state).session.index, 5)
+  const persisted = JSON.parse(JSON.stringify(state))
+  assert.equal(scope(persisted).session.index, 5)
+  persisted.memorize = false
+  assert.equal(scope(persisted).session.index, 3)
+  assert.equal(JSON.stringify(persisted.practice), practice)
+  assert.equal(JSON.stringify(persisted.mistakes), mistakes)
+  persisted.memorize = true
+  assert.equal(scope(persisted).session.index, 5)
+  const multi = { ...initialQuiz(), course: 'xigai', file: 'multi' }
+  const m = scope(multi)
+  const idx = m.order.findIndex(id => isMulti(quizItem(m.course, id)))
+  moveTo(multi, m, idx)
+  answerQuestion(multi, scope(multi), 'A')
+  const draft = JSON.stringify(scope(multi).session.drafts)
+  multi.memorize = true
+  assert.deepEqual(scope(multi).session.drafts, {})
+  multi.memorize = false
+  assert.equal(JSON.stringify(scope(multi).session.drafts), draft)
+})
+
+test('已经做完的一组仍可进入背题；模拟考试不泄漏答案，即使保留旧背题标记', () => {
+  const state = { ...initialQuiz(), course: 'python', chapter: '1' }
+  answerQuestion(state, scope(state), 'D')
+  assert.equal(blockDone(scope(state)), true)
+  state.memorize = true
+  assert.match(view(state), /正确答案 D/)
+  assert.doesNotMatch(view(state), /quiz-block-result/)
+  state.run = beginRun(scope(state), 'exam', 20)
+  const exam = scope(state)
+  assert.equal(exam.memorize, false)
+  assert.doesNotMatch(view(state), /quiz-reason|quiz-memorize/)
+})
