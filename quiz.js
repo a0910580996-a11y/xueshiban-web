@@ -62,8 +62,13 @@ export function quizScope(catalog, state) {
   const selected = chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
   const key = [course.id, file?.id || 'all'].join('/')
   const saved = state.practice[key]
-  const session = state.run || { index: saved?.positions[chapter] || 0, answers: saved?.answers || {}, drafts: saved?.drafts || {} }
-  if (!state.run) {
+  const memorize = Boolean(state.memorize && !state.run)
+  const memorizeKey = [key, chapter || ''].join('/')
+  const studyIndex = state.memorizePositions?.[memorizeKey] ?? saved?.positions[chapter] ?? 0
+  const session = state.run || (memorize
+    ? { index: Math.max(0, Math.min(Number.isInteger(studyIndex) ? studyIndex : 0, selected.length - 1)), answers: {}, drafts: {} }
+    : { index: saved?.positions[chapter] || 0, answers: saved?.answers || {}, drafts: saved?.drafts || {} })
+  if (!state.run && !memorize) {
     const record = state.practice[key] ??= { positions: {}, answers: session.answers, drafts: session.drafts }
     record.drafts ??= session.drafts
     session.drafts = record.drafts
@@ -72,16 +77,20 @@ export function quizScope(catalog, state) {
   const mistakes = state.mistakes[course.id] || {}
   const wrong = distinct(course, selected.filter(id => mistakes[questionId(course, id)]))
   const id = order[session.index]
-  if (!id) return { course, file, chapter, key, ids, selected, wrong, order, session, id: '', canonicalId: '', mistake: undefined }
+  const base = { course, file, chapter, key, ids, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers }
+  if (!id) return { ...base, id: '', canonicalId: '', mistake: undefined }
   const canonicalId = questionId(course, id)
   const mistake = mistakes[canonicalId]
-  return { course, file, chapter, key, ids, selected, wrong, order, session, id, canonicalId, mistake }
+  return { ...base, id, canonicalId, mistake }
 }
 
 export function moveTo(state, scope, index) {
   if (!Number.isInteger(index) || index < 0 || index >= scope.order.length) return
   if (state.run) state.run.index = index
-  else {
+  else if (scope.memorize) {
+    const positions = state.memorizePositions ??= {}
+    positions[scope.memorizeKey] = index
+  } else {
     const saved = state.practice[scope.key] ??= { positions: {}, answers: scope.session.answers }
     saved.positions[scope.chapter] = index
   }
@@ -90,7 +99,7 @@ export function moveTo(state, scope, index) {
 // The current block is the chosen practice range: one chapter/lecture, one file, one paper, or every file.
 export function blockDone(scope) {
   const { order, session } = scope
-  return !scope.cards && !session.mode && order.length > 0 && order.every(id => Boolean(session.answers[id]))
+  return !scope.cards && !scope.memorize && !session.mode && order.length > 0 && order.every(id => Boolean(session.answers[id]))
 }
 
 // A chapter/lecture inside a file that holds more questions is a part; the whole file is the 卷.
@@ -213,7 +222,7 @@ export function finishRun(state, scope, now = Date.now()) {
 
 export function answerQuestion(state, scope, answer, now = Date.now()) {
   const { id, session, course } = scope
-  if (session.finished || !id) return
+  if (scope.memorize || session.finished || !id) return
   const item = quizItem(course, id)
   if (isMulti(item)) {
     if (session.mode === 'exam') {

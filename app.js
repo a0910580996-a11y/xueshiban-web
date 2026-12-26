@@ -1,9 +1,9 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261226-1'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261226-1'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261226-1'
-import { icon } from './icons.js?v=20261226-1'
-import { renderAdmin } from './admin.js?v=20261226-1'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, renderPython, bindPythonEditor, insertCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261226-1'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261226-2'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261226-2'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261226-2'
+import { icon } from './icons.js?v=20261226-2'
+import { renderAdmin } from './admin.js?v=20261226-2'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, renderPython, bindPythonEditor, insertCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261226-2'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -312,7 +312,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261226-1', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261226-2', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -494,7 +494,11 @@ function quizAction(action, value) {
     blockReview = ''
   } else if (action === 'quiz-file') { Object.assign(quiz, { file: value, chapter: '' }); blockReview = '' }
   else if (action === 'quiz-chapter') { quiz.chapter = value; blockReview = '' }
-  else if (action === 'quiz-practice' || action === 'quiz-setup') examSetup = action === 'quiz-setup'
+  else if (['quiz-practice', 'quiz-memorize', 'quiz-setup'].includes(action)) {
+    if (quiz.run || cards) return
+    quiz.memorize = action === 'quiz-memorize'
+    examSetup = action === 'quiz-setup'
+  }
   else if (action === 'quiz-back') {
     quiz.run = null
     openQuizFile()
@@ -523,6 +527,7 @@ function quizAction(action, value) {
     } })
     return
   } else if (action === 'quiz-reset') {
+    if (scope.memorize) return
     const unit = scope.chapter ? (course.id === 'xigai' ? '讲' : '章') : '组'
     if (!confirm(`整组重练当前${unit}？这一${unit}的作答将清空，从第一题重新开始。错题本会保留。`)) return
     quiz.run = null
@@ -551,6 +556,7 @@ function quizAction(action, value) {
   } else if (action === 'quiz-show-result') {
     blockReview = ''
   } else if (action === 'quiz-retry' || action === 'quiz-start') {
+    quiz.memorize = false
     quiz.run = action === 'quiz-retry' ? beginRun(scope, 'retry') : beginRun(scope, 'exam', Number(value))
     examSetup = false
   } else if (action === 'quiz-answer') answerQuestion(quiz, scope, value)
@@ -561,7 +567,7 @@ function quizAction(action, value) {
   } else if (['quiz-jump', 'quiz-prev', 'quiz-next'].includes(action)) {
     if (blockDone(scope)) blockReview = blockKey(scope)
     let index = action === 'quiz-jump' ? Number(value) : session.index + (action === 'quiz-prev' ? -1 : 1)
-    if (index === order.length) index = order.findIndex(id => !session.answers[id])
+    if (!scope.memorize && index === order.length) index = order.findIndex(id => !session.answers[id])
     moveTo(quiz, scope, index)
   } else return
   saveQuiz(action)
