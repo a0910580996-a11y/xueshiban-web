@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261226-2'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261226-2'
-import { icon } from './icons.js?v=20261226-2'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261226-2'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261226-3'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261226-3'
+import { icon } from './icons.js?v=20261226-3'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261226-3'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -555,7 +555,8 @@ function quizQuestion(scope, stats) {
   const { course, file, session, id, order, memorize } = scope
   const item = quizItem(course, id)
   const exam = session.mode === 'exam' && !session.finished
-  const pick = session.answers[id]
+  // Memorization presents a correct answer without writing any practice result.
+  const pick = memorize ? item.answer : session.answers[id]
   const multi = isMulti(item)
   const judge = isJudge(item)
   const type = multi ? 'multi' : judge ? 'judge' : 'single'
@@ -582,9 +583,9 @@ function quizQuestion(scope, stats) {
   }).join('')
   const correct = sameAnswer(pick, item.answer)
   const wrong = Boolean(pick) && !correct
-  const feedback = memorize ? `正确答案 ${item.answer}` : !pick ? `未作答 · 正确答案 ${item.answer}` : correct ? `答对了 · 正确答案 ${item.answer}` : `正确答案 ${item.answer}`
-  const reason = reveal ? `<section class="quiz-reason${!memorize && (wrong || !pick) ? ' is-wrong' : ''}" tabindex="-1" aria-label="答案解析">
-    <h3>${icon(memorize || correct ? 'quiz' : 'alert')}${feedback}</h3>
+  const feedback = !pick ? `未作答 · 正确答案 ${item.answer}` : correct ? `答对了 · 正确答案 ${item.answer}` : `正确答案 ${item.answer}`
+  const reason = reveal ? `<section class="quiz-reason${wrong || !pick ? ' is-wrong' : ''}" tabindex="-1" aria-label="答案解析">
+    <h3>${icon(correct ? 'quiz' : 'alert')}${feedback}</h3>
     ${explanation(item)}
     <p class="quiz-tip"><strong>记忆要点</strong>　${formatAnnotated(item.tip)}</p>
     ${scope.mistake ? mistakeNote(scope) : mistakeAdd()}
