@@ -838,10 +838,26 @@ test('背题模式覆盖四科、单选多选判断与原彩色解析，不修�
       assert.equal(current.id, ids[index])
       assert.match(html, /选择题背题/)
       assert.match(html, /data-action="quiz-memorize" aria-pressed="true"/)
-      assert.match(html, new RegExp('正确答案 ' + item.answer))
+      assert.match(html, new RegExp('答对了 · 正确答案 ' + item.answer))
       assert.match(html, /class="quiz-reason"/)
       assert.match(html, /<mark class="quiz-hl">/)
-      assert.doesNotMatch(html, /未作答 · 正确答案|答对了 · 正确答案|quiz-reason is-wrong|去未答题|确认答案/)
+      assert.doesNotMatch(html, /未作答 · 正确答案|quiz-reason is-wrong|去未答题|确认答案/)
+      for (const [, letter, pressed] of html.matchAll(/data-action="quiz-answer" data-value="([A-D])" aria-pressed="(true|false)"/g)) {
+        assert.equal(pressed === 'true', normalizeAnswer(item.answer).includes(letter), `${course.id}/${current.id}/${letter}`)
+      }
+      const practiceState = { ...initialQuiz(), course: course.id }
+      const practiceScope = scope(practiceState)
+      moveTo(practiceState, practiceScope, index)
+      if (isMulti(item)) {
+        for (const letter of normalizeAnswer(item.answer)) answerQuestion(practiceState, scope(practiceState), letter)
+        answerQuestion(practiceState, scope(practiceState), 'submit')
+      } else answerQuestion(practiceState, scope(practiceState), item.answer)
+      const correctHtml = view(practiceState)
+      const panel = (page, name) => page.match(new RegExp('<(?:div|section) class="' + name + '"[^>]*>[\\s\\S]*?</(?:div|section)>'))?.[0]
+      assert.ok(panel(html, 'quiz-options'))
+      assert.equal(panel(html, 'quiz-options'), panel(correctHtml, 'quiz-options'))
+      assert.ok(panel(html, 'quiz-reason'))
+      assert.equal(panel(html, 'quiz-reason'), panel(correctHtml, 'quiz-reason'))
       assert.equal((html.match(/quiz-option is-right/g) || []).length, normalizeAnswer(item.answer).length)
       assert.equal((html.match(/data-action="quiz-answer"[^>]*disabled/g) || []).length, item.options.length)
       const before = JSON.stringify(state)
