@@ -621,7 +621,8 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
   .quiz-options { margin-top: 14px; gap: 8px; }
   .quiz-actions { margin-top: 14px; }
   .quiz-question, .quiz-sheet, .quiz-reason { scroll-margin-bottom: calc(78px + env(safe-area-inset-bottom)); }
-  .quiz-modes button { font-size: 13px; }
+  .quiz-modes { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+  .quiz-modes button { font-size: 14px; min-height: 42px; }
   .quiz-option { padding: 9px 10px; gap: 9px; }
 }
 @media (min-width: 760px) and (max-width: 900px) {
