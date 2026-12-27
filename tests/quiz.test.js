@@ -76,7 +76,7 @@ test('按章练习共享同一文件的记录，能恢复位置，重置只清�
   assert.equal(summarize(scope(state)).correct, 1)
 })
 
-test('错题跨文件关联，首次答对仍保留，间隔满一天再次答对才移出，保留原始作答', () => {
+test('错题跨文件关联，反复答对仍保留，手动移出不影响原始作答', () => {
   const state = { ...initialQuiz(), file: 'o' }
   answerQuestion(state, scope(state), 'B')
   assert.match(view(state), /正确答案 A/)
@@ -88,42 +88,55 @@ test('错题跨文件关联，首次答对仍保留，间隔满一天再次答�
   state.course = 'python'
   state.chapter = '2'
   assert.deepEqual(scope(state).wrong, ['2-16'])
-  const now = Date.now()
-  state.run = beginRun(scope(state), 'retry')
-  answerQuestion(state, scope(state), 'A', now)
-  finishRun(state, scope(state))
-  assert.equal(summarize(scope(state)).correct, 1)
-  assert.match(view(state), /已答对一次/)
-  assert.equal(scope(state).wrong.length, 1)
-  for (const delay of [86399999, 86400000]) {
-    state.run = null
+  for (let i = 0; i < 3; i++) {
     state.run = beginRun(scope(state), 'retry')
-    answerQuestion(state, scope(state), 'A', now + delay)
-    assert.equal(scope(state).wrong.length, delay === 86400000 ? 0 : 1)
+    answerQuestion(state, scope(state), 'A')
+    finishRun(state, scope(state))
+    assert.equal(summarize(scope(state)).correct, 1)
+    assert.equal(scope(state).mistake, true)
+    assert.match(view(state), /仅可手动移出/)
+    state.run = null
+    assert.deepEqual(scope(state).wrong, ['2-16'])
   }
+  unmarkMistake(state, scope(state).course, '2-16')
   assert.equal(scope(state).wrong.length, 0)
-  state.run = null
   state.file = 'o'
   assert.equal(scope(state).session.answers['2-16'], 'B')
 })
 
-test('旧错题可直接重练，答错或模拟漏答重新计时，手动移出后不再进入本轮重练', () => {
-  const state = { ...initialQuiz(), chapter: '1', mistakes: { python: { '1-1': true } } }
-  state.run = beginRun(scope(state), 'retry')
-  answerQuestion(state, scope(state), 'D', 100)
-  assert.equal(scope(state).mistake.firstCorrectAt, 100)
-  state.run = beginRun(scope(state), 'retry')
-  answerQuestion(state, scope(state), 'A', 200)
-  assert.equal(scope(state).mistake, true)
-  state.run = beginRun(scope(state), 'retry')
-  answerQuestion(state, scope(state), 'D', 86400100)
-  assert.equal(scope(state).mistake.firstCorrectAt, 86400100)
-  state.run = beginRun(scope(state), 'exam', 20, 86400101)
+test('所有科目旧版错题间隔超过一天后答对仍保留，覆盖练习、重练和模拟交卷', () => {
+  for (const course of catalog) {
+    for (const file of course.files) {
+      const state = { ...initialQuiz(), course: course.id, file: file.id }
+      const { id, canonicalId } = scope(state)
+      const item = quizItem(course, id)
+      state.mistakes[course.id] = { [canonicalId]: { firstCorrectAt: Date.now() - 2 * 86400000 } }
+      for (const mode of ['practice', 'retry', 'exam']) {
+        if (mode !== 'practice') state.run = beginRun(scope(state), mode, 20)
+        if (mode === 'exam') state.run.ids = [id]
+        for (const letter of item.answer) answerQuestion(state, scope(state), letter)
+        if (isMulti(item) && mode !== 'exam') answerQuestion(state, scope(state), 'submit')
+        if (state.run) finishRun(state, scope(state))
+        assert.equal(summarize(scope(state)).correct, 1)
+        assert.deepEqual(scope(state).wrong, [id], [course.id, file.id, mode].join('/'))
+        assert.match(view(state), /data-action="quiz-remove"/)
+        assert.doesNotMatch(view(state), /24 小时|已答对一次/)
+        state.run = null
+      }
+      unmarkMistake(state, course, id)
+      assert.deepEqual(scope(state).wrong, [])
+    }
+  }
+})
+
+test('模拟漏答加入错题本，手动移出后不再进入本轮重练', () => {
+  const state = { ...initialQuiz(), chapter: '1' }
+  state.run = beginRun(scope(state), 'exam', 20)
   assert.doesNotMatch(view(state), /移出错题本|已答对一次|记忆要点/)
-  finishRun(state, scope(state), 86400200)
+  finishRun(state, scope(state))
   assert.equal(scope(state).mistake, true)
   assert.deepEqual(retryIds(scope(state)), ['1-1'])
-  delete state.mistakes.python['1-1']
+  unmarkMistake(state, scope(state).course, '1-1')
   assert.deepEqual(retryIds(scope(state)), [])
   assert.doesNotMatch(view(state), /data-action="quiz-retry"/)
   assert.equal(summarize(scope(state)).blank, 1)
@@ -583,7 +596,7 @@ test('模拟考试最后一题仍是交卷，不出现确认答案，也不因�
   assert.match(last, /data-action="quiz-finish">交卷/)
   assert.doesNotMatch(last, /确认答案|答案解析|quiz-block-result/)
   assert.ok(actionLabels(last).includes('交卷'))
-  finishRun(state, scope(state), 2000)
+  finishRun(state, scope(state))
   const finished = view(state)
   assert.match(finished, /quiz-results|正确率/)
 })

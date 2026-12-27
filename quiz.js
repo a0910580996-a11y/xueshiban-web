@@ -24,7 +24,6 @@ function toggleLetters(current, letter) {
 }
 
 export const initialQuiz = () => ({ course: '', file: '', chapter: '', practice: {}, mistakes: {}, run: null })
-const REVIEW_INTERVAL = 24 * 60 * 60 * 1000
 
 const questionId = (course, id) => course.questions[id].sameAs || id
 export function quizItem(course, id) {
@@ -193,34 +192,22 @@ export function beginRun(scope, mode, minutes, now = Date.now()) {
   return run
 }
 
-function recordOutcome(state, course, id, answer, now) {
-  id = questionId(course, id)
-  const mistakes = state.mistakes[course.id] ??= {}
-  // Existing entries use true. A mistake or a blank restarts the review interval.
-  const previous = mistakes[id]
-  if (!sameAnswer(answer, course.questions[id].answer)) mistakes[id] = true
-  else if (previous === true) mistakes[id] = { firstCorrectAt: now }
-  else if (previous && now - previous.firstCorrectAt >= REVIEW_INTERVAL) delete mistakes[id]
+function recordOutcome(state, course, id, answer) {
+  if (!sameAnswer(answer, quizItem(course, id).answer)) markMistake(state, course, id)
 }
 
-export function finishRun(state, scope, now = Date.now()) {
+export function finishRun(state, scope) {
   const run = state.run
   if (!run || run.finished) return
   run.finished = true
   if (run.mode === 'exam') {
-    // A repeated question earns one review credit only if every occurrence was right.
-    const results = new Map()
-    for (const id of run.ids) {
-      const key = questionId(scope.course, id)
-      if (!results.has(key) || !sameAnswer(run.answers[id], quizItem(scope.course, id).answer)) results.set(key, run.answers[id])
-    }
-    for (const [id, answer] of results) recordOutcome(state, scope.course, id, answer, Math.min(now, run.deadline))
+    for (const id of run.ids) recordOutcome(state, scope.course, id, run.answers[id])
   }
   const firstMiss = run.ids.findIndex(id => !sameAnswer(run.answers[id], quizItem(scope.course, id).answer))
   run.index = Math.max(0, firstMiss)
 }
 
-export function answerQuestion(state, scope, answer, now = Date.now()) {
+export function answerQuestion(state, scope, answer) {
   const { id, session, course } = scope
   if (scope.memorize || session.finished || !id) return
   const item = quizItem(course, id)
@@ -238,7 +225,7 @@ export function answerQuestion(state, scope, answer, now = Date.now()) {
       const picked = normalizeAnswer(drafts[id])
       if (!picked) return
       session.answers[id] = picked
-      recordOutcome(state, course, id, picked, now)
+      recordOutcome(state, course, id, picked)
       delete drafts[id]
       return
     }
@@ -251,7 +238,7 @@ export function answerQuestion(state, scope, answer, now = Date.now()) {
   if (!/^[ABCD]$/.test(answer)) return
   if (session.mode !== 'exam') {
     if (session.answers[id]) return
-    recordOutcome(state, course, id, answer, now)
+    recordOutcome(state, course, id, answer)
   }
   session.answers[id] = answer
   if (!state.run) moveTo(state, scope, session.index)

@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261226-3'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261226-3'
-import { icon } from './icons.js?v=20261226-3'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261226-3'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261227-1'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261227-1'
+import { icon } from './icons.js?v=20261227-1'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261227-1'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -520,11 +520,8 @@ function mistakeMark(scope, exam) {
   return `<button type="button" class="quiz-mark" data-action="${inside ? 'quiz-remove' : 'quiz-add'}" aria-pressed="${inside}">${inside ? '移出错题本' : '加入错题本'}</button>`
 }
 
-function mistakeNote({ mistake }) {
-  if (!mistake) return ''
-  const note = mistake === true ? '已记入错题本。答对后至少隔 24 小时再答对，才会自动移出。'
-    : '已答对一次。满 24 小时后再答对即移出，中途答错重新算。'
-  return `<div class="quiz-mistake"><span>${note}</span><button type="button" data-action="quiz-remove">移出错题本</button></div>`
+function mistakeNote() {
+  return `<div class="quiz-mistake"><span>已记入错题本，仅可手动移出。</span><button type="button" data-action="quiz-remove">移出错题本</button></div>`
 }
 
 function mistakeAdd() {
@@ -588,7 +585,7 @@ function quizQuestion(scope, stats) {
     <h3>${icon(correct ? 'quiz' : 'alert')}${feedback}</h3>
     ${explanation(item)}
     <p class="quiz-tip"><strong>记忆要点</strong>　${formatAnnotated(item.tip)}</p>
-    ${scope.mistake ? mistakeNote(scope) : mistakeAdd()}
+    ${scope.mistake ? mistakeNote() : mistakeAdd()}
   </section>` : ''
   const next = memorize
     ? `<button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''}>下一题 ${icon('chevron-right')}</button>`
