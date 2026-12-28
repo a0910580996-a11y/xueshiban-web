@@ -1022,3 +1022,14 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
   .py-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; }
   .py-nav { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
 }
+
+/* Python memorization: mode and independent read progress */
+.py-mode-card { padding: 10px 12px; }
+.py-mode-card p { margin: 8px 2px 0; }
+.py-modes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--track); }
+.py-modes a { display: flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 9px; font-size: 15px; font-weight: 650; color: var(--ink-2); }
+.py-modes a[aria-current="page"] { background: var(--surface); color: var(--brand); box-shadow: var(--shadow-1); }
+.py-seen-label { display: block; font-size: 12px; color: var(--brand); margin-top: 3px; }
+.py-nav-item.is-seen span { color: var(--brand); }
+.py-memo-top { margin-top: 0; align-items: center; }
+.py-memo-top span { color: var(--ink-2); font-size: 13px; }
