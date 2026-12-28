@@ -1,6 +1,6 @@
-import { escapeHtml as e } from './domain.js?v=20261227-1'
-import { formatAnnotated } from './student-view.js?v=20261227-1'
-import { icon } from './icons.js?v=20261227-1'
+import { escapeHtml as e } from './domain.js?v=20261228-1'
+import { formatAnnotated } from './student-view.js?v=20261228-1'
+import { icon } from './icons.js?v=20261228-1'
 
 const KEYS = [
   ['缩进', '    '], ['"', '"'], ["'", "'"], ['(', '('], [')', ')'], ['[', '['], [']', ']'],
@@ -18,6 +18,19 @@ function examHtml(question) {
   return question.exam.map(item => `<div class="py-exam"><p>模拟卷 ${e(item.paper)} 第 ${e(item.no)} 题 · ${e(item.type)}</p><p>${e(item.note)}</p>${question.template ? `<pre class="py-pre"><code>${e(question.template)}</code></pre>` : ''}</div>`).join('')
 }
 
+// O/P 两套老师提供的模拟卷：1–2 编程填空、3–4 基本编程、5–6 综合应用。
+function questionType(question) {
+  const exam = question.exam?.[0]
+  if (exam) return { label: exam.type + '题', source: question.exam.map(item => item.paper + '卷第' + item.no + '题').join(' / '), confirmed: true }
+  // 其他题仅按模拟卷各章的命题分布归类，非正式考试题型。
+  return { label: '参考：' + (question.chapter >= 6 ? '综合应用题' : '基本编程题'), source: '', confirmed: false }
+}
+
+function typeBadge(question) {
+  const type = questionType(question)
+  return `<small class="py-type${type.confirmed ? ' is-confirmed' : ''}">${e(type.label)}${type.source ? ' · ' + e(type.source) : ''}</small>`
+}
+
 function listHtml(bank, currentId, passed) {
   const chapters = []
   for (const q of bank.questions) {
@@ -25,7 +38,7 @@ function listHtml(bank, currentId, passed) {
     if (!group) chapters.push(group = { chapter: q.chapter, title: q.chapterTitle, items: [] })
     group.items.push(q)
   }
-  return `<aside class="py-nav" aria-label="编程题目">${chapters.map(group => `<section><h2>${e(group.title)}</h2>${group.items.map(q => `<a href="#code/${e(q.id)}" class="py-nav-item${q.id === currentId ? ' is-current' : ''}${passed[q.id] ? ' is-pass' : ''}" ${q.id === currentId ? 'aria-current="page"' : ''}><span>${e(q.no)}</span>${e(q.title)}</a>`).join('')}</section>`).join('')}</aside>`
+  return `<aside class="py-nav" aria-label="编程题目">${chapters.map(group => `<section><h2>${e(group.title)}</h2>${group.items.map(q => `<a href="#code/${e(q.id)}" class="py-nav-item${q.id === currentId ? ' is-current' : ''}${passed[q.id] ? ' is-pass' : ''}" ${q.id === currentId ? 'aria-current="page"' : ''}><span>${e(q.no)}</span><div class="py-nav-label"><div>${e(q.title)}</div>${typeBadge(q)}</div></a>`).join('')}</section>`).join('')}</aside>`
 }
 
 export function pythonHome(bank, passed = {}) {
@@ -37,6 +50,11 @@ export function pythonHome(bank, passed = {}) {
     <div class="container py-layout">
       ${listHtml(bank, '', passed)}
       <div class="py-main">
+        <section class="py-card">
+          <h2>O / P 模拟卷题型分布</h2>
+          <p>两套试卷均为 90 分钟、100 分：选择题 20 道 × 1 分；编程填空题 2 道 × 10 分；基本编程题 2 道 × 15 分；综合应用题 2 道 × 15 分。</p>
+          <p class="py-type-note">35 道编程复习题中，标有 O/P 卷题号的 12 道已与原模拟卷核对；其余题目按相近章节题型标为「参考」，不保证实际考卷题型。</p>
+        </section>
         <section class="py-card">
           <h2>从第 2 章第 1 题开始</h2>
           <p>每题都可以自己写代码、真正运行，并按题意检查。编程填空题会预先放入考试时的挖空程序，其余题目请自行输入。</p>
@@ -57,13 +75,14 @@ export function pythonQuestion(bank, question, state) {
   return `<div class="page py-lab" data-kind="code">
     <section class="page-head"><div class="page-art" aria-hidden="true"></div>
       <div class="container"><h1 class="page-title">${e(question.title)}</h1>
-      <p class="page-summary">${e(question.chapterTitle)} · 第 ${e(question.no)} 题${question.kind === 'fill' ? ' · 编程填空' : ''}</p></div>
+      <p class="page-summary">${e(question.chapterTitle)} · 第 ${e(question.no)} 题 · ${e(questionType(question).label)}</p></div>
     </section>
     <div class="container py-layout">
       ${listHtml(bank, question.id, state.passed || {})}
       <div class="py-main">
         <section class="py-card" aria-labelledby="py-stem-title">
           <h2 id="py-stem-title">题目</h2>
+          <div class="py-type-row">${typeBadge(question)}${question.exam?.length ? '' : '<small class="py-type-note">依据模拟卷题型分布归类，实际考试以老师公布为准。</small>'}</div>
           <div class="py-stem">${e(question.stem).replace(/\n/g, '<br>')}</div>
           ${question.formula ? `<p class="py-formula">${e(question.formula)}</p>` : ''}
           ${(question.tables || []).map(tableHtml).join('')}
