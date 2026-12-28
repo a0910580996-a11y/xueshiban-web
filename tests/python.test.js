@@ -615,3 +615,27 @@ test('背题进度与实操草稿和通过状态独立保存', async () => {
     assert.deepEqual([saved.get('xueshiban:python-code'),saved.get('xueshiban:python-pass')],before)
   } finally { Object.defineProperty(globalThis,'localStorage',{configurable:true,value:previous}) }
 })
+
+test('切编程题、背题与重新渲染时保留目录独立滚动位置', async () => {
+  const {renderPythonInto} = await import('../python-page.js')
+  let nav = {scrollTop: 478, scrollLeft: 0, marker: 'old'}
+  const root = {
+    querySelector: selector => selector === '.py-nav' ? nav : null,
+    set innerHTML(html) { this.html = html; nav = {scrollTop:0, scrollLeft:0} }
+  }
+  renderPythonInto(root, bank, {id:'3-6'})
+  assert.equal(nav.scrollTop,478)
+  assert.match(root.html,/水仙花数/)
+  assert.match(root.html,/id="py-code"/)
+  assert.notEqual(nav.marker,'old')
+  nav.scrollTop=710
+  renderPythonInto(root,bank,{id:'6-2',memorize:true})
+  assert.equal(nav.scrollTop,710)
+  assert.doesNotMatch(root.html,/id="py-code"/)
+  nav.scrollTop=0
+  renderPythonInto(root,bank,{id:'2-1'})
+  assert.equal(nav.scrollTop,0)
+  nav=null
+  renderPythonInto(root,bank,{id:'2-1'})
+  assert.equal(nav.scrollTop,0)
+})
