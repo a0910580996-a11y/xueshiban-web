@@ -972,7 +972,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 /* ---------- Python programming lab ---------- */
 .py-lab .page-art { animation: none; background: url("./assets/study-landscape.jpg") right 55% / cover no-repeat; }
 .py-layout, .py-nav, .py-main { display: grid; gap: 14px; align-content: start; min-width: 0; }
-.py-nav { gap: 12px; }
+.py-nav { gap: 12px; overscroll-behavior: contain; overflow-anchor: none; }
 .py-nav h2 { margin: 0 0 6px; font-size: 13px; color: var(--ink-3); font-weight: 650; }
 .py-nav-item { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 10px; color: var(--ink); }
 .py-nav-item span { font: 650 12px var(--font-mono); color: var(--ink-3); min-width: 1.2em; }

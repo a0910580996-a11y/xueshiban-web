@@ -1,6 +1,6 @@
-import { runPython, getRuntime } from './python-run.js?v=20261228-2'
-import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261228-2'
-import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261228-2'
+import { runPython, getRuntime } from './python-run.js?v=20261228-3'
+import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261228-3'
+import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261228-3'
 
 const DRAFT_KEY = 'python-code'
 const PASS_KEY = 'python-pass'
@@ -46,7 +46,7 @@ export function savePassed(id) {
 }
 
 export async function loadPythonBank() {
-  const response = await fetch('./python-data.json?v=20261228-2')
+  const response = await fetch('./python-data.json?v=20261228-3')
   if (!response.ok) throw new Error('题目加载失败，请检查网络。')
   return response.json()
 }
@@ -67,6 +67,19 @@ export function renderPython(bank, state) {
   const question = questionById(bank, state.id)
   if (!question) return pythonError('没有找到这道题。')
   return pythonQuestion(bank, question, { ...state, passed })
+}
+
+// Keep the independently scrolling question index stable while the detail is rerendered.
+export function renderPythonInto(root, bank, state) {
+  const previous = root.querySelector('.py-nav')
+  const top = previous?.scrollTop
+  const left = previous?.scrollLeft
+  root.innerHTML = renderPython(bank, state)
+  const nav = root.querySelector('.py-nav')
+  if (nav && top != null) {
+    nav.scrollTop = top
+    nav.scrollLeft = left
+  }
 }
 
 function currentCode() {
@@ -142,7 +155,7 @@ export async function runInteractive(state, question) {
   if (result.files?.['file2.txt']) state.output += `\n[D:\\file2.txt]\n${result.files['file2.txt']}`
   if (result.files?.['file3.txt']) state.output += `\n[D:\\file3.txt]\n${result.files['file3.txt']}`
   if (!result.ok) {
-    const { diagnoseRuntime } = await import('./python-grade.js?v=20261228-2')
+    const { diagnoseRuntime } = await import('./python-grade.js?v=20261228-3')
     state.diagnosis = diagnoseRuntime(result.error || result.stderr, code)
   }
   paintAll(state)
