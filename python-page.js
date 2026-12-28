@@ -1,14 +1,15 @@
-import { runPython, getRuntime } from './python-run.js?v=20261228-1'
-import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261228-1'
-import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261228-1'
+import { runPython, getRuntime } from './python-run.js?v=20261228-2'
+import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261228-2'
+import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261228-2'
 
 const DRAFT_KEY = 'python-code'
 const PASS_KEY = 'python-pass'
+const MEMORIZE_KEY = 'python-memorized'
 // Only 4-2 had a wrong reference answer. Preserve old data; require a fresh pass for that corrected item.
 const THIEF_REVIEW_KEY = 'python-pass-4-2-source-v2'
 
 export function initialPython() {
-  return { id: '', code: '', output: '', diagnosis: '', passedNow: false, needInput: false, prompt: '', pendingInputs: [], busy: false, refOpen: false }
+  return { id: '', memorize: false, code: '', output: '', diagnosis: '', passedNow: false, needInput: false, prompt: '', pendingInputs: [], busy: false, refOpen: false }
 }
 
 function readStore(key, fallback) {
@@ -24,6 +25,14 @@ export function loadPassed() {
   if (passed['4-2'] && !readStore(THIEF_REVIEW_KEY, false)) delete passed['4-2']
   return passed
 }
+export function loadMemorized() {
+  const seen = readStore(MEMORIZE_KEY, {})
+  return seen && typeof seen === 'object' && !Array.isArray(seen) ? seen : {}
+}
+export function markMemorized(id) {
+  const seen = loadMemorized()
+  if (!seen[id]) { seen[id] = true; writeStore(MEMORIZE_KEY, seen) }
+}
 export function saveDraft(id, code) {
   const drafts = loadDrafts()
   drafts[id] = code
@@ -37,7 +46,7 @@ export function savePassed(id) {
 }
 
 export async function loadPythonBank() {
-  const response = await fetch('./python-data.json?v=20261228-1')
+  const response = await fetch('./python-data.json?v=20261228-2')
   if (!response.ok) throw new Error('题目加载失败，请检查网络。')
   return response.json()
 }
@@ -53,8 +62,8 @@ export function starterCode(question, drafts) {
 
 export function renderPython(bank, state) {
   if (!bank) return pythonError('题目还没有加载完成。')
-  const passed = loadPassed()
-  if (!state.id) return pythonHome(bank, passed)
+  const passed = state.memorize ? loadMemorized() : loadPassed()
+  if (!state.id) return pythonHome(bank, passed, state.memorize)
   const question = questionById(bank, state.id)
   if (!question) return pythonError('没有找到这道题。')
   return pythonQuestion(bank, question, { ...state, passed })
@@ -65,6 +74,7 @@ function currentCode() {
 }
 
 export function bindPythonEditor(state, onChange) {
+  if (state.memorize) return
   const area = document.querySelector('#py-code')
   if (!area) return
   const warn = document.querySelector('#py-warn')
@@ -132,7 +142,7 @@ export async function runInteractive(state, question) {
   if (result.files?.['file2.txt']) state.output += `\n[D:\\file2.txt]\n${result.files['file2.txt']}`
   if (result.files?.['file3.txt']) state.output += `\n[D:\\file3.txt]\n${result.files['file3.txt']}`
   if (!result.ok) {
-    const { diagnoseRuntime } = await import('./python-grade.js?v=20261228-1')
+    const { diagnoseRuntime } = await import('./python-grade.js?v=20261228-2')
     state.diagnosis = diagnoseRuntime(result.error || result.stderr, code)
   }
   paintAll(state)

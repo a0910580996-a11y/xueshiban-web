@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261228-1'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261228-1'
-import { icon } from './icons.js?v=20261228-1'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261228-1'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261228-2'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261228-2'
+import { icon } from './icons.js?v=20261228-2'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261228-2'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -465,7 +465,7 @@ function quizPicker(catalog, scope) {
       ${catalog.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
     <label>题目文件<select data-action="quiz-file">${files.join('')}</select></label>${chapters}
-    ${course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a>` : ''}
+    ${course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a><a class="flash-link" href="#code//memorize">${icon('library')}编程题背题 <span>直接看答案 · 35 题</span>${icon('chevron-right')}</a>` : ''}
   </aside>`
 }
 

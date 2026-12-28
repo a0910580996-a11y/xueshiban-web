@@ -1,9 +1,9 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261228-1'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261228-1'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261228-1'
-import { icon } from './icons.js?v=20261228-1'
-import { renderAdmin } from './admin.js?v=20261228-1'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, renderPython, bindPythonEditor, insertCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261228-1'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261228-2'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261228-2'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261228-2'
+import { icon } from './icons.js?v=20261228-2'
+import { renderAdmin } from './admin.js?v=20261228-2'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, bindPythonEditor, insertCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261228-2'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -66,7 +66,7 @@ function maybeShowGate() {
 }
 
 function route() {
-  const { name, id } = parseHash()
+  const { name, id, file } = parseHash()
   clearInterval(examTimer)
   if (name === 'quiz') {
     if (dialog.open) closeDetail(true)
@@ -82,7 +82,7 @@ function route() {
     dismissGate()
     section = name
     setChrome()
-    loadPython(id)
+    loadPython(id, file === 'memorize')
     window.scrollTo(0, 0)
     return
   }
@@ -312,7 +312,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261228-1', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261228-2', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -419,7 +419,7 @@ function saveQuiz(action) {
   }
 }
 
-async function loadPython(id) {
+async function loadPython(id, memorize = false) {
   if (!pythonBank) {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载编程题…</p>'
@@ -433,8 +433,11 @@ async function loadPython(id) {
     }
   }
   if (section !== 'code') return
+  const current = parseHash()
+  if (current.id !== id || (current.file === 'memorize') !== memorize) return
   const question = id ? questionById(pythonBank, id) : null
-  python = { ...initialPython(), id: question ? question.id : '', code: question ? starterCode(question, loadDrafts()) : '' }
+  python = { ...initialPython(), memorize, id: question ? question.id : '', code: question && !memorize ? starterCode(question, loadDrafts()) : '' }
+  if (memorize && question) markMemorized(question.id)
   renderPythonPage()
 }
 
@@ -447,7 +450,8 @@ function renderPythonPage() {
 }
 
 async function pythonAction(action, value = '') {
-  if (action === 'py-reload') { pythonBank = null; return loadPython(parseHash().id) }
+  if (action === 'py-reload') { pythonBank = null; const { id, file } = parseHash(); return loadPython(id, file === 'memorize') }
+  if (python.memorize) return
   const question = python.id ? questionById(pythonBank, python.id) : null
   if (action === 'py-insert') return insertCode(value)
   if (!question) return
