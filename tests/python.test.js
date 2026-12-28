@@ -547,3 +547,21 @@ test('修正 4-2 原参考答案后，只要求该题重新判题，不删除其
     Object.defineProperty(globalThis,'localStorage',{configurable:true,value:previous})
   }
 })
+
+test('编程目录展示每道题的题型，O/P卷原题明确区分参考分类', () => {
+  const home = pythonHome(bank)
+  assert.match(home, /选择题 20 道 × 1 分/)
+  assert.match(home, /编程填空题 2 道 × 10 分/)
+  assert.match(home, /基本编程题 2 道 × 15 分/)
+  assert.match(home, /综合应用题 2 道 × 15 分/)
+  const actual = {'2-2':'基本编程题 · O卷第3题','2-4':'编程填空题 · P卷第2题','3-3':'编程填空题 · O卷第2题','3-4':'编程填空题 · O卷第1题','3-5':'编程填空题 · P卷第1题','3-6':'基本编程题 · P卷第3题','5-1':'基本编程题 · O卷第4题','5-2':'基本编程题 · P卷第4题','6-1':'综合应用题 · O卷第5题','6-2':'综合应用题 · P卷第5题','7-1':'综合应用题 · P卷第6题','7-2':'综合应用题 · O卷第6题'}
+  assert.equal(bank.questions.filter(q => q.exam?.length).length, Object.keys(actual).length)
+  for (const q of bank.questions) {
+    const expected = actual[q.id] || (q.chapter >= 6 ? '参考：综合应用题' : '参考：基本编程题')
+    const nav = home.split('href="#code/' + q.id + '"')[1].split('</a>')[0]
+    assert.ok(nav.includes(expected), q.id + ' 目录缺少正确类型')
+    const detail = pythonQuestion(bank, q, { passed: {} }).split('class="py-type-row"')[1].split('</div>')[0]
+    assert.ok(detail.includes(expected), q.id + ' 题目缺少正确类型')
+    if (!actual[q.id]) assert.match(detail, /实际考试以老师公布为准/)
+  }
+})
