@@ -1,6 +1,6 @@
-import { escapeHtml as e } from './domain.js?v=20261228-3'
-import { formatAnnotated } from './student-view.js?v=20261228-3'
-import { icon } from './icons.js?v=20261228-3'
+import { escapeHtml as e } from './domain.js?v=20261228-4'
+import { formatAnnotated } from './student-view.js?v=20261228-4'
+import { icon } from './icons.js?v=20261228-4'
 
 const KEYS = [
   ['缩进', '    '], ['"', '"'], ["'", "'"], ['(', '('], [')', ')'], ['[', '['], [']', ']'],
@@ -112,10 +112,10 @@ export function pythonQuestion(bank, question, state) {
         </section>
         ${memorize ? '' : `<section class="py-card" aria-labelledby="py-edit-title">
           <h2 id="py-edit-title">编写并运行</h2>
-          <label class="py-label" for="py-code">代码</label>
+          <label class="py-label" for="py-code">代码 · 回车自动缩进（Tab 缩进，Shift + Tab 反缩进）</label>
           <textarea id="py-code" class="py-code" spellcheck="false" autocomplete="off" autocapitalize="off">${e(code)}</textarea>
           <p class="py-warn" id="py-warn" hidden></p>
-          <div class="py-keys" aria-label="代码快捷输入">${KEYS.map(([label, value]) => `<button type="button" data-action="py-insert" data-value="${e(value)}">${e(label)}</button>`).join('')}</div>
+          <div class="py-keys" aria-label="代码快捷输入">${KEYS.map(([label, value]) => `<button type="button" data-action="py-insert" data-value="${e(value)}">${e(label)}</button>`).join('')}<button type="button" data-action="py-outdent">反缩进</button></div>
           <div class="py-actions">
             <button class="button button--primary" type="button" data-action="py-run">运行</button>
             <button class="button button--secondary" type="button" data-action="py-grade">判题</button>

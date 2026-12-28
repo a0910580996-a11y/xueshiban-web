@@ -639,3 +639,36 @@ test('切编程题、背题与重新渲染时保留目录独立滚动位置', as
   renderPythonInto(root,bank,{id:'2-1'})
   assert.equal(nav.scrollTop,0)
 })
+
+test('Python回车智能缩进遵循代码块、注释、字符串和续行', async () => {
+  const {pythonNewline,pythonBackspace,pythonOutdent,pythonIndent}=await import('../python-page.js')
+  const cases=[
+    ['if x > 0:', '\n    '],
+    ['if x > 0:  # true branch', '\n    '],
+    ['if x > 0:\n    print(x)', '\n    '],
+    ['if x > 0:\n    for i in range(x):', '\n        '],
+    ['if x > 0:\n    if y:', '\n        '],
+    ['if x > 0:\n    print("x:")', '\n    '],
+    ['s = "not a block:"', '\n'],
+    ['# comment:', '\n'],
+    ['a = {"key":', '\n    '],
+    ['print(\n    123)', '\n'],
+    ['if (\n    x > 0):', '\n    '],
+    ['def f():\n    return 1', '\n'],
+    ['for i in range(3):\n    pass', '\n'],
+    ['def f():\n    x = 3\n    # comment:', '\n    '],
+    ['def f():\n    """line:', '\n    '],
+    ['if test:\n    ', '\n    '],
+  ]
+  for(const [code,expected] of cases) assert.equal(pythonNewline(code,code.length),expected,code)
+  assert.equal(pythonNewline('if True: print(1)',8),'\n    ')
+  assert.deepEqual(pythonBackspace('x\n        ',10),{start:6,end:10,text:''})
+  assert.deepEqual(pythonBackspace('  ',2),{start:0,end:2,text:''})
+  assert.equal(pythonBackspace('    x',5),null)
+  assert.equal(pythonBackspace('    x',0,4),null)
+  assert.deepEqual(pythonOutdent('    x\n    y',4,11),{start:0,end:11,text:'x\ny',selectionStart:0,selectionEnd:3})
+  assert.equal(pythonOutdent('x',1),null)
+  assert.deepEqual(pythonIndent('  ',2),{start:2,end:2,text:'  '})
+  assert.deepEqual(pythonIndent('x\ny',0,3),{start:0,end:3,text:'    x\n    y',selectionStart:4,selectionEnd:11})
+  assert.deepEqual(pythonIndent('abc',1,2),{start:0,end:0,text:'    ',selectionStart:5,selectionEnd:6})
+})
