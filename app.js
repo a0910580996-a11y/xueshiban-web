@@ -1,9 +1,11 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261228-4'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261228-4'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261228-4'
-import { icon } from './icons.js?v=20261228-4'
-import { renderAdmin } from './admin.js?v=20261228-4'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261228-4'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261228-5'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261228-5'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261228-5'
+import { icon } from './icons.js?v=20261228-5'
+import { renderAdmin } from './admin.js?v=20261228-5'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261228-5'
+
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261228-5'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -312,7 +314,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261228-4', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261228-5', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -354,7 +356,12 @@ function expireExam() {
 
 function renderQuiz() {
   clearInterval(examTimer)
-  app.innerHTML = quizView(quizCatalog, quizScope(quizCatalog, quiz), examSetup, flipped, blockReview)
+  const scope = quizScope(quizCatalog, quiz)
+  app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview)
+  if (scope.session?.mode !== 'exam' && !examSetup) {
+    const card = app.querySelector('.quiz-question')
+    mountNotes(card || app.querySelector('.quiz-main'), card ? noteContextQuiz(scope) : null, {question: Boolean(card)})
+  }
   app.setAttribute('aria-busy', 'false')
   const code = app.querySelector('.quiz-question pre')
   if (code && code.scrollWidth > code.clientWidth) {
@@ -445,6 +452,8 @@ function renderPythonPage() {
   renderPythonInto(app, pythonBank, python)
   app.setAttribute('aria-busy', 'false')
   bindPythonEditor(python)
+  const stem = app.querySelector('[aria-labelledby="py-stem-title"]')
+  mountNotes(stem || app.querySelector('.py-main'), stem ? noteContextPython(questionById(pythonBank, python.id)) : null, {question: Boolean(stem)})
   const area = document.querySelector('#py-code')
   if (area && python.code) area.value = python.code
 }
