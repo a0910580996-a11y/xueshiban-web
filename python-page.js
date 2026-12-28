@@ -1,6 +1,6 @@
-import { runPython, getRuntime } from './python-run.js?v=20261228-3'
-import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261228-3'
-import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261228-3'
+import { runPython, getRuntime } from './python-run.js?v=20261228-4'
+import { gradeQuestion, testsFor, inputPlans, findChinesePunctuation, chooseGradedRun, caseLooksRight } from './python-grade.js?v=20261228-4'
+import { pythonHome, pythonQuestion, pythonError } from './python-view.js?v=20261228-4'
 
 const DRAFT_KEY = 'python-code'
 const PASS_KEY = 'python-pass'
@@ -46,7 +46,7 @@ export function savePassed(id) {
 }
 
 export async function loadPythonBank() {
-  const response = await fetch('./python-data.json?v=20261228-3')
+  const response = await fetch('./python-data.json?v=20261228-4')
   if (!response.ok) throw new Error('题目加载失败，请检查网络。')
   return response.json()
 }
@@ -86,6 +86,126 @@ function currentCode() {
   return document.querySelector('#py-code')?.value ?? ''
 }
 
+const INDENT = '    '
+
+// Lex the prefix, ignoring comments and quoted strings; a colon within a
+// string, slice or dictionary is not a Python suite opener.
+export function pythonNewline(code, cursor) {
+  const before = code.slice(0, cursor)
+  const current = before.slice(before.lastIndexOf('\n') + 1)
+  const indent = current.match(/^[ \t]*/)[0]
+  const stack = []
+  let quote = '', triple = false, escaped = false, comment = false
+  let last = '', lineStart = 0, currentIndent = '', logicalIndent = '', logicalStart = true
+  for (let i = 0; i < before.length; i++) {
+    const ch = before[i]
+    if (ch === '\n') {
+      comment = false
+      currentIndent = ''
+      lineStart = i + 1
+      if (!quote && !stack.length && last !== '\\') { last = ''; logicalStart = true }
+      escaped = false
+      continue
+    }
+    if (i === lineStart) currentIndent = before.slice(i).match(/^[ \t]*/)[0]
+    if (comment) continue
+    if (quote) {
+      if (escaped) { escaped = false; continue }
+      if (ch === '\\') { escaped = true; continue }
+      if (ch === quote && (!triple || before.slice(i, i + 3) === quote.repeat(3))) {
+        if (triple) i += 2
+        quote = ''; triple = false; last = 'string'
+      }
+      continue
+    }
+    if (ch === '#') { comment = true; continue }
+    if (/\s/.test(ch)) continue
+    if (logicalStart) { logicalIndent = currentIndent; logicalStart = false }
+    if (ch === '"' || ch === "'") {
+      quote = ch
+      triple = before.slice(i, i + 3) === ch.repeat(3)
+      if (triple) i += 2
+      last = 'string'
+      continue
+    }
+    if ('([{'.includes(ch)) {
+      // Continuation indentation: match the opener line, adding one level.
+      stack.push({indent: currentIndent})
+    } else if (')]}'.includes(ch) && stack.length) stack.pop()
+    last = ch
+  }
+  if (quote) return '\n' + indent
+  if (stack.length) {
+    const base = stack[stack.length - 1].indent + INDENT
+    return '\n' + (indent.length >= base.length ? indent : base)
+  }
+  if (last === ':') return '\n' + logicalIndent + INDENT
+  if (last === '\\') return '\n' + logicalIndent + INDENT
+  // An explicit block-ending statement behaves like IDLE: one level out.
+  if (/^\s*(return|raise|break|continue|pass)\b/.test(current) && indent.length) {
+    return '\n' + indent.slice(0, Math.max(0, indent.length - (indent.endsWith('\t') ? 1 : (indent.length % 4 || 4))))
+  }
+  return '\n' + (last && logicalIndent !== indent ? logicalIndent : indent)
+}
+
+export function pythonBackspace(code, start, end = start) {
+  if (start !== end || !start) return null
+  const prefix = code.slice(code.lastIndexOf('\n', start - 1) + 1, start)
+  if (!/^[ \t]+$/.test(prefix)) return null
+  const count = prefix.endsWith('\t') ? 1 : Math.min(prefix.match(/ *$/)[0].length, prefix.length % 4 || 4)
+  return {start: start - count, end, text: ''}
+}
+
+export function pythonIndent(code, start, end = start) {
+  const lineStart = start === 0 ? 0 : code.lastIndexOf('\n', start - 1) + 1
+  const prefix = code.slice(lineStart, start)
+  if (start === end || !code.slice(start, end).includes('\n')) {
+    const spaces = /^[ ]*$/.test(prefix) ? 4 - prefix.length % 4 : 4
+    if (start === end) return {start, end, text: ' '.repeat(spaces)}
+    // Indent a selected line without deleting the user's selection.
+    return {start:lineStart, end:lineStart, text:INDENT, selectionStart:start+4, selectionEnd:end+4}
+  }
+  const selectionEnd = code[end - 1] === '\n' ? end - 1 : end
+  const lineEnd = code.indexOf('\n', selectionEnd)
+  const stop = lineEnd === -1 ? code.length : lineEnd
+  const lines = code.slice(lineStart, stop).split('\n')
+  const text = lines.map(line => INDENT + line).join('\n')
+  return {start:lineStart, end:stop, text, selectionStart:start+4, selectionEnd:end+4*lines.length}
+}
+
+export function pythonOutdent(code, start, end = start) {
+  const lineStart = start === 0 ? 0 : code.lastIndexOf('\n', start - 1) + 1
+  const selectionEnd = start !== end && code[end - 1] === '\n' ? end - 1 : end
+  const lineEnd = code.indexOf('\n', selectionEnd)
+  const stop = lineEnd === -1 ? code.length : lineEnd
+  const original = code.slice(lineStart, stop)
+  const lines = original.split('\n')
+  const dropped = lines.map(line => line.match(/^(?: {1,4}|\t)/)?.[0].length || 0)
+  if (!dropped.some(Boolean)) return null
+  const text = lines.map((line, i) => line.slice(dropped[i])).join('\n')
+  const adjust = pos => {
+    const upto = code.slice(lineStart, pos).split('\n')
+    const i = upto.length - 1
+    const count = dropped.slice(0, i).reduce((a, b) => a + b, 0) + Math.min(upto[i].length, dropped[i] || 0)
+    return pos - count
+  }
+  return {start: lineStart, end: stop, text, selectionStart: adjust(start), selectionEnd: adjust(end)}
+}
+
+function applyEditorEdit(area, edit) {
+  area.setRangeText(edit.text, edit.start, edit.end, 'end')
+  if (edit.selectionStart != null) area.setSelectionRange(edit.selectionStart, edit.selectionEnd)
+  area.dispatchEvent(new Event('input', {bubbles: true}))
+}
+
+export function outdentCode() {
+  const area = document.querySelector('#py-code')
+  if (!area) return
+  const edit = pythonOutdent(area.value, area.selectionStart, area.selectionEnd)
+  if (edit) applyEditorEdit(area, edit)
+  area.focus()
+}
+
 export function bindPythonEditor(state, onChange) {
   if (state.memorize) return
   const area = document.querySelector('#py-code')
@@ -104,13 +224,28 @@ export function bindPythonEditor(state, onChange) {
     refreshWarn()
     onChange?.()
   })
+  const newline = () => ({start:area.selectionStart, end:area.selectionEnd, text:pythonNewline(area.value, area.selectionStart)})
   area.addEventListener('keydown', event => {
-    if (event.key !== 'Tab') return
-    event.preventDefault()
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
     const start = area.selectionStart
     const end = area.selectionEnd
-    area.setRangeText('    ', start, end, 'end')
-    area.dispatchEvent(new Event('input'))
+    let edit = null
+    if (event.key === 'Enter') edit = newline()
+    else if (event.key === 'Tab') {
+      event.preventDefault()
+      edit = event.shiftKey ? pythonOutdent(area.value, start, end) : pythonIndent(area.value, start, end)
+    } else if (event.key === 'Backspace') edit = pythonBackspace(area.value, start, end)
+    if (edit) { event.preventDefault(); applyEditorEdit(area, edit) }
+  })
+  // Mobile soft keyboards may emit beforeinput without a physical keydown.
+  area.addEventListener('beforeinput', event => {
+    if (event.isComposing || !event.cancelable) return
+    const edit = ['insertLineBreak', 'insertParagraph'].includes(event.inputType)
+      ? newline()
+      : event.inputType === 'deleteContentBackward'
+        ? pythonBackspace(area.value, area.selectionStart, area.selectionEnd)
+        : null
+    if (edit) { event.preventDefault(); applyEditorEdit(area, edit) }
   })
   refreshWarn()
 }
@@ -120,6 +255,7 @@ export function insertCode(text) {
   if (!area) return
   const start = area.selectionStart
   const end = area.selectionEnd
+  if (text === INDENT) { applyEditorEdit(area, pythonIndent(area.value, start, end)); area.focus(); return }
   area.setRangeText(text, start, end, 'end')
   area.focus()
   area.dispatchEvent(new Event('input'))
@@ -155,7 +291,7 @@ export async function runInteractive(state, question) {
   if (result.files?.['file2.txt']) state.output += `\n[D:\\file2.txt]\n${result.files['file2.txt']}`
   if (result.files?.['file3.txt']) state.output += `\n[D:\\file3.txt]\n${result.files['file3.txt']}`
   if (!result.ok) {
-    const { diagnoseRuntime } = await import('./python-grade.js?v=20261228-3')
+    const { diagnoseRuntime } = await import('./python-grade.js?v=20261228-4')
     state.diagnosis = diagnoseRuntime(result.error || result.stderr, code)
   }
   paintAll(state)
