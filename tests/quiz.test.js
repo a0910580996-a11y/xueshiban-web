@@ -1045,3 +1045,14 @@ test('129道英语题各有单条记忆推理，无多余栏目，保留短原�
  assert.match(html,/come into effect/)
  assert.doesNotMatch(html,/english-study-section|为什么不选其他项|english-memory/)
 })
+
+test('习概第十三讲多选第3题：网络安全三项原文表述，排除最普遍', () => {
+  const course = catalog.find(c => c.id === 'xigai')
+  const item = quizItem(course, '13-m3')
+  assert.deepEqual(item.options, ['最普遍', '最复杂', '最现实', '最严峻'])
+  assert.equal(item.answer, 'BCD')
+  assert.equal(sameAnswer('BCD', item.answer), true)
+  assert.equal(sameAnswer('ABCD', item.answer), false)
+  assert.match(item.why, /最复杂、最现实、最严峻/)
+  assert.match(item.why, /最普遍.*不在/)
+})
