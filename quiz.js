@@ -1,7 +1,9 @@
 // Practice records are independent per selection. Mistakes follow the question across files.
 
+export const OPTION_LETTERS = 'ABCDEFGHIJKLMNO'
+
 export function normalizeAnswer(value) {
-  return [...new Set(String(value || '').toUpperCase())].filter(ch => 'ABCD'.includes(ch)).sort().join('')
+  return [...new Set(String(value || '').toUpperCase())].filter(ch => OPTION_LETTERS.includes(ch)).sort().join('')
 }
 
 export function isMulti(item) {
@@ -211,9 +213,10 @@ export function answerQuestion(state, scope, answer) {
   const { id, session, course } = scope
   if (scope.memorize || session.finished || !id) return
   const item = quizItem(course, id)
+  const validOption = typeof answer === 'string' && answer.length === 1 && OPTION_LETTERS.slice(0, item.options.length).includes(answer)
   if (isMulti(item)) {
     if (session.mode === 'exam') {
-      if (!/^[ABCD]$/.test(answer)) return
+      if (!validOption) return
       const next = toggleLetters(session.answers[id], answer)
       if (next) session.answers[id] = next
       else delete session.answers[id]
@@ -229,13 +232,13 @@ export function answerQuestion(state, scope, answer) {
       delete drafts[id]
       return
     }
-    if (!/^[ABCD]$/.test(answer)) return
+    if (!validOption) return
     const next = toggleLetters(drafts[id], answer)
     if (next) drafts[id] = next
     else delete drafts[id]
     return
   }
-  if (!/^[ABCD]$/.test(answer)) return
+  if (!validOption) return
   if (session.mode !== 'exam') {
     if (session.answers[id]) return
     recordOutcome(state, course, id, answer)
