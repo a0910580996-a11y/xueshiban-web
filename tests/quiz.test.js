@@ -982,3 +982,49 @@ test('英语选择支持A至O、越界无效、原文不提前泄露听力答案
  assert.match(view(state),/become fully effective/)
  assert.match(view(state),/听力原文/)
 })
+
+test('英语细化解析有原文定位、题意、因果推理和具体干扰项，所有证据对应真实段落', () => {
+ const english = catalog.find(x=>x.id==='english')
+ for (const [id,q] of Object.entries(english.questions)) {
+  assert.ok(q.study.translation.length>=8,id)
+  assert.ok(q.study.reason.length>=22,id)
+  assert.ok(q.study.evidence.length,id)
+  const paragraphs=english.passages[q.passage].paragraphs
+  for (const ev of q.study.evidence) {
+   assert.ok(paragraphs[ev.index],id)
+   assert.match(ev.quote,/⟦[^⟧]+⟧/,id)
+   for (const term of ev.terms) assert.ok(paragraphs[ev.index].toLowerCase().includes(term.toLowerCase()),id)
+  }
+  if (q.questionType==='reading'||q.questionType==='listening') {
+   assert.equal(q.study.wrong.length,3,id)
+   assert.deepEqual(q.study.wrong.map(x=>x.letter),[...'ABCD'].filter(l=>l!==q.answer),id)
+   assert.ok(q.study.wrong.every(x=>x.reason.length>4),id)
+  }
+  if(q.questionType==='matching') assert.ok(q.study.evidence.every(x=>x.index===q.answer.charCodeAt(0)-65),id)
+  assert.doesNotMatch([q.stem,...q.options].join(' '),/theUSandChinafor|toFrancesoon|isSouth|inJapan|ofChina|inChina/,id)
+ }
+})
+test('英语题型导航不重复数量或暴露内部编号，听力全文分段高亮且答前不泄漏，填空显示原句', () => {
+ const state={...initialQuiz(),course:'english',file:'listening'}
+ let html=view(state)
+ assert.match(html,/english-type-picker/)
+ assert.doesNotMatch(html,/听力理解（29题|news1-1|become fully effective|class="english-study"/)
+ assert.match(html,/data-action="quiz-file" data-value="matching"/)
+ answerQuestion(state,scope(state),'C')
+ html=view(state)
+ assert.match(html,/原文定位/)
+ assert.match(html,/为什么选 C/)
+ assert.match(html,/为什么不选其他项/)
+ assert.match(html,/完整听力原文/)
+ assert.match(html,/english-paragraph-tag/)
+ assert.match(html,/quiz-evidence-paragraph/)
+ assert.match(html,/quiz-hl">become fully effective/)
+ assert.match(html,/the US and China for world peace/)
+ state.file='cloze';html=view(state)
+ assert.match(html,/english-context/)
+ assert.match(html,/quiz-current-blank/)
+ assert.doesNotMatch(html,/influence【I】|class="english-study"/)
+ answerQuestion(state,scope(state),'I')
+ assert.match(view(state),/为什么选 I/)
+ assert.match(view(state),/原文定位/)
+})
