@@ -1,13 +1,13 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261229-6'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261229-6'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261229-6'
-import { icon } from './icons.js?v=20261229-6'
-import { renderAdmin } from './admin.js?v=20261229-6'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261229-6'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261229-7'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261229-7'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261229-7'
+import { icon } from './icons.js?v=20261229-7'
+import { renderAdmin } from './admin.js?v=20261229-7'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261229-7'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261229-6'
-import { translationView, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261229-6'
-import { createSidebarController } from './sidebar.js?v=20261229-6'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261229-7'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261229-7'
+import { createSidebarController } from './sidebar.js?v=20261229-7'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -323,11 +323,16 @@ let flipped = false
 let examTimer
 
 let translation = validTranslation(storage.read('translation-v1', null))
+let translationStudy = validTranslationStudy(storage.read('translation-study-v1', null), translation)
 function saveTranslation() { storage.write('translation-v1', translation) }
+function saveTranslationStudy() { storage.write('translation-study-v1', translationStudy) }
+function currentTranslationRecord() {
+  return translationStudy.mode === 'exam' ? translation : translationStudy.mode === 'practice' ? translationStudy.drafts[studyQuestion(translationStudy).id] : null
+}
 function renderTranslation() {
   clearInterval(examTimer)
   if (expireTranslation(translation)) saveTranslation()
-  app.innerHTML = translationView(translation)
+  app.innerHTML = translationStudyView(translationStudy, translation)
   app.setAttribute('aria-busy', 'false')
   const clock = app.querySelector('#translation-timer')
   if (clock) examTimer = setInterval(() => {
@@ -335,13 +340,25 @@ function renderTranslation() {
     clock.textContent = timeLeft(translation.deadline)
   }, 500)
 }
-function translationAction(action) {
-  if (action === 'translation-submit' && translation && !translation.finished) {
-    if (!confirm(translation.answer.trim() ? '确定交卷？交卷后将显示参考译文。' : '尚未作答，确定交卷？')) return
-    translation.finished = true
-  } else if (action === 'translation-retry' && translation?.finished) translation = null
-  else return
+function translationAction(action, value) {
+  const mode = translationStudy.mode
+  const record = currentTranslationRecord()
+  if (action === 'translation-mode' && ['practice','memorize','exam'].includes(value)) {
+    translationStudy.mode = value
+  } else if (['translation-prev','translation-next','translation-jump'].includes(action) && mode !== 'exam') {
+    const index = mode === 'memorize' ? translationStudy.memorizeIndex : translationStudy.practiceIndex
+    studyMove(translationStudy, action === 'translation-jump' ? Number(value)-index : action === 'translation-prev' ? -1 : 1)
+  } else if (action === 'translation-submit' && record && !record.finished) {
+    if (mode === 'exam' && !confirm(record.answer.trim() ? '确定交卷？交卷后将显示参考译文。' : '尚未作答，确定交卷？')) return
+    if (mode === 'practice' && !record.answer.trim() && !confirm('尚未作答，确定查看参考译文？')) return
+    record.finished = true
+  } else if (action === 'translation-retry' && mode === 'exam' && translation?.finished) translation = null
+  else if (action === 'translation-reset' && mode === 'practice' && record?.finished) {
+    if (!confirm('重新练习本题？本题原作答将清空。')) return
+    translationStudy.drafts[studyQuestion(translationStudy).id] = {answer:'', finished:false}
+  } else return
   saveTranslation()
+  saveTranslationStudy()
   renderTranslation()
   window.scrollTo(0, 0)
 }
@@ -352,7 +369,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261229-6', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261229-7', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -636,6 +653,8 @@ app.addEventListener('submit', event => {
     event.preventDefault()
     const choice = new FormData(event.target).get('translation-choice')
     translation = startTranslation(choice, app.querySelector('#translation-minutes').value)
+    translationStudy.mode = 'exam'
+    saveTranslationStudy()
     saveTranslation()
     renderTranslation()
     app.querySelector('#translation-answer')?.focus({ preventScroll: true })
@@ -646,11 +665,14 @@ app.addEventListener('submit', event => {
   quizAction('quiz-start', app.querySelector('#quiz-minutes').value)
 })
 app.addEventListener('input', event => {
-  if (section !== 'translation' || event.target.id !== 'translation-answer' || !translation || translation.finished) return
-  if (expireTranslation(translation)) { saveTranslation(); renderTranslation(); return }
-  translation.answer = event.target.value
-  saveTranslation()
-  app.querySelector('#translation-words').textContent = wordCount(translation.answer) + ' 词'
+  if (section !== 'translation' || event.target.id !== 'translation-answer') return
+  const record = currentTranslationRecord()
+  if (!record || record.finished) return
+  if (translationStudy.mode === 'exam' && expireTranslation(translation)) { saveTranslation(); renderTranslation(); return }
+  record.answer = event.target.value
+  if (translationStudy.mode === 'exam') saveTranslation()
+  else saveTranslationStudy()
+  app.querySelector('#translation-words').textContent = wordCount(record.answer) + ' 词' 
 })
 app.addEventListener('keydown', event => {
   if (section !== 'code' || event.key !== 'Enter' || event.target.id !== 'py-stdin') return
@@ -664,7 +686,7 @@ app.addEventListener('click', event => {
   const { action, value = '', id = '' } = target.dataset
   if (action === 'toggle-sidebar') { sidebar.toggle(); return }
   if (section === 'translation') {
-    if (target.tagName === 'BUTTON') translationAction(action)
+    if (target.tagName === 'BUTTON') translationAction(action, value)
     return
   }
   if (section === 'quiz') {
