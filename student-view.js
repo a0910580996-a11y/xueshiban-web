@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261229-1'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261229-1'
-import { icon } from './icons.js?v=20261229-1'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261229-1'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261229-2'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261229-2'
+import { icon } from './icons.js?v=20261229-2'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261229-2'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -463,11 +463,23 @@ function quizPicker(catalog, scope) {
       </button>`).join('')}
     </div>`
   }
+  const englishFiles = course.id === 'english' ? [
+    { id: '', name: '全部题型', subtitle: '本学期客观题', ids: allQuestions(course) },
+    ...course.files
+  ] : []
+  const englishPicker = englishFiles.length ? `<div class="english-type-picker" role="group" aria-label="题型">
+    <div class="english-picker-heading"><strong>题型</strong><small>按需练习</small></div>
+    ${englishFiles.map(group => `<button class="english-type-button" data-action="quiz-file" data-value="${e(group.id)}" aria-pressed="${group.id === (file?.id || '')}">
+      <span class="english-type-copy"><strong>${e(group.name)}</strong><small>${e(group.subtitle)}</small></span>
+      <span class="english-type-count">${group.ids.length}<small>题</small></span>
+      ${icon('chevron-right')}
+    </button>`).join('')}
+  </div>` : ''
   return `<aside class="quiz-picker" aria-label="练习范围">
     <div class="quiz-subjects" role="group" aria-label="科目">
       ${catalog.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
-    <label>${course.id === 'english' ? '题型' : '题目文件'}<select data-action="quiz-file">${files.join('')}</select></label>${chapters}
+    ${englishPicker || `<label>题目文件<select data-action="quiz-file">${files.join('')}</select></label>${chapters}`}
     ${course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a><a class="flash-link" href="#code//memorize">${icon('library')}编程题背题 <span>直接看答案 · 35 题</span>${icon('chevron-right')}</a>` : ''}
   </aside>`
 }
@@ -551,19 +563,61 @@ function explanation(item) {
   return `<p class="quiz-basic"><strong>${e(item.topic)}</strong>　${formatAnnotated(item.basic)}</p>${reasoning}`
 }
 
+function englishParagraphLabel(item, index, paragraph = '') {
+  if (item.questionType === 'matching') return OPTION_LETTERS[index] + ' 段'
+  if (item.questionType === 'listening' && /^[MW]\s*[:：]/.test(paragraph)) return '第 ' + (index + 1) + ' 轮 · ' + (paragraph.startsWith('M') ? '男声' : '女声')
+  return '第 ' + (index + 1) + ' 段'
+}
+
+function highlightSource(text, phrases, currentBlank) {
+  const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const terms = [...new Set(phrases)].filter(Boolean).sort((a,b) => b.length - a.length)
+  if (!terms.length) return e(text)
+  const matcher = new RegExp(terms.map(escapeRegex).join('|'), 'gi')
+  let out = '', last = 0
+  for (const match of text.matchAll(matcher)) {
+    out += e(text.slice(last, match.index))
+    out += `<mark class="${match[0] === currentBlank ? 'quiz-current-blank' : 'quiz-hl'}">${e(match[0])}</mark>`
+    last = match.index + match[0].length
+  }
+  return out + e(text.slice(last))
+}
+
 function renderEnglishPassage(passage, item, reveal, memorize) {
   const listening = item.questionType === 'listening'
-  const currentBlank = item.questionType === 'cloze' ? Number(item.sourceNumber) : null
+  const cloze = item.questionType === 'cloze'
+  const currentBlank = cloze ? '[' + item.sourceNumber + '] ______' : ''
+  const evidence = reveal ? item.study?.evidence || [] : []
   const paragraphs = passage.paragraphs.map((paragraph, index) => {
-    const escaped = e(paragraph)
-    const text = currentBlank ? escaped.replace(/\[(\d+)\] ______/g, (whole, n) =>
-      Number(n) === currentBlank ? '<mark class="quiz-current-blank">' + whole + '</mark>' : whole) : escaped
-    return `<p${reveal && item.evidenceParagraph === index ? ' class="quiz-evidence-paragraph"' : ''}>${text}</p>`
+    const anchors = evidence.filter(x => x.index === index).flatMap(x => x.terms)
+    let content = paragraph
+    if (item.questionType === 'matching') content = content.replace(/^[A-O]\)\s*/, '')
+    else if (listening) content = content.replace(/^[MW]\s*[:：]\s*/, '')
+    const terms = [...anchors, ...(currentBlank && content.includes(currentBlank) ? [currentBlank] : [])]
+    const label = englishParagraphLabel(item,index,paragraph)
+    return `<div class="english-passage-paragraph${anchors.length ? ' quiz-evidence-paragraph' : ''}">
+      <div class="english-paragraph-tag">${e(label)}${anchors.length ? ' <span>本题定位</span>' : ''}</div>
+      <p>${highlightSource(content,terms,currentBlank)}</p>
+    </div>`
   }).join('')
-  return `<details class="quiz-passage"${!listening && !memorize ? ' open' : ''}>
-    <summary>${listening ? '听力原文' : '阅读原文 / 词库上下文'} · ${e(passage.title)}</summary>
+  const open = !listening && !cloze && !memorize && !reveal
+  return `<details class="quiz-passage"${open ? ' open' : ''}>
+    <summary><span class="english-passage-summary">${listening ? '完整听力原文' : '完整阅读原文'}<small>${e(passage.title)}${reveal ? ' · 已标注本题重点' : ''}</small></span>${icon('chevron-down')}</summary>
     <div class="quiz-passage-text" tabindex="0" aria-label="${listening ? '听力原文' : '阅读原文'}">${paragraphs}</div>
   </details>`
+}
+
+function renderEnglishStudy(item, passage) {
+  const study = item.study
+  if (!study) return explanation(item)
+  const evidence = study.evidence.map(x => `<div class="english-evidence"><span class="english-evidence-label">${e(englishParagraphLabel(item, x.index, passage?.paragraphs?.[x.index]))}</span><p lang="en">${formatAnnotated(x.quote.replace(/^[A-O]\)\s*/, ''))}</p></div>`).join('')
+  const wrong = study.wrong?.length ? `<div class="english-study-section"><h4>为什么不选其他项</h4><ul class="english-distractors">${study.wrong.map(x => `<li><span class="english-distractor-letter">${e(x.letter)}</span><span>${e(x.reason)}</span></li>`).join('')}</ul></div>` : ''
+  return `<div class="english-study"><div class="english-study-section"><h4>题意 / 句意</h4><p>${e(study.translation)}</p></div>
+    <div class="english-study-section"><h4>原文定位</h4>${evidence}</div>
+    <div class="english-study-section"><h4>为什么选 ${e(item.answer)}</h4><p>${e(study.reason)}</p></div>
+    ${wrong}
+    <div class="english-memory"><strong>记忆线索</strong><span>${formatAnnotated(item.tip)}</span></div>
+  </div>`
 }
 
 function quizQuestion(scope, stats) {
@@ -598,15 +652,18 @@ function quizQuestion(scope, stats) {
   }).join('')
   const passage = course.passages?.[item.passage]
   const listening = item.questionType === 'listening'
+  const cloze = item.questionType === 'cloze'
+  const clozeContext = cloze && item.study ? item.study.evidence[0].quote.replace(/⟦[^⟦⟧]+⟧/, '[' + item.sourceNumber + '] ______') : ''
+  const contextPanel = clozeContext ? `<div class="english-context"><span>第 ${item.sourceNumber} 空 · 原句</span><p lang="en">${highlightSource(clozeContext, ['[' + item.sourceNumber + '] ______'], '[' + item.sourceNumber + '] ______')}</p></div>` : ''
   const passageView = passage && (!listening || reveal) ? renderEnglishPassage(passage, item, reveal, memorize) : ''
   const correct = sameAnswer(pick, item.answer)
   const wrong = Boolean(pick) && !correct
   const feedback = !pick ? `未作答 · 正确答案 ${item.answer}` : correct ? `答对了 · 正确答案 ${item.answer}` : `正确答案 ${item.answer}`
   const reason = reveal ? `<section class="quiz-reason${wrong || !pick ? ' is-wrong' : ''}" tabindex="-1" aria-label="答案解析">
     <h3>${icon(correct ? 'quiz' : 'alert')}${feedback}</h3>
-    ${item.why ? explanation(item) : ''}
-    ${item.tip ? '<p class="quiz-tip"><strong>记忆要点</strong>　' + formatAnnotated(item.tip) + '</p>' : ''}
-    ${listening ? passageView : ''}
+    ${item.study ? renderEnglishStudy(item, passage) : (item.why ? explanation(item) : '')}
+    ${!item.study && item.tip ? '<p class="quiz-tip"><strong>记忆要点</strong>　' + formatAnnotated(item.tip) + '</p>' : ''}
+    ${item.study ? passageView : (listening ? passageView : '')}
     ${scope.mistake ? mistakeNote() : mistakeAdd()}
   </section>` : ''
   const next = memorize
@@ -616,7 +673,7 @@ function quizQuestion(scope, stats) {
   const confirm = multi && !exam && !reveal
     ? `<button class="button button--primary" data-action="quiz-answer" data-value="submit" ${draft ? '' : 'disabled'}>确认答案</button>`
     : ''
-  return `<div class="quiz-card quiz-question${memorize ? ' quiz-memorize' : ''}">
+  return `<div class="quiz-card quiz-question${memorize ? ' quiz-memorize' : ''}${item.study ? ' english-question' : ''}">
     <div class="quiz-meta"><span><b>${session.index + 1}</b> / ${order.length}</span>
     <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
     ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span>答对 ${stats.correct} 题</span>`}</div>
@@ -624,7 +681,7 @@ function quizQuestion(scope, stats) {
     <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${e(item.stem)}</h2>
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
-    ${listening ? '<p class="quiz-note">原音频见 <a href="files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip" download>本学期英语资料包</a>；作答后查看听力原文和定位解析。</p>' : passageView}
+    ${listening ? '<p class="english-audio-note">原音频：<a href="files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip" download>下载课程资料包</a> · 答后定位原文</p>' : (contextPanel + (!reveal ? passageView : ''))}
     <div class="quiz-options${item.questionType === 'cloze' || item.questionType === 'matching' ? ' quiz-options--bank' : ''}" role="group" aria-label="${typeLabel}">${options}</div>
     ${multi && !exam && !reveal ? `<p class="quiz-note">多选题，全部选对才算对。选好后点确认答案。</p>` : ''}
     ${reason}
