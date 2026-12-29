@@ -1,7 +1,7 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261229-2'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261229-2'
-import { icon } from './icons.js?v=20261229-2'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261229-2'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261229-3'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261229-3'
+import { icon } from './icons.js?v=20261229-3'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261229-3'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -467,12 +467,10 @@ function quizPicker(catalog, scope) {
     { id: '', name: '全部题型', subtitle: '本学期客观题', ids: allQuestions(course) },
     ...course.files
   ] : []
-  const englishPicker = englishFiles.length ? `<div class="english-type-picker" role="group" aria-label="题型">
-    <div class="english-picker-heading"><strong>题型</strong><small>按需练习</small></div>
-    ${englishFiles.map(group => `<button class="english-type-button" data-action="quiz-file" data-value="${e(group.id)}" aria-pressed="${group.id === (file?.id || '')}">
-      <span class="english-type-copy"><strong>${e(group.name)}</strong><small>${e(group.subtitle)}</small></span>
-      <span class="english-type-count">${group.ids.length}<small>题</small></span>
-      ${icon('chevron-right')}
+  const englishPicker = englishFiles.length ? `<div class="quiz-chapters english-type-picker" role="group" aria-label="题型">
+    <p>题型<span>题数</span></p>
+    ${englishFiles.map((group, index) => `<button data-action="quiz-file" data-value="${e(group.id)}" aria-pressed="${group.id === (file?.id || '')}">
+      ${index ? `<span>${String(index).padStart(2,'0')}</span>` : icon('library')}${e(group.name)}<small>${group.ids.length} 题</small>
     </button>`).join('')}
   </div>` : ''
   return `<aside class="quiz-picker" aria-label="练习范围">
@@ -601,7 +599,7 @@ function renderEnglishPassage(passage, item, reveal, memorize) {
     </div>`
   }).join('')
   const open = !listening && !cloze && !memorize && !reveal
-  return `<details class="quiz-passage"${open ? ' open' : ''}>
+  return `<details class="quiz-passage${reveal ? ' english-source-after' : ''}"${open ? ' open' : ''}>
     <summary><span class="english-passage-summary">${listening ? '完整听力原文' : '完整阅读原文'}<small>${e(passage.title)}${reveal ? ' · 已标注本题重点' : ''}</small></span>${icon('chevron-down')}</summary>
     <div class="quiz-passage-text" tabindex="0" aria-label="${listening ? '听力原文' : '阅读原文'}">${paragraphs}</div>
   </details>`
@@ -609,15 +607,12 @@ function renderEnglishPassage(passage, item, reveal, memorize) {
 
 function renderEnglishStudy(item, passage) {
   const study = item.study
-  if (!study) return explanation(item)
-  const evidence = study.evidence.map(x => `<div class="english-evidence"><span class="english-evidence-label">${e(englishParagraphLabel(item, x.index, passage?.paragraphs?.[x.index]))}</span><p lang="en">${formatAnnotated(x.quote.replace(/^[A-O]\)\s*/, ''))}</p></div>`).join('')
-  const wrong = study.wrong?.length ? `<div class="english-study-section"><h4>为什么不选其他项</h4><ul class="english-distractors">${study.wrong.map(x => `<li><span class="english-distractor-letter">${e(x.letter)}</span><span>${e(x.reason)}</span></li>`).join('')}</ul></div>` : ''
-  return `<div class="english-study"><div class="english-study-section"><h4>题意 / 句意</h4><p>${e(study.translation)}</p></div>
-    <div class="english-study-section"><h4>原文定位</h4>${evidence}</div>
-    <div class="english-study-section"><h4>为什么选 ${e(item.answer)}</h4><p>${e(study.reason)}</p></div>
-    ${wrong}
-    <div class="english-memory"><strong>记忆线索</strong><span>${formatAnnotated(item.tip)}</span></div>
-  </div>`
+  if (!study?.bridge) return explanation(item)
+  const evidence = (study.focus || study.evidence).map(x =>
+    `<p class="quiz-why-p english-proof"><strong>${e(englishParagraphLabel(item,x.index,passage?.paragraphs?.[x.index]))}</strong>　<span lang="en">${formatAnnotated(x.quote.replace(/^[A-O]\)\s*/, ''))}</span></p>`
+  ).join('')
+  return `<div class="english-compact"><p class="english-proof-title"><strong>原文定位</strong></p>${evidence}
+    <p class="quiz-why-p english-bridge"><strong>讲解</strong>　${formatAnnotated(study.bridge)}</p></div>`
 }
 
 function quizQuestion(scope, stats) {
@@ -681,7 +676,7 @@ function quizQuestion(scope, stats) {
     <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${e(item.stem)}</h2>
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
-    ${listening ? '<p class="english-audio-note">原音频：<a href="files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip" download>下载课程资料包</a> · 答后定位原文</p>' : (contextPanel + (!reveal ? passageView : ''))}
+    ${listening ? '<p class="english-audio-note">原音频：<a href="files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip" download>下载课程资料包</a></p>' : (contextPanel + (!reveal ? passageView : ''))}
     <div class="quiz-options${item.questionType === 'cloze' || item.questionType === 'matching' ? ' quiz-options--bank' : ''}" role="group" aria-label="${typeLabel}">${options}</div>
     ${multi && !exam && !reveal ? `<p class="quiz-note">多选题，全部选对才算对。选好后点确认答案。</p>` : ''}
     ${reason}
