@@ -1127,3 +1127,31 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .layout.sidebar-is-hidden,
 .quiz-layout:not(.in-session).sidebar-is-hidden,
 .py-layout.sidebar-is-hidden { grid-template-columns: minmax(0, 1fr); }
+
+/* Translation uses the same study-card design; a single full-width editor is usable on phones. */
+body[data-section="translation"] .class-switch { display: none; }
+.translation-hidden-shortcut { display: none; }
+.sidebar-is-hidden .translation-hidden-shortcut { display: block; }
+.translation-card { display: grid; gap: 16px; }
+.translation-card .quiz-meta { margin-bottom: 0; }
+.translation-title { margin: 0; }
+.translation-prompt { font-size: clamp(16px, 2vw, 18px); line-height: 1.95; background: var(--surface-2); border: 1px solid var(--line); padding: 16px; border-radius: 12px; }
+.translation-choices { min-width: 0; border: 0; padding: 0; display: grid; gap: 8px; }
+.translation-choices legend { font-weight: 600; padding-bottom: 8px; }
+.translation-choices label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.translation-choices label:has(input:checked) { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-strong); }
+.translation-choices input[type=radio] { width: 18px; height: 18px; flex: none; accent-color: var(--brand); }
+.translation-card .translation-label { display: flex; justify-content: space-between; font-size: 15px; font-weight: 650; }
+.translation-label span, .translation-review small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+#translation-answer { width: 100%; min-height: 250px; resize: vertical; font: 16px/1.8 var(--font-sans, sans-serif); color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: 12px; padding: 14px; }
+#translation-answer:focus { outline: 2px solid var(--brand); outline-offset: 2px; }
+.translation-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.translation-actions .button { margin-left: auto; }
+.translation-review { display: grid; gap: 14px; }
+.translation-response, .translation-reference { min-width: 0; padding: 16px; border-radius: 12px; line-height: 1.8; }
+.translation-response { border: 1px solid var(--line); background: var(--surface-2); }
+.translation-reference { margin: 0; }
+.translation-response h3 { font-size: 16px; margin-bottom: 8px; }
+.translation-response p { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 10px; }
+.translation-reference p { margin-bottom: 10px; }
+@media (min-width: 780px) { .translation-review { grid-template-columns: 1fr 1fr; } }

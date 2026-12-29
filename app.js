@@ -1,12 +1,13 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261229-5'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261229-5'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261229-5'
-import { icon } from './icons.js?v=20261229-5'
-import { renderAdmin } from './admin.js?v=20261229-5'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261229-5'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261229-6'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261229-6'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261229-6'
+import { icon } from './icons.js?v=20261229-6'
+import { renderAdmin } from './admin.js?v=20261229-6'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261229-6'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261229-5'
-import { createSidebarController } from './sidebar.js?v=20261229-5'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261229-6'
+import { translationView, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261229-6'
+import { createSidebarController } from './sidebar.js?v=20261229-6'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -81,6 +82,15 @@ function route() {
     window.scrollTo(0, 0)
     return
   }
+  if (name === 'translation') {
+    if (dialog.open) closeDetail(true)
+    dismissGate()
+    section = name
+    setChrome()
+    renderTranslation()
+    window.scrollTo(0, 0)
+    return
+  }
   if (name === 'code') {
     if (dialog.open) closeDetail(true)
     dismissGate()
@@ -107,11 +117,11 @@ function setChrome() {
   document.body.dataset.section = section
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === section
-    const on = active || (section === 'code' && link.dataset.nav === 'quiz')
+    const on = active || (['code', 'translation'].includes(section) && link.dataset.nav === 'quiz')
     link.classList.toggle('is-active', on)
     if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current')
   })
-  const label = section === 'admin' ? '管理' : section === 'quiz' ? '刷题' : section === 'code' ? '编程实操' : SECTIONS[section].label
+  const label = section === 'admin' ? '管理' : section === 'quiz' ? '刷题' : section === 'code' ? '编程实操' : section === 'translation' ? '翻译模拟考试' : SECTIONS[section].label
   document.title = `${label} · 学事板`
   updateBadges()
 }
@@ -312,13 +322,37 @@ let examSetup = false
 let flipped = false
 let examTimer
 
+let translation = validTranslation(storage.read('translation-v1', null))
+function saveTranslation() { storage.write('translation-v1', translation) }
+function renderTranslation() {
+  clearInterval(examTimer)
+  if (expireTranslation(translation)) saveTranslation()
+  app.innerHTML = translationView(translation)
+  app.setAttribute('aria-busy', 'false')
+  const clock = app.querySelector('#translation-timer')
+  if (clock) examTimer = setInterval(() => {
+    if (expireTranslation(translation)) { saveTranslation(); renderTranslation(); toast('时间到，已自动交卷。'); return }
+    clock.textContent = timeLeft(translation.deadline)
+  }, 500)
+}
+function translationAction(action) {
+  if (action === 'translation-submit' && translation && !translation.finished) {
+    if (!confirm(translation.answer.trim() ? '确定交卷？交卷后将显示参考译文。' : '尚未作答，确定交卷？')) return
+    translation.finished = true
+  } else if (action === 'translation-retry' && translation?.finished) translation = null
+  else return
+  saveTranslation()
+  renderTranslation()
+  window.scrollTo(0, 0)
+}
+
 async function loadQuiz() {
   if (!quizCatalog) {
     app.setAttribute('aria-busy', 'true')
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261229-5', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261229-6', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -343,7 +377,11 @@ function openQuizFile() {
     toast('已保留本轮记录，点“返回练习”后打开所选资料。')
     return
   }
-  if (selectQuizFile(quizCatalog, quiz, id, file)) {
+  if (!file && quizCatalog.some(course => course.id === id)) {
+    Object.assign(quiz, { course: id, file: '', chapter: '' })
+    examSetup = false
+    storage.write('quiz-v1', quiz)
+  } else if (selectQuizFile(quizCatalog, quiz, id, file)) {
     examSetup = false
     storage.write('quiz-v1', quiz)
   } else toast('未找到对应练习，请在题目文件中选择。')
@@ -594,9 +632,25 @@ function quizAction(action, value) {
 }
 
 app.addEventListener('submit', event => {
+  if (section === 'translation' && event.target.id === 'translation-setup') {
+    event.preventDefault()
+    const choice = new FormData(event.target).get('translation-choice')
+    translation = startTranslation(choice, app.querySelector('#translation-minutes').value)
+    saveTranslation()
+    renderTranslation()
+    app.querySelector('#translation-answer')?.focus({ preventScroll: true })
+    return
+  }
   if (event.target.id !== 'exam-setup') return
   event.preventDefault()
   quizAction('quiz-start', app.querySelector('#quiz-minutes').value)
+})
+app.addEventListener('input', event => {
+  if (section !== 'translation' || event.target.id !== 'translation-answer' || !translation || translation.finished) return
+  if (expireTranslation(translation)) { saveTranslation(); renderTranslation(); return }
+  translation.answer = event.target.value
+  saveTranslation()
+  app.querySelector('#translation-words').textContent = wordCount(translation.answer) + ' 词'
 })
 app.addEventListener('keydown', event => {
   if (section !== 'code' || event.key !== 'Enter' || event.target.id !== 'py-stdin') return
@@ -609,6 +663,10 @@ app.addEventListener('click', event => {
   if (!target || !app.contains(target)) return
   const { action, value = '', id = '' } = target.dataset
   if (action === 'toggle-sidebar') { sidebar.toggle(); return }
+  if (section === 'translation') {
+    if (target.tagName === 'BUTTON') translationAction(action)
+    return
+  }
   if (section === 'quiz') {
     if (target.tagName === 'BUTTON') quizAction(action, value)
     return
@@ -676,7 +734,7 @@ async function load() {
   } catch (error) {
     state.error = error instanceof TypeError ? '网络连接不稳定，内容暂时无法加载。' : error.message
   }
-  if (section === 'quiz') updateBadges()
+  if (['quiz', 'translation'].includes(section)) updateBadges()
   else if (section !== 'admin') { section = null; route() }
 }
 
