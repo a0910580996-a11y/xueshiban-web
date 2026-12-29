@@ -1,6 +1,7 @@
-import { escapeHtml as e } from './domain.js?v=20261229-3'
-import { formatAnnotated } from './student-view.js?v=20261229-3'
-import { icon } from './icons.js?v=20261229-3'
+import { escapeHtml as e } from './domain.js?v=20261229-4'
+import { formatAnnotated } from './student-view.js?v=20261229-4'
+import { icon } from './icons.js?v=20261229-4'
+import { sidebarTitle } from './sidebar.js?v=20261229-4'
 
 const KEYS = [
   ['缩进', '    '], ['"', '"'], ["'", "'"], ['(', '('], [')', ')'], ['[', '['], [']', ']'],
@@ -52,7 +53,7 @@ function listHtml(bank, currentId, passed, memorize = false) {
     if (!group) chapters.push(group = { chapter: q.chapter, title: q.chapterTitle, items: [] })
     group.items.push(q)
   }
-  return `<aside class="py-nav" aria-label="编程题目">${chapters.map(group => `<section><h2>${e(group.title)}</h2>${group.items.map(q => `<a href="${codeHref(q.id, memorize)}" class="py-nav-item${q.id === currentId ? ' is-current' : ''}${passed[q.id] ? (memorize ? ' is-seen' : ' is-pass') : ''}" ${q.id === currentId ? 'aria-current="page"' : ''}><span>${e(q.no)}</span><div class="py-nav-label"><div>${e(q.title)}</div>${typeBadge(q)}${memorize && passed[q.id] ? '<small class="py-seen-label">已浏览</small>' : ''}</div></a>`).join('')}</section>`).join('')}</aside>`
+  return `<aside id="study-sidebar" class="py-nav" aria-label="编程题目">${chapters.map(group => `<section><h2>${e(group.title)}</h2>${group.items.map(q => `<a href="${codeHref(q.id, memorize)}" class="py-nav-item${q.id === currentId ? ' is-current' : ''}${passed[q.id] ? (memorize ? ' is-seen' : ' is-pass') : ''}" ${q.id === currentId ? 'aria-current="page"' : ''}><span>${e(q.no)}</span><div class="py-nav-label"><div>${e(q.title)}</div>${typeBadge(q)}${memorize && passed[q.id] ? '<small class="py-seen-label">已浏览</small>' : ''}</div></a>`).join('')}</section>`).join('')}</aside>`
 }
 
 export function pythonHome(bank, passed = {}, memorize = false) {
@@ -60,7 +61,7 @@ export function pythonHome(bank, passed = {}, memorize = false) {
   const count = bank.questions.filter(q => passed[q.id]).length
   return `<div class="page py-lab" data-kind="code">
     <section class="page-head"><div class="page-art" aria-hidden="true"></div>
-      <div class="container"><h1 class="page-title">${memorize ? '编程题 · 背题模式' : '编程实操'}</h1>
+      <div class="container">${sidebarTitle(memorize ? '编程题 · 背题模式' : '编程实操')}
       <p class="page-summary">Python语言程序设计 · 第2–7章 · ${bank.questions.length} 题</p></div>
     </section>
     <div class="container py-layout">
@@ -94,7 +95,7 @@ export function pythonQuestion(bank, question, state) {
   const sampleOut = [question.sampleOutput || '', question.sampleFiles ? Object.entries(question.sampleFiles).map(([name, text]) => `${name}：\n${text}`).join('\n') : ''].filter(Boolean).join('\n')
   return `<div class="page py-lab" data-kind="code">
     <section class="page-head"><div class="page-art" aria-hidden="true"></div>
-      <div class="container"><h1 class="page-title">${e(question.title)}</h1>
+      <div class="container">${sidebarTitle(question.title)}
       <p class="page-summary">${e(question.chapterTitle)} · 第 ${e(question.no)} 题 · ${e(questionType(question).label)}</p></div>
     </section>
     <div class="container py-layout">
