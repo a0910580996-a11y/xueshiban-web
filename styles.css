@@ -1155,3 +1155,23 @@ body[data-section="translation"] .class-switch { display: none; }
 .translation-response p { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 10px; }
 .translation-reference p { margin-bottom: 10px; }
 @media (min-width: 780px) { .translation-review { grid-template-columns: 1fr 1fr; } }
+
+/* Match the existing quiz mode switch and keep sentence pairs readable without horizontal scrolling. */
+.translation-card .translation-align { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.translation-align h3, .translation-align summary { font-size: 15px; font-weight: 650; color: var(--brand-strong); }
+.translation-align summary { cursor: pointer; padding: 4px 0; }
+.translation-pairs { display: grid; gap: 10px; margin-top: 10px; }
+.translation-pair { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px; padding: 12px; border-radius: 10px; background: var(--surface-2); }
+.translation-pair-number { color: var(--ink-2); font-size: 12px; padding-top: 4px; white-space: nowrap; }
+.translation-pair-cn, .translation-pair-en, .translation-full { font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
+.translation-pair-en { color: var(--brand-strong); padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--line); }
+.translation-full { margin-top: 10px; }
+.translation-dots { display: flex; gap: 6px; }
+.translation-dots .button { min-width: 38px; padding: 6px; }
+.translation-dots [aria-pressed=true] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.translation-chunks { display: grid; gap: 6px; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--line); }
+.translation-chunk { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--brand-soft); }
+.translation-chunk-index { font-size: 12px; color: var(--brand-strong); font-weight: 650; }
+.translation-chunk p { color: var(--brand-strong); font-size: 16px; line-height: 1.6; font-weight: 550; }
+.translation-chunk small { font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+@media(max-width:480px) { .translation-pair { grid-template-columns: 1fr; gap: 4px; padding: 10px; } .translation-pair-number { padding:0; } }
