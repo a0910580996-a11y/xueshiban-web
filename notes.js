@@ -1,4 +1,4 @@
-import { escapeHtml as e } from './domain.js?v=20261229-2'
+import { escapeHtml as e } from './domain.js?v=20261229-3'
 
 export const NOTE_KEY = 'xueshiban:question-notes-v1'
 export function readNotes(store = globalThis.localStorage) {

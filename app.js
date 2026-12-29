@@ -1,11 +1,11 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261229-2'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261229-2'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261229-2'
-import { icon } from './icons.js?v=20261229-2'
-import { renderAdmin } from './admin.js?v=20261229-2'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261229-2'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261229-3'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261229-3'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261229-3'
+import { icon } from './icons.js?v=20261229-3'
+import { renderAdmin } from './admin.js?v=20261229-3'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261229-3'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261229-2'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261229-3'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -314,7 +314,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261229-2', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261229-3', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
