@@ -9,7 +9,7 @@ const scope = state => quizScope(catalog, state)
 const view = state => quizView(catalog, scope(state), false)
 
 test('题库的选项、答案、考点、推理与记忆提示完整，文件题号唯一且覆盖全部题目', () => {
-  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 633, 613]])
+  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 633, 613], ['english', 129, 129]])
   const psych = catalog.find(c => c.id === 'psychology')
   assert.equal(new Set(allQuestions(psych).map(id => psych.questions[id].stem)).size, 235)
   const gangyao = catalog.find(c => c.id === 'gangyao')
@@ -33,9 +33,15 @@ test('题库的选项、答案、考点、推理与记忆提示完整，文件�
       }
       if (id.startsWith('r')) assert.ok(course.questions[id].ref, id)
       const judge = isJudge(item)
-      assert.equal(item.options.length, judge ? 2 : 4, id)
-      assert.equal(new Set(item.options).size, judge ? 2 : 4, id)
-      assert.match(item.answer, item.kind === 'multi' ? /^[A-D]{1,4}$/ : /^[A-D]$/)
+      if (course.id === 'english') {
+        assert.equal(item.options.length, item.questionType === 'cloze' ? 15 : item.questionType === 'matching' ? (item.passage === 'matching-3' ? 9 : 10) : 4, id)
+        assert.match(item.answer, /^[A-O]$/)
+        assert.ok(item.options[item.answer.charCodeAt(0) - 65], id)
+      } else {
+        assert.equal(item.options.length, judge ? 2 : 4, id)
+        assert.match(item.answer, item.kind === 'multi' ? /^[A-D]{1,4}$/ : /^[A-D]$/)
+      }
+      assert.equal(new Set(item.options).size, item.options.length, id)
       if (course.id === 'python') assert.ok(item.basic.trim(), id)
       if (item.code) assert.ok(item.why.split('\n').length >= 2, id)
       for (const text of [item.stem, ...item.options, item.topic, item.why, item.tip]) {
@@ -146,6 +152,8 @@ test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆�
   const { materials } = JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8'))
   const state = { ...initialQuiz(), course: 'psychology' }
   const links = {
+    'material-english3-review-word': ['english/reading','english/cloze','english/matching','english/listening'],
+    'material-00fe07334100fa3f': ['english/reading'],
     'material-python-current-choice': ['python/book'], 'material-python-current-mock': ['python/o', 'python/p'],
     'material-db155f4d9e5faf62': ['psychology/b'], 'material-78ff7821bad42e36': ['psychology/b'],
     'material-c8c8237a82f4fb2b': ['psychology/class'], 'material-d3388503a077d085': ['psychology/review', 'psychology/cards'],
@@ -154,6 +162,7 @@ test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆�
     'material-388fa737874c2a33': ['gangyao/exercise']
   }
   const sizes = {
+    'english/reading':30, 'english/cloze':40, 'english/matching':30, 'english/listening':29,
     'python/book': 130, 'python/o': 20, 'python/p': 20,
     'psychology/b': 15, 'psychology/class': 50, 'psychology/review': 232, 'psychology/cards': 112,
     'gangyao/class-single': 175, 'gangyao/class-multi': 137, 'gangyao/review-single': 161,
@@ -855,7 +864,7 @@ test('背题模式覆盖四科、单选多选判断与原彩色解析，不修�
       assert.match(html, /class="quiz-reason"/)
       assert.match(html, /<mark class="quiz-hl">/)
       assert.doesNotMatch(html, /未作答 · 正确答案|quiz-reason is-wrong|去未答题|确认答案/)
-      for (const [, letter, pressed] of html.matchAll(/data-action="quiz-answer" data-value="([A-D])" aria-pressed="(true|false)"/g)) {
+      for (const [, letter, pressed] of html.matchAll(/data-action="quiz-answer" data-value="([A-O])" aria-pressed="(true|false)"/g)) {
         assert.equal(pressed === 'true', normalizeAnswer(item.answer).includes(letter), `${course.id}/${current.id}/${letter}`)
       }
       const practiceState = { ...initialQuiz(), course: course.id }
@@ -933,4 +942,43 @@ test('已经做完的一组仍可进入背题；模拟考试不泄漏答案，�
   const exam = scope(state)
   assert.equal(exam.memorize, false)
   assert.doesNotMatch(view(state), /quiz-reason|quiz-memorize/)
+})
+
+test('大学英语原题四类共129题，参考答案独立核对，题库来源和阅读材料完整', () => {
+ const english = catalog.find(c => c.id === 'english')
+ assert.deepEqual(english.files.map(f => [f.id,f.ids.length,f.ids.map(id=>english.questions[id].answer).join('')]), [
+ ['listening',29,'CBCBCDADBBCADCADACBACBADACCDD'],
+ ['cloze',40,'IHBDOFNEAJFNKDBLJIGOEGNBMCHAFIBHLNFJECKA'],
+ ['matching',30,'FCAHBDEIGJCBIEAGHDJFBDIGECAHFD'],
+ ['reading',30,'BBCADDBABCBADBCDBCABBCBADBABCD']])
+ for (const item of Object.values(english.questions)) {
+  assert.ok(english.passages[item.passage].paragraphs.length)
+  assert.match(item.ref,/第[1-6]次作业/)
+  assert.doesNotMatch(item.stem,/（[A-O]）|【[A-O]】/)
+  if (item.questionType==='cloze') assert.doesNotMatch(english.passages[item.passage].paragraphs.join(' '), /【[A-O]】/)
+ }
+})
+test('英语选择支持A至O、越界无效、原文不提前泄露听力答案', () => {
+ const state={...initialQuiz(),course:'english',file:'cloze'}
+ let current=scope(state)
+ assert.match(view(state),/\[1\] ______/)
+ assert.match(view(state),/data-value="O"/)
+ assert.doesNotMatch(view(state),/quiz-reason/)
+ answerQuestion(state,current,'Z')
+ assert.equal(summarize(scope(state)).answered,0)
+ answerQuestion(state,current,'I')
+ assert.equal(summarize(scope(state)).correct,1)
+ assert.match(view(state),/正确答案 I/)
+ state.file='matching'
+ current=scope(state)
+ answerQuestion(state,current,'O')
+ assert.equal(summarize(scope(state)).answered,0)
+ answerQuestion(state,current,'F')
+ assert.equal(summarize(scope(state)).correct,1)
+ assert.match(view(state),/quiz-evidence-paragraph/)
+ state.file='listening'
+ assert.doesNotMatch(view(state),/become fully effective/)
+ answerQuestion(state,scope(state),'C')
+ assert.match(view(state),/become fully effective/)
+ assert.match(view(state),/听力原文/)
 })
