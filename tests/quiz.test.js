@@ -1013,8 +1013,8 @@ test('英语题型导航不重复数量或暴露内部编号，听力全文分�
  answerQuestion(state,scope(state),'C')
  html=view(state)
  assert.match(html,/原文定位/)
- assert.match(html,/为什么选 C/)
- assert.match(html,/为什么不选其他项/)
+ assert.match(html,/讲解/); assert.match(html,/come into effect/)
+ assert.doesNotMatch(html,/为什么不选其他项|题意 \/ 句意|english-distractors|记忆线索/)
  assert.match(html,/完整听力原文/)
  assert.match(html,/english-paragraph-tag/)
  assert.match(html,/quiz-evidence-paragraph/)
@@ -1023,8 +1023,25 @@ test('英语题型导航不重复数量或暴露内部编号，听力全文分�
  state.file='cloze';html=view(state)
  assert.match(html,/english-context/)
  assert.match(html,/quiz-current-blank/)
- assert.doesNotMatch(html,/influence【I】|class="english-study"/)
+ assert.doesNotMatch(html,/influence【I】|class="english-compact"/)
  answerQuestion(state,scope(state),'I')
- assert.match(view(state),/为什么选 I/)
+ assert.match(view(state),/want to \+ 动词原形/)
  assert.match(view(state),/原文定位/)
+})
+
+test('129道英语题各有单条记忆推理，无多余栏目，保留短原文真实定位',()=>{
+ const english=catalog.find(c=>c.id==='english')
+ for(const [id,q] of Object.entries(english.questions)){
+   assert.ok(q.study.bridge.length>=18 && q.study.bridge.length<=140,id)
+   assert.match(q.study.bridge,/⟦[^⟧]+⟧/,id)
+   assert.ok(q.study.focus.every(x=>x.quote.includes('⟦') && x.index<english.passages[q.passage].paragraphs.length),id)
+ }
+ const state={...initialQuiz(),course:'english',file:'listening',memorize:true}
+ const html=view(state)
+ assert.match(html,/class="english-compact"/)
+ assert.match(html,/原文定位/)
+ assert.match(html,/major steps forward/)
+ assert.match(html,/become fully effective/)
+ assert.match(html,/come into effect/)
+ assert.doesNotMatch(html,/english-study-section|为什么不选其他项|english-memory/)
 })
