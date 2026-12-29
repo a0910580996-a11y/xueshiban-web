@@ -1,7 +1,8 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261229-3'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261229-3'
-import { icon } from './icons.js?v=20261229-3'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261229-3'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261229-4'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261229-4'
+import { icon } from './icons.js?v=20261229-4'
+import { sidebarTitle } from './sidebar.js?v=20261229-4'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261229-4'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -41,7 +42,7 @@ export function studentView(data, state, kind, now = new Date()) {
     </div>
   </section>
   <div class="container layout">
-    <aside class="layout-aside" data-region="facets">${parts.facets}</aside>
+    <aside id="study-sidebar" class="layout-aside" data-region="facets">${parts.facets}</aside>
     <div class="layout-main" data-region="body">${parts.body}</div>
   </div>
 </div>`
@@ -55,7 +56,7 @@ export function regions(data, state, kind, now = new Date()) {
 function pageHead(kind, all, state, now) {
   const scope = state.classId && state.classId !== 'all' ? ` · ${classLabel(state.classId)}` : ''
   return `<p class="page-kicker">${icon('calendar')}<span>${e(formatDate(shanghaiDate(now), { weekday: true, now }))}${e(scope)}</span></p>
-<h1 class="page-title">${SECTIONS[kind].label}</h1>
+${sidebarTitle(SECTIONS[kind].label)}
 <p class="page-summary">${summary(kind, all, state, now)}</p>`
 }
 
@@ -473,7 +474,7 @@ function quizPicker(catalog, scope) {
       ${index ? `<span>${String(index).padStart(2,'0')}</span>` : icon('library')}${e(group.name)}<small>${group.ids.length} 题</small>
     </button>`).join('')}
   </div>` : ''
-  return `<aside class="quiz-picker" aria-label="练习范围">
+  return `<aside id="study-sidebar" class="quiz-picker" aria-label="练习范围">
     <div class="quiz-subjects" role="group" aria-label="科目">
       ${catalog.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
@@ -746,7 +747,7 @@ export function quizView(catalog, scope, setup, flipped = false, review = '') {
   const subtitle = [shortCourse(course.subject), file?.label || (course.files.length === 1 ? course.files[0].label : '全部文件'), chapter && course.chapters[Number(chapter) - 1]].filter(Boolean).join(' · ')
   return `<div class="page quiz" data-kind="quiz">
     <section class="page-head"><div class="page-art" aria-hidden="true"></div>
-      <div class="container"><h1 class="page-title">${title}</h1>
+      <div class="container">${sidebarTitle(title, !session.mode)}
       ${session.mode ? `<p class="page-summary">${e(subtitle)}</p>` : ''}</div>
     </section>
     <div class="container quiz-layout${session.mode ? ' in-session' : ''}">

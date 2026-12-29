@@ -1,4 +1,5 @@
 const paths = {
+  sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/>',
   quiz: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.75 2.75L16.5 9"/>',
   homework: '<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 4.5v-.6c0-.8.6-1.4 1.4-1.4h3.2c.8 0 1.4.6 1.4 1.4v.6"/><path d="M8.8 12.6l2.3 2.3 4.2-4.4"/>',
   notice: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5l1.5-1.5z"/><path d="M10 20.5h4"/>',

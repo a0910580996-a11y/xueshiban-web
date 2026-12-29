@@ -1,11 +1,12 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261229-3'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261229-3'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261229-3'
-import { icon } from './icons.js?v=20261229-3'
-import { renderAdmin } from './admin.js?v=20261229-3'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261229-3'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261229-4'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261229-4'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261229-4'
+import { icon } from './icons.js?v=20261229-4'
+import { renderAdmin } from './admin.js?v=20261229-4'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261229-4'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261229-3'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261229-4'
+import { createSidebarController } from './sidebar.js?v=20261229-4'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -25,6 +26,7 @@ const storage = {
   read(key, fallback) { try { return JSON.parse(localStorage.getItem('xueshiban:' + key)) ?? fallback } catch { return fallback } },
   write(key, value) { try { localStorage.setItem('xueshiban:' + key, JSON.stringify(value)); return true } catch { toast('浏览器未允许保存，本次操作在关闭页面后可能丢失。'); return false } }
 }
+const sidebar = createSidebarController(app, storage)
 const state = { data: null, error: '', classId: storage.read('class', 'all'), done: storage.read('done', []), read: storage.read('read', []), sort: 'deadline-asc', ...FILTERS }
 if (!CLASSES.some(([id]) => id === state.classId)) state.classId = 'all'
 if (!Array.isArray(state.done)) state.done = []
@@ -128,6 +130,7 @@ function renderPage() {
   if (state.error) { app.innerHTML = errorView(state.error); app.setAttribute('aria-busy', 'false'); return }
   if (!state.data) return
   app.innerHTML = studentView(state.data, state, section)
+  sidebar.sync()
   app.setAttribute('aria-busy', 'false')
   bindSearch()
 }
@@ -139,6 +142,7 @@ function refresh() {
   const scroll = new Map([...app.querySelectorAll('[data-keep-scroll]')].map(el => [el.dataset.keepScroll, el.scrollLeft]))
   const parts = regions(state.data, state, section)
   for (const [name, html] of Object.entries(parts)) { const el = app.querySelector(`[data-region="${name}"]`); if (el) el.innerHTML = html }
+  sidebar.sync()
   app.querySelectorAll('[data-keep-scroll]').forEach(el => { if (scroll.has(el.dataset.keepScroll)) el.scrollLeft = scroll.get(el.dataset.keepScroll) })
   focusByKey(app, focusKey)
   updateBadges()
@@ -314,7 +318,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261229-3', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261229-4', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -358,6 +362,7 @@ function renderQuiz() {
   clearInterval(examTimer)
   const scope = quizScope(quizCatalog, quiz)
   app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview)
+  sidebar.sync()
   if (scope.session?.mode !== 'exam' && !examSetup) {
     const card = app.querySelector('.quiz-question')
     mountNotes(card || app.querySelector('.quiz-main'), card ? noteContextQuiz(scope) : null, {question: Boolean(card)})
@@ -450,6 +455,7 @@ async function loadPython(id, memorize = false) {
 
 function renderPythonPage() {
   renderPythonInto(app, pythonBank, python)
+  sidebar.sync()
   app.setAttribute('aria-busy', 'false')
   bindPythonEditor(python)
   const stem = app.querySelector('[aria-labelledby="py-stem-title"]')
@@ -602,6 +608,7 @@ app.addEventListener('click', event => {
   const target = event.target.closest('[data-action]')
   if (!target || !app.contains(target)) return
   const { action, value = '', id = '' } = target.dataset
+  if (action === 'toggle-sidebar') { sidebar.toggle(); return }
   if (section === 'quiz') {
     if (target.tagName === 'BUTTON') quizAction(action, value)
     return
@@ -632,9 +639,15 @@ app.addEventListener('change', event => {
 function resetSearch() { const input = searchInput(); if (input) input.value = ''; update({ query: '', limit: PAGE }) }
 
 addEventListener('keydown', event => {
-  if (event.isComposing || dialog.open || gate.open || !SECTIONS[section]) return
+  if (event.isComposing || document.querySelector('dialog[open]')) return
   const active = document.activeElement
   const typing = active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)
+  if (!typing && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 's' && app.querySelector('[data-action="toggle-sidebar"]')) {
+    event.preventDefault()
+    if (!event.repeat) sidebar.toggle()
+    return
+  }
+  if (!SECTIONS[section]) return
   const shortcut = ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey)
   if (!shortcut) return
   event.preventDefault()
