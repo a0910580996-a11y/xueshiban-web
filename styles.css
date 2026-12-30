@@ -1175,3 +1175,10 @@ body[data-section="translation"] .class-switch { display: none; }
 .translation-chunk p { color: var(--brand-strong); font-size: 16px; line-height: 1.6; font-weight: 550; }
 .translation-chunk small { font-size: 13px; line-height: 1.6; color: var(--ink-2); }
 @media(max-width:480px) { .translation-pair { grid-template-columns: 1fr; gap: 4px; padding: 10px; } .translation-pair-number { padding:0; } }
+
+/* Always-available restart actions, compact on desktop and touch-friendly on mobile. */
+.quiz-restart-row { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.flash-controls { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.quiz-restart.button { min-height: 36px; padding: 6px 10px; font-size: 13px; color: var(--brand-strong); }
+.quiz-restart .icon { width: 15px; height: 15px; }
+@media (pointer: coarse) { .quiz-restart.button { min-height: 44px; } }
