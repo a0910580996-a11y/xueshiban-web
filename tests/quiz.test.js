@@ -1056,3 +1056,51 @@ test('习概第十三讲多选第3题：网络安全三项原文表述，排除�
   assert.match(item.why, /最复杂、最现实、最严峻/)
   assert.match(item.why, /最普遍.*不在/)
 })
+
+test('闪卡中途重练，恢复原顺序、清空自评与翻卡位置，不影响其他主题和错题本', () => {
+  const state = { ...initialQuiz(), course: 'psychology', file: 'cards' }
+  const act = (action, value) => studyCards(state, scope(state).cards, 'card-' + action, value)
+  const original = [...scope(state).cards.ids]
+  assert.match(view(state), /aria-keyshortcuts="Shift\+R"[^>]*data-action="card-restart"/)
+  act('chapter', '2')
+  act('grade', 'known')
+  const chapterRecord = JSON.stringify(state.decks['psychology/2'])
+  act('chapter', '')
+  act('grade', 'missed')
+  act('shuffle')
+  act('next')
+  act('restart')
+  const reset = scope(JSON.parse(JSON.stringify(state))).cards
+  assert.equal(reset.deck.index, 0)
+  assert.equal(reset.count, 0)
+  assert.deepEqual(reset.deck.order, original)
+  assert.equal(JSON.stringify(state.decks['psychology/2']), chapterRecord)
+  assert.deepEqual(state.mistakes, {})
+})
+
+test('全部科目选择题未做完可重练，背题回到第一题而不覆盖顺序练习或模拟考试', () => {
+  for (const course of catalog) {
+    const state = {...initialQuiz(), course: course.id, file: course.files[0].id}
+    assert.match(view(state), /aria-keyshortcuts="Shift\+R"[^>]*data-action="quiz-reset"/)
+    const first = scope(state)
+    const q = quizItem(course, first.id)
+    if (isMulti(q)) {
+      for (const letter of q.answer) answerQuestion(state, scope(state), letter)
+      answerQuestion(state, scope(state), 'submit')
+    } else answerQuestion(state, scope(state), q.answer)
+    moveTo(state, scope(state), 1)
+    state.memorize = true
+    assert.match(view(state), /data-action="quiz-memorize-restart"/)
+    moveTo(state, scope(state), 0)
+    assert.equal(scope(state).session.index, 0)
+    state.memorize = false
+    assert.equal(scope(state).session.index, 1)
+    assert.equal(summarize(scope(state)).answered, 1)
+    resetPractice(state, scope(state))
+    assert.equal(scope(state).session.index, 0)
+    assert.equal(summarize(scope(state)).answered, 0)
+    assert.doesNotMatch(quizView(catalog, scope(state), true), /aria-keyshortcuts="Shift\+R"/)
+    state.run = beginRun(scope(state), 'exam', 10)
+    assert.doesNotMatch(view(state), /aria-keyshortcuts="Shift\+R"/)
+  }
+})

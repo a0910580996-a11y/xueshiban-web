@@ -1,9 +1,9 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261230-1'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261230-1'
-import { icon } from './icons.js?v=20261230-1'
-import { translationLink } from './translation.js?v=20261230-1'
-import { sidebarTitle } from './sidebar.js?v=20261230-1'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261230-1'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261230-2'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261230-2'
+import { icon } from './icons.js?v=20261230-2'
+import { translationLink } from './translation.js?v=20261230-2'
+import { sidebarTitle } from './sidebar.js?v=20261230-2'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261230-2'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -386,7 +386,7 @@ function blockNames(scope) {
 function blockRestartButtons(scope) {
   const part = blockIsPart(scope)
   const paper = !part && Boolean(scope.file?.paper)
-  return `<button class="button button--primary" data-action="quiz-reset">${icon('refresh')}${paper ? '整卷重练' : '整组重练'}</button>
+  return `<button class="button button--primary" aria-keyshortcuts="Shift+R" title="快捷键 Shift+R" data-action="quiz-reset">${icon('refresh')}${paper ? '整卷重练' : '整组重练'}</button>
     ${part ? `<button class="button button--secondary" data-action="quiz-reset-file">整卷重练</button>` : ''}`
 }
 
@@ -618,6 +618,11 @@ function renderEnglishStudy(item, passage) {
     <p class="quiz-why-p english-bridge"><strong>讲解</strong>　${formatAnnotated(study.bridge)}</p></div>`
 }
 
+// Compact restart controls near progress so they are available before finishing.
+function restartShortcut(action, label, keyboard = true) {
+  return `<button type="button" class="button button--ghost button--small quiz-restart" ${keyboard ? 'aria-keyshortcuts="Shift+R" title="快捷键 Shift+R" ' : ''}data-action="${action}">${icon('refresh')}${label}</button>`
+}
+
 function quizQuestion(scope, stats) {
   const { course, file, session, id, order, memorize } = scope
   const item = quizItem(course, id)
@@ -675,6 +680,9 @@ function quizQuestion(scope, stats) {
     <div class="quiz-meta"><span><b>${session.index + 1}</b> / ${order.length}</span>
     <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
     ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span>答对 ${stats.correct} 题</span>`}</div>
+    ${session.mode || blockDone(scope) ? '' : `<div class="quiz-restart-row">${memorize
+      ? restartShortcut('quiz-memorize-restart', '从头背题')
+      : restartShortcut('quiz-reset', blockIsPart(scope) ? '本组重练' : file?.paper ? '整卷重练' : '从头重练') + (blockIsPart(scope) ? restartShortcut('quiz-reset-file', '整卷重练', false) : '')}</div>`}
     <progress max="${order.length}" value="${memorize ? session.index + 1 : stats.answered}" aria-label="${memorize ? '当前背题位置' : '已答题数'}"></progress>
     <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${e(item.stem)}</h2>
@@ -703,14 +711,15 @@ function flashcardView({ deck, item, ids, missed, count, done }, flipped) {
     <p>${missed.length ? '还有 ' + missed.length + ' 张需要巩固，试试先用自己的话复述。' : '这组都会了！隔一天再背一遍，看看还能想起多少。'}</p>
     <div class="quiz-result-actions">
       ${missed.length ? `<button class="button button--primary" data-action="card-retry">只练没记住的 ${missed.length} 张</button>` : ''}
-      <button class="button button--secondary" data-action="card-restart">重练本组 ${ids.length} 张</button>
+      <button class="button button--secondary" aria-keyshortcuts="Shift+R" title="快捷键 Shift+R" data-action="card-restart">重练本组 ${ids.length} 张</button>
     </div>
   </section>`
   const mark = marks[order[index]]
   return `<section class="quiz-card flash-deck">
     <div class="quiz-meta"><span>${order.length < ids.length ? '再练' : '第'} <b>${index + 1}</b> / ${order.length} 张</span>
       <span>记住 ${known}　再练 ${missed.length}</span>
-      <button data-action="card-shuffle" ${order.length - count < 2 ? 'disabled' : ''}>打乱未练</button></div>
+      <span class="flash-controls"><button data-action="card-shuffle" ${order.length - count < 2 ? 'disabled' : ''}>打乱未练</button>
+      ${restartShortcut('card-restart', '从头重练')}</span></div>
     <progress max="${order.length}" value="${count}" aria-label="已自评张数"></progress>
     <button type="button" data-action="card-flip" class="flash-face${flipped ? ' is-back' : ''}">
       <span class="flash-source">${e(item.title)} · 填空 ${item.number}${mark ? (mark === 'known' ? ' · 已记住' : ' · 待再练') : ''}</span>
@@ -728,14 +737,12 @@ function flashcardView({ deck, item, ids, missed, count, done }, flipped) {
 }
 
 // Buttons under the question card; nothing is rendered when there is no button.
-function quizBottom(scope, done, setup) {
+function quizBottom(scope, done) {
   const { session, cards } = scope
-  const stats = cards ? null : summarize(scope)
   if (done || scope.memorize) return ''
   const buttons = [
     session.mode === 'retry' && !session.finished ? '<button data-action="quiz-back">返回练习</button>' : '',
-    cards ? '<button data-action="quiz-file" data-value="review">刷本资料选择题</button>' : '',
-    !session.mode && !setup && stats?.answered ? '<button data-action="quiz-reset">重新练习本组</button>' : ''
+    cards ? '<button data-action="quiz-file" data-value="review">刷本资料选择题</button>' : ''
   ].filter(Boolean)
   return buttons.length ? `<div class="quiz-bottom">${buttons.join('')}</div>` : ''
 }
@@ -766,7 +773,7 @@ export function quizView(catalog, scope, setup, flipped = false, review = '') {
         ${done && !reviewing ? blockResult(scope, stats) : ''}
         ${done && reviewing ? blockReviewBar(scope, stats) : ''}
         ${done && !reviewing ? '' : cards ? flashcardView(cards, flipped) : setup ? quizSetup(scope) : scope.id ? quizQuestion(scope, stats) : '<p class="quiz-card">这一范围暂时没有题目。</p>'}
-        ${quizBottom({ ...scope, session }, done, setup)}
+        ${quizBottom({ ...scope, session }, done)}
       </div>
     </div>
   </div>`

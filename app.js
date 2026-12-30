@@ -1,13 +1,13 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261230-1'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261230-1'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261230-1'
-import { icon } from './icons.js?v=20261230-1'
-import { renderAdmin } from './admin.js?v=20261230-1'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261230-1'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261230-2'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261230-2'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261230-2'
+import { icon } from './icons.js?v=20261230-2'
+import { renderAdmin } from './admin.js?v=20261230-2'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261230-2'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261230-1'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261230-1'
-import { createSidebarController } from './sidebar.js?v=20261230-1'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261230-2'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261230-2'
+import { createSidebarController } from './sidebar.js?v=20261230-2'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -369,7 +369,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261230-1', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261230-2', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -457,7 +457,7 @@ function saveQuiz(action) {
     if (reason.getBoundingClientRect().bottom > innerHeight - 110) {
       reason.scrollIntoView({ block: reason.offsetHeight > innerHeight - 150 ? 'start' : 'center' })
     }
-  } else if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-block-retry', 'quiz-reset', 'quiz-reset-file', 'quiz-review'].includes(action)) {
+  } else if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-block-retry', 'quiz-reset', 'quiz-reset-file', 'quiz-memorize-restart', 'quiz-review'].includes(action)) {
     const bar = app.querySelector('.quiz-block-bar')
     if (bar) {
       // Start the review at the top so the result bar and the question are both in view.
@@ -562,6 +562,8 @@ function quizAction(action, value) {
   }
   if (cards && action.startsWith('card-')) {
     if (action === 'card-grade' && !flipped) return
+    if (action === 'card-restart' && !cards.done && (cards.count || cards.deck.index || cards.deck.order.some((id, i) => id !== cards.ids[i]) || cards.deck.order.length !== cards.ids.length)
+      && !confirm('从第一张重新练习？当前这组闪卡的自评进度将清空，其他主题与笔记不受影响。')) return
     if (action !== 'card-flip') studyCards(quiz, cards, action, value)
     flipped = action === 'card-flip' && !flipped
   } else if (action === 'quiz-course') {
@@ -601,8 +603,11 @@ function quizAction(action, value) {
       if (section === 'quiz') renderQuiz()
     } })
     return
+  } else if (action === 'quiz-memorize-restart') {
+    if (!scope.memorize || !order.length) return
+    moveTo(quiz, scope, 0)
   } else if (action === 'quiz-reset') {
-    if (scope.memorize) return
+    if (scope.memorize || session.mode || examSetup || !order.length) return
     const unit = scope.chapter ? (course.id === 'xigai' ? '讲' : '章') : '组'
     if (!confirm(`整组重练当前${unit}？这一${unit}的作答将清空，从第一题重新开始。错题本会保留。`)) return
     quiz.run = null
@@ -611,7 +616,7 @@ function quizAction(action, value) {
     resetPractice(quiz, quizScope(quizCatalog, quiz))
     blockReview = ''
   } else if (action === 'quiz-reset-file') {
-    if (!blockIsPart(scope)) return
+    if (scope.memorize || session.mode || examSetup || !blockIsPart(scope)) return
     const fileName = scope.file ? scope.file.label : '全部文件'
     if (!confirm(`整卷重练「${fileName}」？这份题目文件的全部作答将清空，回到全部章节从第一题重新开始。错题本会保留。`)) return
     quiz.run = null
@@ -726,6 +731,15 @@ addEventListener('keydown', event => {
     event.preventDefault()
     if (!event.repeat) sidebar.toggle()
     return
+  }
+  // Shift+R is intentionally separate from the browser's Ctrl+R refresh.
+  if (section === 'quiz' && !typing && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'r') {
+    const restart = app.querySelector('[aria-keyshortcuts="Shift+R"][data-action]:not(:disabled)')
+    if (restart) {
+      event.preventDefault()
+      if (!event.repeat) restart.click()
+      return
+    }
   }
   if (!SECTIONS[section]) return
   const shortcut = ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey)

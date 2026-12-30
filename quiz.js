@@ -269,7 +269,7 @@ export function studyCards(state, cards, action, value) {
   const { key, deck, missed, done } = cards
   const decks = state.decks ??= {}
   if (action === 'card-chapter') state.cardChapter = value
-  else if (action === 'card-restart' && done) delete decks[key]
+  else if (action === 'card-restart') delete decks[key]
   else if (action === 'card-retry' && done && missed.length) decks[key] = { order: missed, index: 0, marks: {} }
   else if (!done) {
     const { order, index, marks } = deck
