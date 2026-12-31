@@ -639,7 +639,7 @@ test('答错解析改为红色卡片，标题只保留正确答案，单选多�
   const right = { ...initialQuiz(), file: 'o' }
   answerQuestion(right, scope(right), quizItem(scope(right).course, scope(right).id).answer)
   const rightHtml = view(right)
-  assert.match(rightHtml, /<section class="quiz-reason"/)
+  assert.match(rightHtml, /<section class="quiz-reason is-right"/)
   assert.doesNotMatch(rightHtml, /quiz-reason is-wrong/)
   assert.match(rightHtml, /答对了 · 正确答案/)
 
@@ -796,7 +796,7 @@ test('心理学多段解析单独成段并高亮 tip，Python 分步解析仍转
   assert.match(item.tip, /⟦/)
   answerQuestion(psych, scope(psych), item.answer)
   const right = view(psych)
-  assert.match(right, /<section class="quiz-reason"/)
+  assert.match(right, /<section class="quiz-reason is-right"/)
   assert.doesNotMatch(right, /quiz-reason is-wrong/)
   assert.match(right, /<p class="quiz-why-topic"><strong>机能主义心理学：詹姆斯与意识的适应功能<\/strong><\/p>/)
   assert.equal((right.match(/class="quiz-why-p"/g) || []).length, item.why.split('\n').length)
@@ -861,7 +861,7 @@ test('背题模式覆盖四科、单选多选判断与原彩色解析，不修�
       assert.match(html, /选择题背题/)
       assert.match(html, /data-action="quiz-memorize" aria-pressed="true"/)
       assert.match(html, new RegExp('答对了 · 正确答案 ' + item.answer))
-      assert.match(html, /class="quiz-reason"/)
+      assert.match(html, /class="quiz-reason is-right"/)
       assert.match(html, /<mark class="quiz-hl">/)
       assert.doesNotMatch(html, /未作答 · 正确答案|quiz-reason is-wrong|去未答题|确认答案/)
       for (const [, letter, pressed] of html.matchAll(/data-action="quiz-answer" data-value="([A-O])" aria-pressed="(true|false)"/g)) {
@@ -875,7 +875,7 @@ test('背题模式覆盖四科、单选多选判断与原彩色解析，不修�
         answerQuestion(practiceState, scope(practiceState), 'submit')
       } else answerQuestion(practiceState, scope(practiceState), item.answer)
       const correctHtml = view(practiceState)
-      const panel = (page, name) => page.match(new RegExp('<(?:div|section) class="' + name + '"[^>]*>[\\s\\S]*?</(?:div|section)>'))?.[0]
+      const panel = (page, name) => page.match(new RegExp('<(?:div|section) class="' + name + '(?: [^"]*)?"[^>]*>[\\s\\S]*?</(?:div|section)>'))?.[0]
       assert.ok(panel(html, 'quiz-options'))
       assert.equal(panel(html, 'quiz-options'), panel(correctHtml, 'quiz-options'))
       assert.ok(panel(html, 'quiz-reason'))
@@ -1103,4 +1103,41 @@ test('全部科目选择题未做完可重练，背题回到第一题而不覆�
     state.run = beginRun(scope(state), 'exam', 10)
     assert.doesNotMatch(view(state), /aria-keyshortcuts="Shift\+R"/)
   }
+})
+
+test('答对、通过与正确率使用翡翠绿，答错使用珊瑚红，品牌蓝只留给交互', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
+  assert.match(css, /--tone-green:\s*var\(--success\)/)
+  assert.match(css, /--tone-green-soft:\s*var\(--hue-green-soft\)/)
+  assert.match(css, /--success:\s*#188038/)
+  assert.match(css, /--hue-green-soft:\s*#e6f4ea/)
+  assert.match(css, /\.quiz-option\.is-right, \.quiz-grid \[data-result="正确"\] \{[^}]*--tone-green/)
+  assert.match(css, /\.quiz-option\.is-right \.quiz-letter \{[^}]*--tone-green/)
+  assert.match(css, /\.quiz-reason\.is-right \{[^}]*--tone-green-soft/)
+  assert.match(css, /\.quiz-reason\.is-right h3/)
+  assert.match(css, /\.quiz-results h2 \{[^}]*--tone-green/)
+  assert.match(css, /\.quiz-block-score strong \{[^}]*--tone-green/)
+  assert.match(css, /\.quiz-block-counts b\.is-right \{[^}]*--tone-green/)
+  assert.match(css, /\.py-diag\.is-pass \{[^}]*--tone-green-soft/)
+  assert.match(css, /\.py-nav-item\.is-pass span \{[^}]*--tone-green/)
+  assert.match(css, /\.check\[aria-pressed="true"\]::before \{[^}]*--success/)
+  assert.match(css, /\.quiz \.quiz-option\.is-wrong, \.quiz-grid \[data-result="错误"\] \{[^}]*--danger/)
+  assert.doesNotMatch(css, /\.quiz-reason\.is-right \{[^}]*--brand/)
+  assert.doesNotMatch(css, /\.py-diag\.is-pass \{[^}]*--brand/)
+
+  const right = { ...initialQuiz(), file: 'o' }
+  answerQuestion(right, scope(right), quizItem(scope(right).course, scope(right).id).answer)
+  const rightHtml = view(right)
+  assert.match(rightHtml, /<section class="quiz-reason is-right"/)
+  assert.match(rightHtml, /quiz-option is-right/)
+  assert.match(rightHtml, /quiz-tally-right/)
+  assert.doesNotMatch(rightHtml, /quiz-reason is-wrong/)
+
+  const wrong = { ...initialQuiz(), file: 'o' }
+  const answer = quizItem(scope(wrong).course, scope(wrong).id).answer
+  answerQuestion(wrong, scope(wrong), 'ABCD'.replace(answer, '')[0])
+  const wrongHtml = view(wrong)
+  assert.match(wrongHtml, /<section class="quiz-reason is-wrong"/)
+  assert.match(wrongHtml, /quiz-option is-wrong/)
+  assert.match(wrongHtml, /quiz-option is-right/)
 })
