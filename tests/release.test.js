@@ -98,20 +98,34 @@ test('手机端底栏相对视口固定，顶栏毛玻璃不创建 containing bl
   assert.doesNotMatch(css, /@media \(min-width: 760px\) \{[\s\S]*?\.tabs \{[\s\S]*?position:\s*fixed/)
 })
 
-test('导航与刷题模式激活项是纯白悬浮胶囊，不再使用四色渐变边框', () => {
+test('滑动胶囊与降级选中态带柔和四色微光描边，学字标无双层 border-box 边框', () => {
   const css = read('styles.css')
   const html = read('index.html')
+  const favicon = read('assets/favicon.svg')
+  const version = JSON.parse(read('version.json')).version
+  assert.equal(version, '20261231-11')
   assert.match(html, /class="slide-pill slide-pill--nav"/)
-  assert.match(css, /--float:\s*#ffffff/)
-  assert.match(css, /--float-shadow:\s*0 2px 10px rgba\(26, 115, 232, 0\.12\), 0 1px 2px rgba\(15, 23, 42, 0\.06\)/)
+  assert.match(css, /--iri:\s*linear-gradient\(120deg, #4285f4 0%, #34a853 34%, #fbbc04 68%, #ea4335 100%\)/)
+  assert.match(css, /--active-wash:\s*linear-gradient\(135deg, rgba\(232, 240, 254, 0\.95\), rgba\(241, 235, 254, 0\.85\)\)/)
+  assert.match(css, /\.slide-pill \{[^}]*border:\s*1\.5px solid transparent/)
+  assert.match(css, /\.slide-pill \{[\s\S]*?var\(--active-wash\) padding-box,[\s\S]*?var\(--iri\) border-box/)
   assert.match(css, /\.tab\.is-active \{[^}]*color:\s*var\(--float-ink\)/)
-  assert.match(css, /\.quiz-modes \[aria-pressed="true"\] \{[^}]*background:\s*var\(--float\)/)
-  assert.doesNotMatch(css, /\.tab\.is-active \{[^}]*--iri/)
-  assert.doesNotMatch(css, /\.tab\.is-active \.tab-icon \{[^}]*--iri/)
-  assert.doesNotMatch(css, /\.quiz-modes \[aria-pressed="true"\] \{[^}]*--iri/)
+  assert.match(css, /\.tab\.is-active \.tab-icon \{[\s\S]*?var\(--active-wash\) padding-box,[\s\S]*?var\(--iri\) border-box/)
+  assert.match(css, /\.quiz-modes \[aria-pressed="true"\] \{[\s\S]*?var\(--active-wash\) padding-box,[\s\S]*?var\(--iri\) border-box/)
+  assert.match(css, /@media \(min-width: 760px\) \{[\s\S]*?\.tab\.is-active \{[\s\S]*?var\(--iri\) border-box/)
   assert.match(css, /\.quiz-subjects \[aria-pressed="true"\]\[data-value="gangyao"\] \{[^}]*#fff6f4/)
   assert.match(css, /\.quiz-subjects \[aria-pressed="true"\]\[data-value="gangyao"\] \{[^}]*#ffe3dd/)
-  assert.match(css, /\.seal \{[\s\S]*?#3b82f6[\s\S]*?#06b6d4[\s\S]*?#8b5cf6/)
+  const sealRule = css.match(/\.seal \{[^}]+\}/)[0]
+  assert.match(sealRule, /border:\s*0/)
+  assert.match(sealRule, /linear-gradient\(135deg, #4285f4 0%, #26c6da 52%, #7c4dff 100%\)/)
+  assert.match(sealRule, /inset 0 1px 0 rgba\(255, 255, 255, 0\.28\)/)
+  assert.doesNotMatch(sealRule, /border-box/)
+  assert.doesNotMatch(sealRule, /var\(--iri\)/)
+  assert.doesNotMatch(sealRule, /border:\s*1\.5px/)
+  assert.match(favicon, /#4285f4/)
+  assert.match(favicon, /#26c6da/)
+  assert.match(favicon, /#7c4dff/)
+  assert.doesNotMatch(favicon, /stroke=/)
 })
 
 test('画布光雾只做一次入场呼吸，减弱动态时关闭且不用 infinite', () => {
