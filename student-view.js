@@ -1,9 +1,10 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-2'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-2'
-import { icon } from './icons.js?v=20261231-2'
-import { translationLink } from './translation.js?v=20261231-2'
-import { sidebarTitle } from './sidebar.js?v=20261231-2'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-2'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-3'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-3'
+import { icon } from './icons.js?v=20261231-3'
+import { translationLink } from './translation.js?v=20261231-3'
+import { sidebarTitle } from './sidebar.js?v=20261231-3'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-3'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-3'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -199,7 +200,7 @@ function groups(kind, items, state, now) {
   } else if (kind === 'materials') {
     const byCourse = state.subject === 'all'
     sections = byCourse ? groupBy(items, item => normalizeCourse(item.subject) || '未分类课程') : groupBy(items, item => item.category, key => CATEGORIES.materials[key] || '其他')
-    row = item => materialCard(item, { hide: byCourse ? 'course' : 'category' })
+    row = item => materialCard(item, { hide: byCourse ? 'course' : 'category', archive: Boolean(state.archive) })
   } else {
     sections = [{ key: 'all', label: '', items }]
     row = item => noticeRow(item, state, now)
@@ -296,12 +297,14 @@ function quizCourseName(path) {
   return shortCourse(quizCourseSubjects[id] || id)
 }
 
-function materialQuizLinks(id) {
+function materialQuizLinks(id, archive = false) {
   const files = practiceLinks[id]
   if (!Array.isArray(files)) return ''
-  const kind = id.startsWith('material-english3') || id === 'material-00fe07334100fa3f' ? '客观题练习' : files.some(([path]) => path === 'code') && files.every(([path]) => path === 'code') ? '编程实操' : files.some(([path]) => path.endsWith('/cards') || path === 'code') ? '配套练习' : '仅选择题'
+  const visible = archive ? files : files.filter(([path]) => !practicePathArchived(path))
+  if (!visible.length) return ''
+  const kind = id.startsWith('material-english3') || id === 'material-00fe07334100fa3f' ? '客观题练习' : visible.some(([path]) => path === 'code') && visible.every(([path]) => path === 'code') ? '编程实操' : visible.some(([path]) => path.endsWith('/cards') || path === 'code') ? '配套练习' : '仅选择题'
   return `<div class="material-quiz"><span>${icon('quiz')}${kind}</span>
-    ${files.map(([path, label]) => {
+    ${visible.map(([path, label]) => {
       const href = path === 'code' ? '#code' : `#quiz/${path}`
       const course = path === 'code' ? 'Python' : quizCourseName(path)
       return `<a href="${href}" class="button button--small" aria-label="${course} ${label}，${kind}">${label}</a>`
@@ -309,7 +312,7 @@ function materialQuizLinks(id) {
   </div>`
 }
 
-export function materialCard(item, { hide = '' } = {}) {
+export function materialCard(item, { hide = '', archive = false } = {}) {
   const files = item.attachments
   const size = files.reduce((sum, file) => sum + (file.size || 0), 0)
   return `<article class="row file-row" data-id="${e(item.id)}">
@@ -319,7 +322,7 @@ ${fileBadge(fileExtension(files[0]?.name))}
 ${periodTag(item)}
 ${icon('chevron-right', 'row-chevron')}
 </button>
-${materialQuizLinks(item.id)}
+${materialQuizLinks(item.id, archive)}
 </article>`
 }
 
@@ -367,7 +370,7 @@ export function detailView(item, kind, state = {}, now = new Date()) {
 <h2 class="sheet-title" id="detail-title">${e(item.title)}</h2>
 <dl class="facts">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${e(value)}</dd></div>`).join('')}</dl>
 ${text ? `<div class="prose">${e(text)}</div>` : ''}
-${kind === 'materials' ? materialQuizLinks(item.id) : ''}
+${kind === 'materials' ? materialQuizLinks(item.id, Boolean(state.archive)) : ''}
 ${files ? `<section class="attachments" aria-label="附件"><h3 class="attachments-head">附件<span>${item.attachments.length}</span></h3>${files}</section>` : ''}
 </div>
 <footer class="sheet-foot">${actions}<button class="button button--ghost" type="button" data-action="share" data-id="${e(item.id)}">${icon('share')}分享</button></footer>`
@@ -435,8 +438,9 @@ function blockReviewBar(scope, stats) {
   </section>`
 }
 
-function quizPicker(catalog, scope) {
+function quizPicker(catalog, scope, archive = false) {
   const { course, file, chapter, cards } = scope
+  const courses = quizCoursesForView(catalog, archive)
   const option = (id, label, selected) => `<option value="${e(id)}"${selected ? ' selected' : ''}>${e(label)}</option>`
   const files = course.files.map(item => option(item.id, item.name + ' · ' + item.ids.length + ' 题', item === file))
   if (course.files.length > 1) files.unshift(option('', (course.id === 'english' ? '全部题型 · ' : '全部文件 · 去重 ') + allQuestions(course).length + ' 题', !file && !cards))
@@ -479,11 +483,11 @@ function quizPicker(catalog, scope) {
   </div>` : ''
   return `<aside id="study-sidebar" class="quiz-picker" aria-label="练习范围">
     <div class="quiz-subjects" role="group" aria-label="科目">
-      ${catalog.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
+      ${courses.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
     ${englishPicker || `<label>题目文件<select data-action="quiz-file">${files.join('')}</select></label>${chapters}`}
-    ${course.id === 'english' ? translationLink : ''}
-    ${course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a><a class="flash-link" href="#code//memorize">${icon('library')}编程题背题 <span>直接看答案 · 35 题</span>${icon('chevron-right')}</a>` : ''}
+    ${archive && course.id === 'english' ? translationLink : ''}
+    ${archive && course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a><a class="flash-link" href="#code//memorize">${icon('library')}编程题背题 <span>直接看答案 · 35 题</span>${icon('chevron-right')}</a>` : ''}
   </aside>`
 }
 
@@ -749,7 +753,7 @@ function quizBottom(scope, done) {
   return buttons.length ? `<div class="quiz-bottom">${buttons.join('')}</div>` : ''
 }
 
-export function quizView(catalog, scope, setup, flipped = false, review = '') {
+export function quizView(catalog, scope, setup, flipped = false, review = '', { archive = false } = {}) {
   const { session = {}, course, wrong, file, chapter, cards, memorize } = scope
   const stats = cards ? null : summarize(scope)
   const done = !cards && !setup && blockDone(scope)
@@ -762,7 +766,7 @@ export function quizView(catalog, scope, setup, flipped = false, review = '') {
       ${session.mode ? `<p class="page-summary">${e(subtitle)}</p>` : ''}</div>
     </section>
     <div class="container quiz-layout${session.mode ? ' in-session' : ''}">
-      ${session.mode ? '' : quizPicker(catalog, scope)}
+      ${session.mode ? '' : quizPicker(catalog, scope, archive)}
       <div class="quiz-main">
         ${session.mode || cards ? '' : `<div class="quiz-modes">
           <button data-action="quiz-practice" aria-pressed="${!setup && !memorize}">${icon('homework')}顺序练习</button>
@@ -770,7 +774,7 @@ export function quizView(catalog, scope, setup, flipped = false, review = '') {
           <button data-action="quiz-retry" ${!wrong.length ? 'disabled' : ''}>${icon('refresh')}错题重练 <span>${wrong.length}</span></button>
           <button data-action="quiz-setup" aria-pressed="${setup}">${icon('clock')}模拟考试</button>
         </div>`}
-        ${course.id === 'english' && !session.mode ? '<div class="translation-hidden-shortcut">' + translationLink + '</div>' : ''}
+        ${archive && course.id === 'english' && !session.mode ? '<div class="translation-hidden-shortcut">' + translationLink + '</div>' : ''}
         ${session.finished ? quizSummary(scope, stats) : ''}
         ${done && !reviewing ? blockResult(scope, stats) : ''}
         ${done && reviewing ? blockReviewBar(scope, stats) : ''}

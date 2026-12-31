@@ -170,7 +170,7 @@ test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆�
   }
   for (const id in links) assert.ok(materials.some(m => m.id === id), id)
   for (const item of materials) {
-    for (const html of [materialCard(item), detailView(item, 'materials')]) {
+    for (const html of [materialCard(item, { archive: true }), detailView(item, 'materials', { archive: true })]) {
       const files = [...html.matchAll(/href="#quiz\/([\w/-]+)"/g)].map(match => match[1])
       assert.deepEqual(files, links[item.id] || [])
       for (const path of files) {
@@ -184,8 +184,8 @@ test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆�
     }
   }
   const programming = materials.find(item => item.id === 'material-python-current-programming')
-  assert.match(materialCard(programming), /href="#code"/)
-  assert.match(detailView(programming, 'materials'), /编程实操/)
+  assert.match(materialCard(programming, { archive: true }), /href="#code"/)
+  assert.match(detailView(programming, 'materials', { archive: true }), /编程实操/)
   assert.equal(selectQuizFile(catalog, state, 'python', 'nothing'), false)
   assert.equal(selectQuizFile(catalog, state, 'python', 'cards'), false)
   selectQuizFile(catalog, state, 'psychology', 'class')

@@ -42,7 +42,7 @@ test('英语客观题入口提供独立翻译模拟，不更改原选择题进�
   const state = {...initialQuiz(),course:'english'}
   const scope=quizScope(catalog,state)
   assert.equal(scope.order.length,129)
-  assert.match(quizView(catalog,scope,false), /href="#translation"/)
+  assert.match(quizView(catalog,scope,false,false,'',{ archive: true }), /href="#translation"/)
 })
 
 test('三种模式独立：顺序练习先隐藏答案、背题显示逐句意群、模拟不泄露答案', () => {

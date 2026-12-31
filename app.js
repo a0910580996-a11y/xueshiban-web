@@ -1,14 +1,15 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-2'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-2'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-2'
-import { icon } from './icons.js?v=20261231-2'
-import { renderAdmin } from './admin.js?v=20261231-2'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-2'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-3'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-3'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-3'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-3'
+import { icon } from './icons.js?v=20261231-3'
+import { renderAdmin } from './admin.js?v=20261231-3'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-3'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-2'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-2'
-import { createSidebarController } from './sidebar.js?v=20261231-2'
-import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-2'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-3'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-3'
+import { createSidebarController } from './sidebar.js?v=20261231-3'
+import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-3'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -30,7 +31,7 @@ const storage = {
   write(key, value) { try { localStorage.setItem('xueshiban:' + key, JSON.stringify(value)); return true } catch { toast('浏览器未允许保存，本次操作在关闭页面后可能丢失。'); return false } }
 }
 const sidebar = createSidebarController(app, storage)
-const state = { data: null, error: '', classId: storage.read('class', 'all'), done: storage.read('done', []), read: storage.read('read', []), sort: 'deadline-asc', ...FILTERS }
+const state = { data: null, error: '', classId: storage.read('class', 'all'), done: storage.read('done', []), read: storage.read('read', []), sort: 'deadline-asc', archive: archiveMode(location.search), ...FILTERS }
 if (!CLASSES.some(([id]) => id === state.classId)) state.classId = 'all'
 if (!Array.isArray(state.done)) state.done = []
 if (!Array.isArray(state.read)) state.read = []
@@ -54,6 +55,12 @@ function parseHash() {
   let id = ''
   try { id = raw ? decodeURIComponent(raw) : '' } catch { id = '' }
   return { name: name || 'homeworks', id, file }
+}
+
+function writeHash(hash, push = false) {
+  const href = pageHref(hash, location)
+  if (push) history.pushState(null, '', href)
+  else history.replaceState(null, '', href)
 }
 
 function syncLock() {
@@ -109,7 +116,7 @@ function route() {
     renderAdmin({ root: app, state, toast, reload: load })
     return
   }
-  if (!SECTIONS[name]) { history.replaceState(null, '', '#homeworks'); route(); return }
+  if (!SECTIONS[name]) { writeHash('#homeworks'); route(); return }
   if (name !== section) { Object.assign(state, FILTERS); section = name; renderPage(); window.scrollTo(0, 0) }
   if (id && state.data) { if (!dialog.open || openId !== id) openDetail(id, false) } else if (!id && dialog.open) closeDetail(true)
   maybeShowGate()
@@ -244,14 +251,14 @@ function openDetail(id, push) {
   const item = findItem(id)
   if (!item) {
     toast('该内容不存在或已撤回。')
-    if (!push) history.replaceState(null, '', '#' + section)
+    if (!push) writeHash('#' + section)
     return
   }
   openId = id
   if (section === 'notices' && !state.read.includes(id)) { state.read = [...state.read, id]; storage.write('read', state.read) }
   if (!dialog.open) returnFocusKey = keyOf(document.activeElement)
   renderDetail()
-  if (push) { history.pushState(null, '', `#${section}/${encodeURIComponent(id)}`); pushedDetail = true }
+  if (push) { writeHash(`#${section}/${encodeURIComponent(id)}`, true); pushedDetail = true }
   if (!dialog.open) { dialog.showModal(); syncLock() }
   sheet.querySelector('.sheet-body')?.scrollTo(0, 0)
   sheet.querySelector('[data-action="close"]')?.focus({ preventScroll: true })
@@ -266,7 +273,7 @@ dialog.addEventListener('close', () => {
   openId = ''
   if (closingFromHistory) closingFromHistory = false
   else if (pushedDetail) history.back()
-  else history.replaceState(null, '', '#' + section)
+  else writeHash('#' + section)
   pushedDetail = false
   focusByKey(app, returnFocusKey)
 })
@@ -383,7 +390,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-2', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-3', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -397,8 +404,24 @@ async function loadQuiz() {
   }
   if (section !== 'quiz') return
   flipped = false
+  if (!quiz.run) applyDefaultQuizCourse()
   openQuizFile()
   if (!expireExam()) renderQuiz()
+}
+
+function applyDefaultQuizCourse() {
+  const { id, file } = parseHash()
+  const catalogIds = quizCatalog.map(course => course.id)
+  const hashCourse = catalogIds.includes(id) ? id : ''
+  const next = resolveQuizCourse({ archive: state.archive, hashCourse, savedCourse: quiz.course, catalogIds })
+  if (quiz.course === next) return
+  if (hashCourse && file) {
+    quiz.course = next
+    storage.write('quiz-v1', quiz)
+    return
+  }
+  Object.assign(quiz, { course: next, file: '', chapter: '' })
+  storage.write('quiz-v1', quiz)
 }
 
 function openQuizFile() {
@@ -416,7 +439,7 @@ function openQuizFile() {
     examSetup = false
     storage.write('quiz-v1', quiz)
   } else toast('未找到对应练习，请在题目文件中选择。')
-  history.replaceState(null, '', '#quiz')
+  writeHash('#quiz')
 }
 
 function expireExam() {
@@ -430,7 +453,7 @@ function expireExam() {
 function renderQuiz() {
   clearInterval(examTimer)
   const scope = quizScope(quizCatalog, quiz)
-  app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview)
+  app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview, { archive: state.archive })
   sidebar.sync()
   if (scope.session?.mode !== 'exam' && !examSetup) {
     const card = app.querySelector('.quiz-question')
