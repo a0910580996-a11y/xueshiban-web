@@ -57,6 +57,7 @@ test('通知页默认只显示未考场次，全部考完后不渲染空卡片',
   assert.doesNotMatch(html, /习近平新时代中国特色社会主义思想概论/)
   assert.doesNotMatch(html, /心理学/)
   assert.doesNotMatch(html, /已隐藏|archive=1|已考完/)
+  assert.doesNotMatch(html, /全部通知|暂时没有通知|class="empty"/)
   const later = studentView(notices, state, 'notices', at('2027-01-04T11:05:00+08:00'))
   assert.match(later, /概率论与数理统计/)
   assert.match(later, /数学分析Ⅲ/)

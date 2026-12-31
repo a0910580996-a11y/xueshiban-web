@@ -44,6 +44,14 @@ test('内容文件必须有合法班级、唯一标识和安全附件', () => {
   assert.throws(() => validateContent({ ...data, homeworks: [homework, homework] }), /重复/)
   assert.throws(() => validateContent({ ...data, homeworks: [{ ...homework, targetClasses: ['invalid'] }] }), /班级/)
   assert.throws(() => validateContent({ ...data, homeworks: [{ ...homework, attachments: [{ name: 'a', url: 'javascript:x' }] }] }), /附件/)
+  assert.throws(() => validateContent({ ...data, homeworks: [{ ...homework, archived: 'yes' }] }), /归档/)
+})
+test('归档条目默认隐藏，archive 模式完整返回且不改原数据', () => {
+  const content = { ...data, homeworks: [homework, { ...homework, id: 'old', archived: true }] }
+  assert.deepEqual(visibleItems(content, 'homeworks').map(item => item.id), ['hw'])
+  assert.deepEqual(visibleItems(content, 'homeworks', { archive: true }).map(item => item.id), ['hw', 'old'])
+  assert.equal(content.homeworks.length, 2)
+  assert.equal(content.homeworks[1].archived, true)
 })
 test('旧云数据只迁移业务字段，未转换的云附件阻止发布', () => {
   const input = { homeworks: [{ ...homework, _id: 'old', createdBy: { password: 'test-private' }, token: 'test-private', attachments: [{ fileID: 'cloud://old/a', name: 'a.pdf' }] }], notices: [], materials: [] }

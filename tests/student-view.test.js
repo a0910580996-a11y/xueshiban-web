@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { studentView, materialCard, detailView } from '../student-view.js'
 const record={id:'m',title:'<资料>',subject:'数学分析三',category:'review',status:'published',targetClasses:['all'],attachments:[{name:'test.pdf',url:'files/test.pdf',size:1048576}]}
-const state={classId:'all',query:'',filter:'all',subject:'all',sort:'deadline-asc',format:'all',limit:24}
+const state={classId:'all',query:'',filter:'all',subject:'all',sort:'deadline-asc',format:'all',limit:24,archive:true}
 test('资料分批展示而不丢失总数，空课程保留清楚的空状态',()=>{
   const data={materials:Array.from({length:30},(_,i)=>({...record,id:'m'+i})),homeworks:[],notices:[]}
   const html=studentView(data,state,'materials')

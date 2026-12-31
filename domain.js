@@ -1,4 +1,4 @@
-import { courseRank, normalizeCourse } from './courses.js?v=20261231-6'
+import { courseRank, normalizeCourse } from './courses.js?v=20261231-7'
 export const CLASSES = [['all', '全体'], ['class_1', '1班'], ['class_2', '2班'], ['class_3', '3班'], ['class_4', '4班']]
 export const SUBMISSION_PLATFORMS = {
   none: { label: '无需在线跳转', url: '' },
@@ -65,9 +65,10 @@ export function groupHomeworks(items, { done = [], sort = 'deadline-asc', now = 
   return order.map(key => groups.find(group => group.key === key)).filter(Boolean)
 }
 
-export function visibleItems(data, kind, { classId = 'all', query = '', filter = 'all', done = [], subject = 'all', sort = 'deadline-asc', format = 'all', period = 'all' } = {}) {
+export function visibleItems(data, kind, { classId = 'all', query = '', filter = 'all', done = [], subject = 'all', sort = 'deadline-asc', format = 'all', period = 'all', archive = false } = {}) {
   return data[kind].filter(item => {
     if (item.status !== 'published') return false
+    if (!archive && item.archived) return false
     if (classId !== 'all' && !item.targetClasses.includes('all') && !item.targetClasses.includes(classId)) return false
     if (query && !`${item.title} ${item.description || item.content || ''} ${normalizeCourse(item.subject)} ${item.attachments.map(a => a.name).join(' ')}`.toLowerCase().includes(normalizeCourse(query.trim()).toLowerCase())) return false
     if (subject !== 'all' && normalizeCourse(item.subject) !== normalizeCourse(subject)) return false
@@ -108,6 +109,7 @@ export function validateContent(data) {
       if (kind === 'homeworks' && item.submissionPlatform !== undefined && (typeof item.submissionPlatform !== 'string' || !Object.hasOwn(SUBMISSION_PLATFORMS, item.submissionPlatform))) throw new Error('提交平台无效。')
       if (kind !== 'homeworks' && !CATEGORIES[kind][item.category]) throw new Error('分类无效。')
       if (kind === 'materials' && item.period !== undefined && !Object.hasOwn(MATERIAL_PERIODS, item.period)) throw new Error('资料学期标记无效。')
+      if (item.archived !== undefined && typeof item.archived !== 'boolean') throw new Error('归档标记无效。')
       if (!Array.isArray(item.attachments) || item.attachments.length > 3 || item.attachments.some(a => !safeUrl(a.url) || !a.name || (a.size !== undefined && (!Number.isFinite(a.size) || a.size < 0)))) throw new Error('附件必须使用有效的 HTTPS 链接或站内文件，最多三个，大小必须有效。')
     }
   }

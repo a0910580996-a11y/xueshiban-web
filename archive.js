@@ -1,4 +1,4 @@
-// Default student view keeps the remaining exam; ?archive=1 restores the full term for portfolio demos.
+// Default student view keeps remaining-exam materials and notices; ?archive=1 restores the full term.
 export const DEFAULT_QUIZ_COURSE = 'gangyao'
 export const ARCHIVED_QUIZ_COURSES = ['python', 'english', 'xigai', 'psychology']
 

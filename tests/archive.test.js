@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { archiveMode, pageHref, resolveQuizCourse, quizCoursesForView, DEFAULT_QUIZ_COURSE, ARCHIVED_QUIZ_COURSES } from '../archive.js'
 import { initialQuiz, quizScope, allQuestions } from '../quiz.js'
-import { quizView, materialCard, detailView, studentView } from '../student-view.js'
+import { quizView, materialCard, detailView, studentView, navCounts } from '../student-view.js'
+import { visibleItems } from '../domain.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
 const pythonBank = JSON.parse(readFileSync(new URL('../python-data.json', import.meta.url), 'utf8'))
@@ -56,6 +57,62 @@ test('默认模式资料卡保留纲要入口，已考科目的刷题和编程�
   assert.doesNotMatch(html, /href="#quiz\/psychology/)
   const gangyaoPage = studentView({ materials, homeworks: [], notices: [] }, { classId: 'all', query: '', filter: 'all', subject: '中国近现代史纲要', sort: 'deadline-asc', format: 'all', period: 'all', limit: 24 }, 'materials')
   assert.match(gangyaoPage, /href="#quiz\/gangyao/)
+})
+
+test('默认模式资料库只保留待考三科，作业全量隐藏且角标归零，通知只留期末考试安排', () => {
+  const content = JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8'))
+  const state = { classId: 'all', query: '', filter: 'all', subject: 'all', sort: 'deadline-asc', format: 'all', period: 'all', limit: 24, done: [], read: [] }
+  const keep = new Set(['中国近现代史纲要', '概率论与数理统计', '数学分析三'])
+  const visibleMaterials = visibleItems(content, 'materials')
+  assert.equal(content.materials.length, 61)
+  assert.equal(visibleMaterials.length, 22)
+  assert.deepEqual([...new Set(visibleMaterials.map(item => item.subject))].sort(), [...keep].sort())
+  assert.equal(visibleItems(content, 'homeworks').length, 0)
+  assert.equal(content.homeworks.length, 5)
+  assert.equal(visibleItems(content, 'notices').length, 0)
+  const materialsHtml = studentView(content, state, 'materials')
+  assert.match(materialsHtml, /覆盖 3 门课程/)
+  assert.match(materialsHtml, /data-action="subject" data-value="中国近现代史纲要"/)
+  assert.match(materialsHtml, /data-action="subject" data-value="概率论与数理统计"/)
+  assert.match(materialsHtml, /data-action="subject" data-value="数学分析三"/)
+  assert.doesNotMatch(materialsHtml, /data-action="subject" data-value="Python语言程序设计"/)
+  assert.doesNotMatch(materialsHtml, /data-action="subject" data-value="大学英语三"/)
+  assert.doesNotMatch(materialsHtml, /data-action="subject" data-value="心理学"/)
+  assert.doesNotMatch(materialsHtml, /本学期｜Python编程复习与参考程序/)
+  assert.doesNotMatch(materialsHtml, /archive=1|已隐藏|数据保存在本地/)
+  const homeworkHtml = studentView(content, state, 'homeworks')
+  assert.match(homeworkHtml, /本学期作业已全部归档/)
+  assert.doesNotMatch(homeworkHtml, /模拟课堂教学视频作业|第六章习题|P234/)
+  assert.doesNotMatch(homeworkHtml, /archive=1|数据保存在本地/)
+  assert.doesNotMatch(homeworkHtml, /id="search"/)
+  assert.equal(navCounts(content, state).homeworks, 0)
+  const noticeHtml = studentView(content, state, 'notices', new Date('2026-12-31T12:45:00+08:00'))
+  assert.match(noticeHtml, /exam-board/)
+  assert.match(noticeHtml, /中国近现代史纲要/)
+  assert.match(noticeHtml, /概率论与数理统计/)
+  assert.match(noticeHtml, /数学分析Ⅲ/)
+  assert.doesNotMatch(noticeHtml, /全部通知|暂时没有通知|class="empty"/)
+  assert.doesNotMatch(noticeHtml, /archive=1|数据保存在本地/)
+})
+
+test('archive=1 恢复全部资料、作业和通知列表', () => {
+  const content = JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8'))
+  const state = { classId: 'all', query: '', filter: 'all', subject: 'all', sort: 'deadline-asc', format: 'all', period: 'all', limit: 48, done: [], read: [], archive: true }
+  assert.equal(visibleItems(content, 'materials', { archive: true }).length, 61)
+  assert.equal(visibleItems(content, 'homeworks', { archive: true }).length, 5)
+  const materialsHtml = studentView(content, state, 'materials')
+  assert.match(materialsHtml, /本学期｜Python编程复习与参考程序/)
+  assert.match(materialsHtml, /data-action="subject" data-value="Python语言程序设计"/)
+  assert.match(materialsHtml, /data-action="subject" data-value="心理学"/)
+  const homeworkHtml = studentView(content, { ...state, limit: 24 }, 'homeworks')
+  assert.match(homeworkHtml, /模拟课堂教学视频作业/)
+  assert.match(homeworkHtml, /第六章习题/)
+  assert.match(homeworkHtml, /2026概率统计_视频作业/)
+  assert.doesNotMatch(homeworkHtml, /本学期作业已全部归档/)
+  assert.equal(navCounts(content, state, new Date('2026-12-31T12:00:00+08:00')).homeworks, 1)
+  const noticeHtml = studentView({ ...content, notices: [{ id: 'old-course', title: '调课通知', category: 'course', archived: true, status: 'published', targetClasses: ['all'], attachments: [], updatedAt: '2026-12-01T00:00:00Z' }] }, state, 'notices', new Date('2026-12-31T12:45:00+08:00'))
+  assert.match(noticeHtml, /调课通知/)
+  assert.match(noticeHtml, /全部通知/)
 })
 
 test('archive=1 恢复全部 5 科、Python 实操入口和资料卡快捷入口', () => {

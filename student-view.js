@@ -1,11 +1,11 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-6'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-6'
-import { icon } from './icons.js?v=20261231-6'
-import { translationLink } from './translation.js?v=20261231-6'
-import { sidebarTitle } from './sidebar.js?v=20261231-6'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-6'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-6'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-6'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-7'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-7'
+import { icon } from './icons.js?v=20261231-7'
+import { translationLink } from './translation.js?v=20261231-7'
+import { sidebarTitle } from './sidebar.js?v=20261231-7'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-7'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-7'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-7'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -27,6 +27,12 @@ function footnote(kind, state) {
   return note ? `<p class="footnote">${note}</p>` : ''
 }
 const prefs = state => ({ done: state.done || [], read: state.read || [] })
+const listed = (data, kind, query = {}) => visibleItems(data, kind, query)
+const listChrome = (kind, all, data, state, now) => {
+  if (kind === 'homeworks') return all.length > 0
+  if (kind === 'notices') return all.length > 0 || !examSchedule(data, state, now)
+  return true
+}
 const classLabel = id => CLASSES.find(([value]) => value === id)?.[1] || ''
 const isPending = (item, done, now) => !done.includes(item.id) && !deadlineState(item.deadline, now).expired
 const isFiltered = (state, kind) => state.subject !== 'all' || state.filter !== 'all' || Boolean(state.query.trim()) || (kind === 'materials' && (state.format !== 'all' || (state.period || 'all') !== 'all'))
@@ -43,32 +49,34 @@ export function studentView(data, state, kind, now = new Date()) {
     <div class="page-art" aria-hidden="true"></div>
     <div class="container page-head-inner">
       <div data-region="head">${parts.head}</div>
-      ${searchBar(kind, state)}
+      ${parts.search ? searchBar(kind, state) : ''}
     </div>
   </section>
-  <div class="container layout">
-    <aside id="study-sidebar" class="layout-aside" data-region="facets">${parts.facets}</aside>
+  <div class="container layout${parts.facets ? '' : ' layout--solo'}">
+    ${parts.facets ? `<aside id="study-sidebar" class="layout-aside" data-region="facets">${parts.facets}</aside>` : ''}
     <div class="layout-main" data-region="body">${parts.body}</div>
   </div>
 </div>`
 }
 
 export function regions(data, state, kind, now = new Date()) {
-  const all = visibleItems(data, kind, { classId: state.classId })
-  return { head: pageHead(kind, all, state, now), facets: facets(kind, all, state), body: body(data, kind, all, state, now) }
+  const all = listed(data, kind, { classId: state.classId, archive: Boolean(state.archive) })
+  const chrome = listChrome(kind, all, data, state, now)
+  const facetHtml = chrome ? facets(kind, all, state) : ''
+  return { head: pageHead(kind, all, state, now, data, Boolean(facetHtml)), facets: facetHtml, body: body(data, kind, all, state, now), search: chrome }
 }
 
-function pageHead(kind, all, state, now) {
+function pageHead(kind, all, state, now, data, sidebar = true) {
   const scope = state.classId && state.classId !== 'all' ? ` · ${classLabel(state.classId)}` : ''
   return `<p class="page-kicker">${icon('calendar')}<span>${e(formatDate(shanghaiDate(now), { weekday: true, now }))}${e(scope)}</span></p>
-${sidebarTitle(SECTIONS[kind].label)}
-<p class="page-summary">${summary(kind, all, state, now)}</p>`
+${sidebarTitle(SECTIONS[kind].label, sidebar)}
+<p class="page-summary">${summary(kind, all, state, now, data)}</p>`
 }
 
-function summary(kind, all, state, now) {
+function summary(kind, all, state, now, data) {
   const { done, read } = prefs(state)
   if (kind === 'homeworks') {
-    if (!all.length) return '目前没有布置作业，新作业发布后会自动出现在这里。'
+    if (!all.length) return state.archive ? '目前没有布置作业，新作业发布后会自动出现在这里。' : '本学期作业已全部归档。'
     const pending = all.filter(item => isPending(item, done, now)).sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'))
     if (!pending.length) return '作业都已完成或截止，可以安心休息一下。'
     const days = deadlineState(pending[0].deadline, now).days
@@ -76,7 +84,7 @@ function summary(kind, all, state, now) {
     return `还有 <strong ${flow(pending.length, 'home-pending')}>${pending.length}</strong> 项待完成，最近一项${when}。`
   }
   if (kind === 'notices') {
-    if (!all.length) return '暂时没有通知，课程安排和考试信息会第一时间放在这里。'
+    if (!all.length) return examSchedule(data, state, now) ? '期末考试安排如下。' : '暂时没有通知，课程安排和考试信息会第一时间放在这里。'
     const unread = all.filter(item => !read.includes(item.id)).length
     return unread ? `<strong ${flow(unread, 'notice-unread')}>${unread}</strong> 条未读，共 ${all.length} 条通知。` : `${all.length} 条通知都已读过。`
   }
@@ -109,10 +117,12 @@ function facets(kind, all, state) {
   const extra = [...counts.keys()].filter(course => !CURRENT_COURSES.includes(course) && !OTHER_COURSES.includes(course))
   const others = [...OTHER_COURSES, ...extra].filter(course => counts.get(course))
   const selected = normalizeCourse(state.subject)
+  const showEmptyCourses = Boolean(state.archive) || kind !== 'materials'
+  const current = showEmptyCourses ? CURRENT_COURSES : CURRENT_COURSES.filter(name => counts.get(name))
   const course = name => facetButton({ action: 'subject', value: name, label: shortCourse(name), title: name, count: counts.get(name) || 0, selected: selected === name, tone: courseTone(name), note: kind === 'materials' ? '待补充' : '' })
   return `<nav class="facets" aria-label="按课程筛选"><div class="facets-scroll" data-keep-scroll="facets">
 ${facetButton({ action: 'subject', value: 'all', label: '全部课程', count: all.length, selected: state.subject === 'all' })}
-<p class="facet-heading">本学期</p>${CURRENT_COURSES.map(course).join('')}
+<p class="facet-heading">本学期</p>${current.map(course).join('')}
 ${others.length ? `<p class="facet-heading">其他课程</p>${others.map(course).join('')}` : ''}
 </div></nav>`
 }
@@ -133,7 +143,7 @@ function segments(kind, all, scoped, state, done, now) {
 function periodFilter(data, kind, state, done) {
   if (kind !== 'materials') return ''
   const selected = state.period || 'all'
-  const pool = visibleItems(data, kind, { ...state, done, period: 'all', filter: 'all' })
+  const pool = listed(data, kind, { ...state, done, period: 'all', filter: 'all', archive: Boolean(state.archive) })
   const options = [['all', '全部'], ...Object.entries(MATERIAL_PERIODS)]
   return `<div class="period-filter"><span class="period-filter-label" id="period-filter-label">时期</span><div class="segmented" role="group" aria-labelledby="period-filter-label" data-keep-scroll="periods">${options.map(([value, label]) => {
     const count = value === 'all' ? pool.length : pool.filter(item => item.period === value).length
@@ -249,13 +259,17 @@ function examSchedule(data, state, now) {
 
 function body(data, kind, all, state, now) {
   const { done } = prefs(state)
-  const query = { ...state, done }
-  const scoped = visibleItems(data, kind, { ...query, filter: 'all' })
-  const list = visibleItems(data, kind, query)
+  const query = { ...state, done, archive: Boolean(state.archive) }
+  const scoped = listed(data, kind, { ...query, filter: 'all' })
+  const list = listed(data, kind, query)
   const keyword = state.query.trim()
   const title = keyword ? `搜索“${e(keyword)}”` : state.subject !== 'all' ? e(normalizeCourse(state.subject)) : kind === 'notices' && state.filter !== 'all' ? CATEGORIES.notices[state.filter] || SECTIONS[kind].all : SECTIONS[kind].all
   const shown = list.slice(0, state.limit)
   const rest = list.length - shown.length
+  if (!listChrome(kind, all, data, state, now)) {
+    if (kind === 'notices') return examSchedule(data, state, now)
+    return emptyState(kind, all, state)
+  }
   return `${kind === 'notices' ? examSchedule(data, state, now) : ''}${periodFilter(data, kind, state, done)}${segments(kind, all, scoped, state, done, now)}
 <div class="results-head">
   <h2 class="results-title" data-count="${list.length}" data-unit="${SECTIONS[kind].unit}"><span class="results-name">${title}</span><span class="results-count"><span ${flow(list.length, 'results-count')}>${list.length}</span> ${SECTIONS[kind].unit}</span></h2>
@@ -291,6 +305,7 @@ function emptyState(kind, all, state) {
   const box = (symbol, title, text, button = '') => `<div class="empty"><span class="empty-icon">${icon(symbol)}</span><p class="empty-title">${title}</p><p class="empty-text">${text}</p>${button}</div>`
   if (!all.length) {
     const scoped = state.classId !== 'all'
+    if (kind === 'homeworks' && !state.archive && !scoped) return box('inbox', '本学期作业已全部归档', '新作业发布后会显示在这里。')
     return box('inbox', scoped ? `${e(classLabel(state.classId))}暂时没有${noun}` : `暂时没有${noun}`, kind === 'materials' ? '资料整理好后会按课程出现在这里。' : '发布后会自动出现在这里，不用再翻聊天记录。', scoped ? '<button class="button button--secondary" type="button" data-action="all-classes">查看全部班级</button>' : '')
   }
   const courseOnly = state.subject !== 'all' && state.filter === 'all' && !state.query.trim() && state.format === 'all' && (state.period || 'all') === 'all'
@@ -862,8 +877,8 @@ export function quizView(catalog, scope, setup, flipped = false, review = '', { 
 export function navCounts(data, state, now = new Date()) {
   const { done, read } = prefs(state)
   return {
-    homeworks: visibleItems(data, 'homeworks', { classId: state.classId }).filter(item => isPending(item, done, now)).length,
-    notices: visibleItems(data, 'notices', { classId: state.classId }).filter(item => !read.includes(item.id)).length
+    homeworks: listed(data, 'homeworks', { classId: state.classId, archive: Boolean(state.archive) }).filter(item => isPending(item, done, now)).length,
+    notices: listed(data, 'notices', { classId: state.classId, archive: Boolean(state.archive) }).filter(item => !read.includes(item.id)).length
   }
 }
 
