@@ -75,7 +75,10 @@ test('亮色画布使用一眼可见的冰蓝与淡紫雾气，而不是隐形�
   assert.match(css, /#e6e2ff/)
   assert.match(css, /#daf4f0/)
   assert.match(css, /--card:\s*rgba\(255, 255, 255, 0\.92\)/)
-  assert.match(css, /\.exam-focus \{[^}]*#1d4ed8/)
+  assert.match(css, /\.exam-focus\[data-exam-tone="coral"\] \{[^}]*--exam:\s*var\(--hue-coral\)/)
+  assert.match(css, /\.exam-focus\[data-exam-tone="coral"\] \{[^}]*#fff7f5/)
+  assert.match(css, /\.exam-focus\[data-exam-tone="coral"\] \{[^}]*#ffeae5/)
+  assert.doesNotMatch(css, /\.exam-focus \{[^}]*#1d4ed8/)
 })
 
 test('手机端底栏相对视口固定，顶栏毛玻璃不创建 containing block', () => {

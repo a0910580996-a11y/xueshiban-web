@@ -49,6 +49,7 @@ test('通知页默认只显示未考场次，全部考完后不渲染空卡片',
   assert.match(html, /天后/)
   assert.match(html, /剩余 3 场考试/)
   assert.match(html, /下一场考试 · 1月4日 周一/)
+  assert.match(html, /<div class="exam-focus" data-phase="[^"]+" data-exam-tone="coral">/)
   assert.match(html, /加入手机日历/)
   assert.match(html, /田师100/)
   assert.doesNotMatch(html, /大学语文随堂考/)

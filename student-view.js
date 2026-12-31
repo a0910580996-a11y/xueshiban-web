@@ -183,7 +183,7 @@ function examFocus(item, now, remainingCount) {
   const count = !iso ? '' : phase === 'live' || phase === 'today'
     ? `<strong class="exam-focus-count" data-phase="${phase}">${phase === 'live' ? '进行中' : '今天'}</strong>`
     : `<strong class="exam-focus-count"><span ${flow(days, 'exam-next-days')}>${days}</span></strong><span class="exam-focus-unit">天后</span>`
-  return `<div class="exam-focus" data-phase="${phase}">
+  return `<div class="exam-focus" data-phase="${phase}" data-exam-tone="${examTone(item.subject)}">
     <div class="exam-focus-main">
       <p class="exam-focus-kicker">下一场考试 · ${e(item.date || '')} ${e(weekday)}</p>
       <h3 class="exam-focus-subject">${e(item.subject || '')}</h3>

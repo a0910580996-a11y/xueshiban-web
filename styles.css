@@ -1100,39 +1100,83 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .exam-board-head h2 { font-size: 15px; font-weight: 650; letter-spacing: .08em; color: var(--ink-2); }
 .exam-board-head p { margin-top: 4px; font-size: 12px; color: var(--ink-3); }
 .exam-focus {
+  --exam: var(--hue-blue); --exam-soft: var(--hue-blue-soft);
   position: relative; isolation: isolate; overflow: hidden;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: start;
-  padding: 22px 22px 0; border-radius: 22px; color: #f4f7fb;
+  padding: 22px 22px 0; border-radius: 22px; color: var(--ink);
   background:
-    radial-gradient(78% 68% at 100% 0%, rgba(125, 211, 252, .46), transparent 48%),
-    radial-gradient(68% 58% at 0% 108%, rgba(167, 139, 250, .40), transparent 54%),
-    radial-gradient(52% 46% at 64% 42%, rgba(96, 165, 250, .30), transparent 60%),
-    linear-gradient(145deg, #1d4ed8 0%, #2563eb 36%, #4f46e5 70%, #6366f1 100%);
-  box-shadow: 0 18px 40px -20px rgba(37, 99, 235, .42), inset 0 1px 0 rgba(255, 255, 255, .22);
+    radial-gradient(58% 50% at 100% 108%, color-mix(in srgb, var(--exam) 16%, transparent), transparent 58%),
+    radial-gradient(46% 38% at 0% 0%, rgba(255, 255, 255, .96), transparent 54%),
+    radial-gradient(42% 36% at 78% 18%, rgba(230, 226, 255, .42), transparent 60%),
+    linear-gradient(150deg, #ffffff 0%, #fffaf8 42%, var(--exam-soft) 100%);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--exam) 10%, transparent), 0 1px 3px rgba(15, 23, 42, .04), inset 0 1px 0 rgba(255, 255, 255, .94);
+}
+.exam-focus[data-exam-tone="coral"] {
+  --exam: var(--hue-coral); --exam-soft: var(--hue-coral-soft);
+  background:
+    radial-gradient(58% 50% at 100% 108%, rgba(217, 48, 37, .12), transparent 58%),
+    radial-gradient(46% 38% at 0% 0%, rgba(255, 255, 255, .96), transparent 54%),
+    radial-gradient(40% 34% at 82% 16%, rgba(230, 226, 255, .34), transparent 58%),
+    radial-gradient(36% 30% at 18% 88%, rgba(254, 243, 224, .55), transparent 56%),
+    linear-gradient(150deg, #ffffff 0%, #fff7f5 48%, #ffeae5 100%);
+}
+.exam-focus[data-exam-tone="blue"] {
+  --exam: var(--hue-blue); --exam-soft: var(--hue-blue-soft);
+  background:
+    radial-gradient(58% 50% at 100% 108%, rgba(26, 115, 232, .12), transparent 58%),
+    radial-gradient(46% 38% at 0% 0%, rgba(255, 255, 255, .96), transparent 54%),
+    linear-gradient(150deg, #ffffff 0%, #f4f8ff 48%, #dcebff 100%);
+}
+.exam-focus[data-exam-tone="indigo"] {
+  --exam: var(--hue-indigo); --exam-soft: var(--hue-indigo-soft);
+  background:
+    radial-gradient(58% 50% at 100% 108%, rgba(103, 80, 164, .12), transparent 58%),
+    radial-gradient(46% 38% at 0% 0%, rgba(255, 255, 255, .96), transparent 54%),
+    linear-gradient(150deg, #ffffff 0%, #f7f4ff 48%, #ebe4ff 100%);
+}
+.exam-focus[data-exam-tone="green"] {
+  --exam: var(--hue-green); --exam-soft: var(--hue-green-soft);
+  background:
+    radial-gradient(58% 50% at 100% 108%, rgba(24, 128, 56, .12), transparent 58%),
+    radial-gradient(46% 38% at 0% 0%, rgba(255, 255, 255, .96), transparent 54%),
+    linear-gradient(150deg, #ffffff 0%, #f4fbf6 48%, #e6f4ea 100%);
+}
+.exam-focus[data-exam-tone="amber"] {
+  --exam: var(--hue-amber); --exam-soft: var(--hue-amber-soft);
+  background:
+    radial-gradient(58% 50% at 100% 108%, rgba(227, 116, 0, .12), transparent 58%),
+    radial-gradient(46% 38% at 0% 0%, rgba(255, 255, 255, .96), transparent 54%),
+    linear-gradient(150deg, #ffffff 0%, #fffaf3 48%, #fef3e0 100%);
+}
+.exam-focus[data-exam-tone="teal"] {
+  --exam: var(--hue-teal); --exam-soft: var(--hue-teal-soft);
+  background:
+    radial-gradient(58% 50% at 100% 108%, rgba(0, 123, 131, .12), transparent 58%),
+    radial-gradient(46% 38% at 0% 0%, rgba(255, 255, 255, .96), transparent 54%),
+    linear-gradient(150deg, #ffffff 0%, #f3fbfb 48%, #e4f7fb 100%);
 }
 .exam-focus::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+  border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .88);
 }
 .exam-focus-main { min-width: 0; padding-bottom: 18px; }
 .exam-focus-kicker {
   font-size: 12px; font-weight: 600; letter-spacing: .08em;
-  color: rgba(186, 214, 255, .92);
+  color: color-mix(in srgb, var(--exam) 42%, var(--ink-3));
 }
 .exam-focus-subject {
   margin-top: 8px; font-size: 26px; font-weight: 720; line-height: 1.22;
-  letter-spacing: .01em; color: #f8fbff;
+  letter-spacing: .01em; color: var(--ink);
 }
 .exam-focus-when {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  margin-top: 12px; font-size: 13px; color: rgba(232, 240, 254, .84);
+  margin-top: 12px; font-size: 13px; color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .exam-focus .exam-place, .exam-focus .exam-note {
   display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
-  border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px;
-  background: rgba(255, 255, 255, .1); color: #f4f8ff;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--exam) 14%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--exam-soft) 78%, #fff); color: var(--exam);
   font-size: 12px; font-weight: 650;
 }
 .exam-focus-count-wrap {
@@ -1141,28 +1185,28 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 }
 .exam-focus-count {
   font-family: var(--font-mono); font-size: 64px; font-weight: 650; line-height: .86;
-  letter-spacing: -.06em; color: #f8fbff; font-variant-numeric: tabular-nums;
+  letter-spacing: -.06em; color: var(--exam); font-variant-numeric: tabular-nums;
 }
 .exam-focus-count[data-phase="today"], .exam-focus-count[data-phase="live"] {
   font-size: 28px; letter-spacing: .06em; line-height: 1.1;
 }
-.exam-focus-unit { margin-top: 8px; font-size: 12px; font-weight: 650; letter-spacing: .16em; color: rgba(186, 214, 255, .92); }
+.exam-focus-unit { margin-top: 8px; font-size: 12px; font-weight: 650; letter-spacing: .16em; color: var(--ink-3); }
 .exam-focus-foot {
   grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin: 0 -22px; padding: 12px 22px 14px;
-  border-top: 1px dashed rgba(255, 255, 255, .18);
+  border-top: 1px solid color-mix(in srgb, var(--exam) 10%, rgba(15, 23, 42, .06));
 }
-.exam-focus-remain { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: rgba(232, 240, 254, .74); }
+.exam-focus-remain { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3); }
 .exam-ics {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px;
-  background: rgba(255, 255, 255, .1); color: #f4f8ff;
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 23, 42, .06); border-radius: 999px;
+  background: rgba(255, 255, 255, .92); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 16px -10px color-mix(in srgb, var(--exam) 28%, transparent);
   font-size: 12px; font-weight: 650;
   transition: background var(--t-fast) var(--ease-out), transform var(--t-press) var(--ease-spring);
 }
 .exam-ics .icon { width: 15px; height: 15px; }
-.exam-ics:hover { background: rgba(255, 255, 255, .16); }
+.exam-ics:hover { background: #fff; }
 .exam-ics:active { transform: scale(.97); }
 .exam-cal { margin: 22px 2px 0; }
 .exam-cal-head, .exam-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -1238,13 +1282,53 @@ button.exam-day:active { transform: scale(.97); }
 .exam-item[data-phase="live"] .exam-when-left, .exam-item[data-phase="today"] .exam-when-left { color: var(--exam, var(--brand)); }
 
 :root[data-theme="dark"] .exam-focus {
-  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .12);
+  color: var(--ink);
+  background:
+    radial-gradient(62% 54% at 100% 0%, color-mix(in srgb, var(--exam) 22%, transparent), transparent 56%),
+    radial-gradient(48% 40% at 0% 100%, color-mix(in srgb, var(--exam) 12%, transparent), transparent 54%),
+    linear-gradient(150deg, #171e28 0%, #1a2230 52%, color-mix(in srgb, var(--exam) 16%, #171e28) 100%);
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+:root[data-theme="dark"] .exam-focus[data-exam-tone] { background:
+    radial-gradient(62% 54% at 100% 0%, color-mix(in srgb, var(--exam) 22%, transparent), transparent 56%),
+    radial-gradient(48% 40% at 0% 100%, color-mix(in srgb, var(--exam) 12%, transparent), transparent 54%),
+    linear-gradient(150deg, #171e28 0%, #1a2230 52%, color-mix(in srgb, var(--exam) 16%, #171e28) 100%);
+}
+:root[data-theme="dark"] .exam-focus::before { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
+:root[data-theme="dark"] .exam-focus .exam-place,
+:root[data-theme="dark"] .exam-focus .exam-note {
+  background: color-mix(in srgb, var(--exam) 16%, #171e28); color: var(--exam);
+  border-color: color-mix(in srgb, var(--exam) 22%, transparent);
+}
+:root[data-theme="dark"] .exam-ics {
+  background: rgba(255, 255, 255, .08); color: var(--ink);
+  border-color: rgba(255, 255, 255, .10);
 }
 :root[data-theme="dark"] .exam-day.is-next .exam-day-num { color: #0f141b; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .exam-focus {
-    box-shadow: 0 18px 40px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .12);
+    color: var(--ink);
+    background:
+      radial-gradient(62% 54% at 100% 0%, color-mix(in srgb, var(--exam) 22%, transparent), transparent 56%),
+      radial-gradient(48% 40% at 0% 100%, color-mix(in srgb, var(--exam) 12%, transparent), transparent 54%),
+      linear-gradient(150deg, #171e28 0%, #1a2230 52%, color-mix(in srgb, var(--exam) 16%, #171e28) 100%);
+    box-shadow: 0 14px 32px -18px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .10);
+  }
+  :root:not([data-theme="light"]) .exam-focus[data-exam-tone] { background:
+      radial-gradient(62% 54% at 100% 0%, color-mix(in srgb, var(--exam) 22%, transparent), transparent 56%),
+      radial-gradient(48% 40% at 0% 100%, color-mix(in srgb, var(--exam) 12%, transparent), transparent 54%),
+      linear-gradient(150deg, #171e28 0%, #1a2230 52%, color-mix(in srgb, var(--exam) 16%, #171e28) 100%);
+  }
+  :root:not([data-theme="light"]) .exam-focus::before { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
+  :root:not([data-theme="light"]) .exam-focus .exam-place,
+  :root:not([data-theme="light"]) .exam-focus .exam-note {
+    background: color-mix(in srgb, var(--exam) 16%, #171e28); color: var(--exam);
+    border-color: color-mix(in srgb, var(--exam) 22%, transparent);
+  }
+  :root:not([data-theme="light"]) .exam-ics {
+    background: rgba(255, 255, 255, .08); color: var(--ink);
+    border-color: rgba(255, 255, 255, .10);
   }
   :root:not([data-theme="light"]) .exam-day.is-next .exam-day-num { color: #0f141b; }
 }
