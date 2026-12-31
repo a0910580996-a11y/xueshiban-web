@@ -1742,3 +1742,25 @@ body[data-section="translation"] .class-switch { display: none; }
 .quiz-restart.button { min-height: 36px; padding: 6px 10px; font-size: 13px; color: var(--brand-strong); }
 .quiz-restart .icon { width: 15px; height: 15px; }
 @media (pointer: coarse) { .quiz-restart.button { min-height: 44px; } }
+
+.quiz-outline-type { padding-left: 28px; }
+.quiz-open h2, .quiz-question h2 { overflow-wrap: anywhere; }
+.quiz-open-answer { font-size: 18px; font-weight: 650; line-height: 1.6; }
+.math { font-family: "Times New Roman", "Songti SC", serif; }
+.math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.15; }
+.math-num { border-bottom: 1px solid currentColor; padding: 0 3px 1px; }
+.math-den { padding: 1px 3px 0; }
+.math-sup, .math-sub { font-size: 0.75em; line-height: 0; }
+.math-sqrt { display: inline-flex; align-items: flex-start; }
+.math-radicand { border-top: 1px solid currentColor; padding: 0 2px; }
+.math-bar { border-top: 1px solid currentColor; padding: 0 1px; }
+.math-hat, .math-tilde { position: relative; padding-top: 0.2em; }
+.math-hat::before, .math-tilde::before { position: absolute; left: 50%; top: -0.35em; transform: translateX(-50%); font-size: 0.7em; line-height: 1; }
+.math-hat::before { content: "^"; }
+.math-tilde::before { content: "~"; }
+.math-binom { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 1px; line-height: 1.15; }
+.math-paren { font-size: 1.35em; line-height: 1; }
+.math-upright { font-style: normal; }
+.math-bold { font-weight: 700; }
+.math-italic { font-style: italic; }
+.quiz-question h2 .math, .quiz-why-p .math, .quiz-open-answer .math, .quiz-tip .math { white-space: normal; }

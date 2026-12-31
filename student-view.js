@@ -3,8 +3,9 @@ import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml
 import { icon } from './icons.js?v=20261231-11'
 import { translationLink } from './translation.js?v=20261231-11'
 import { sidebarTitle } from './sidebar.js?v=20261231-11'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-11'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline } from './quiz.js?v=20261231-11'
 import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-11'
+import { formatRich } from './math.js?v=20261231-11'
 import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-11'
 
 export const SECTIONS = {
@@ -470,6 +471,14 @@ function blockNames(scope) {
   const { course, file, chapter } = scope
   const unit = course.id === 'xigai' ? '讲' : '章'
   const fileName = file ? file.label : course.files.length === 1 ? course.files[0].label : '全部文件'
+  const outline = courseOutline(course, scope.file)
+  if (outline && chapter) {
+    for (const group of outline) {
+      if (group.id === chapter) return { block: group.title, file: fileName }
+      const type = group.types.find(item => item.id === chapter)
+      if (type) return { block: `${group.title} · ${type.title}`, file: fileName }
+    }
+  }
   if (!chapter || !course.chapters) return { block: fileName, file: fileName }
   const name = course.chapters[Number(chapter) - 1] || ''
   const block = course.id === 'xigai' ? name : `第 ${chapter} 章 · ${name}`
@@ -498,10 +507,11 @@ function blockResult(scope, stats) {
   const wrong = wrongInBlock(scope)
   const retry = blockRetryIds(scope)
   const rate = Math.round(100 * stats.correct / order.length)
+  const openPractice = Boolean(course.openPractice)
   return `<section class="quiz-card quiz-results quiz-block-result" aria-label="本组结果">
     <h2 class="quiz-block-title" tabindex="-1">${e(names.block)}</h2>
-    <div class="quiz-block-score"><strong ${flow(rate, 'block-rate', ' data-flow-suffix="%" data-flow-from="0"')}">${rate}<small>%</small></strong><span>正确率</span></div>
-    <p class="quiz-block-counts"><span>答对 <b class="is-right" ${flow(stats.correct, 'block-correct', ' data-flow-from="0"')}>${stats.correct}</b></span><span>答错 <b${stats.missed.length ? ' class="is-wrong"' : ''} ${flow(stats.missed.length, 'block-missed', ' data-flow-from="0"')}>${stats.missed.length}</b></span>${stats.blank ? `<span>未答 <b ${flow(stats.blank, 'block-blank', ' data-flow-from="0"')}>${stats.blank}</b></span>` : ''}</p>
+    <div class="quiz-block-score"><strong ${flow(openPractice ? stats.answered : rate, 'block-rate', openPractice ? ' data-flow-from="0"' : ' data-flow-suffix="%" data-flow-from="0"')}>${openPractice ? stats.answered : `${rate}<small>%</small>`}</strong><span>${openPractice ? '已看解析' : '正确率'}</span></div>
+    <p class="quiz-block-counts">${openPractice ? `<span>已看 <b class="is-right">${stats.answered}</b></span>${stats.blank ? `<span>未看 <b>${stats.blank}</b></span>` : ''}` : `<span>答对 <b class="is-right" ${flow(stats.correct, 'block-correct', ' data-flow-from="0"')}>${stats.correct}</b></span><span>答错 <b${stats.missed.length ? ' class="is-wrong"' : ''} ${flow(stats.missed.length, 'block-missed', ' data-flow-from="0"')}>${stats.missed.length}</b></span>${stats.blank ? `<span>未答 <b ${flow(stats.blank, 'block-blank', ' data-flow-from="0"')}>${stats.blank}</b></span>` : ''}`}</p>
     <div class="quiz-result-actions quiz-block-actions">
       ${blockRestartButtons(scope)}
       ${retry.length ? `<button class="button button--secondary" data-action="quiz-block-retry">只练错题</button>` : ''}
@@ -527,9 +537,9 @@ function blockReviewBar(scope, stats) {
   </section>`
 }
 
-function quizPicker(catalog, scope, archive = false) {
+function quizPicker(catalog, scope, archive = false, preview = false) {
   const { course, file, chapter, cards } = scope
-  const courses = quizCoursesForView(catalog, archive)
+  const courses = quizCoursesForView(catalog, archive, preview)
   const option = (id, label, selected) => `<option value="${e(id)}"${selected ? ' selected' : ''}>${e(label)}</option>`
   const files = course.files.map(item => option(item.id, item.name + ' · ' + item.ids.length + ' 题', item === file))
   if (course.files.length > 1) files.unshift(option('', (course.id === 'english' ? '全部题型 · ' : '全部文件 · 去重 ') + allQuestions(course).length + ' 题', !file && !cards))
@@ -543,7 +553,32 @@ function quizPicker(catalog, scope, archive = false) {
     </select></label>` : `<button class="flash-link" data-action="quiz-file" data-value="cards">
       ${icon('library')}填空闪卡 <span>复习资料 · ${total} 张</span>${icon('chevron-right')}</button>`
   }
-  if (course.chapters && !file?.paper && !cards) {
+  const outline = courseOutline(course, file)
+  if (outline && !cards) {
+    const rows = [{ id: '', name: '全部章节', ids: outlineIds(course, '', file) || [] }]
+    for (const group of outline) {
+      const groupIds = group.types.flatMap(type => type.ids).filter(id => scope.ids.includes(id))
+      if (!groupIds.length) continue
+      rows.push({ id: group.id, name: group.title, ids: groupIds, group: true })
+      for (const type of group.types) {
+        const typeIds = type.ids.filter(id => scope.ids.includes(id))
+        if (typeIds.length) rows.push({ id: type.id, name: type.title, ids: typeIds, nested: true })
+      }
+    }
+    const progress = row => {
+      const done = row.ids.filter(key => (scope.practiceAnswers || scope.session.answers)[key]).length
+      return `${done} / ${row.ids.length}`
+    }
+    chapters = `<label class="quiz-select-chapter">章节与题型<select data-action="quiz-chapter">
+      ${rows.map(row => option(row.id, row.name + '　' + progress(row), chapter === row.id)).join('')}
+    </select></label>
+    <div class="quiz-chapters quiz-outline" role="group" aria-label="章节与题型">
+      <p>章节与题型<span>已看 / 总题数</span></p>
+      ${rows.map(row => `<button data-action="quiz-chapter" data-value="${e(row.id)}" aria-pressed="${chapter === row.id}" class="${row.nested ? 'quiz-outline-type' : ''}">
+        ${row.id ? '' : icon('library')}${e(row.name)}<small>${progress(row)}</small>
+      </button>`).join('')}
+    </div>`
+  } else if (course.chapters && !file?.paper && !cards) {
     const rows = ['全部章节', ...course.chapters].map((name, i) => {
       const id = i ? String(i) : ''
       const ids = i ? scope.ids.filter(key => key.startsWith(id + '-')) : scope.ids
@@ -600,8 +635,9 @@ function quizSheet(scope, hidden, stats) {
     <summary>${memorize ? '题目导航' : '答题卡'} <span>${memorize ? '第 ' + (session.index + 1) : '已答 ' + stats.answered} / ${order.length}</span>${icon('chevron-down')}</summary>
     <div class="quiz-grid">${order.map((id, index) => {
       const pick = session.answers[id]
+      const item = quizItem(course, id)
       let result = memorize ? '背题' : '未答'
-      if (pick) result = hidden ? '已答' : sameAnswer(pick, quizItem(course, id).answer) ? '正确' : '错误'
+      if (pick) result = isOpen(item) ? '已看' : hidden ? '已答' : sameAnswer(pick, item.answer) ? '正确' : '错误'
       return `<button data-action="quiz-jump" data-value="${index}" data-result="${result}" aria-label="第 ${index + 1} 题，${result}" aria-current="${index === session.index}">${index + 1}</button>`
     }).join('')}</div>
   </details>`
@@ -640,9 +676,7 @@ function mistakeAdd() {
 }
 
 export function formatAnnotated(text) {
-  return e(text)
-    .replace(/⟦([^⟦⟧\n]+)⟧/g, '<mark class="quiz-hl">$1</mark>')
-    .replace(/⟪([^⟪⟫\n]+)⟫/g, '<span class="quiz-ul">$1</span>')
+  return formatRich(text)
 }
 
 function explanation(item) {
@@ -718,9 +752,47 @@ function restartShortcut(action, label, keyboard = true) {
   return `<button type="button" class="button button--ghost button--small quiz-restart" ${keyboard ? 'aria-keyshortcuts="Shift+R" title="快捷键 Shift+R" ' : ''}data-action="${action}">${icon('refresh')}${label}</button>`
 }
 
+function openQuestion(scope, stats) {
+  const { course, file, session, id, order, memorize } = scope
+  const item = quizItem(course, id)
+  const reveal = Boolean(memorize || session.answers[id] || session.finished)
+  const last = session.index === order.length - 1
+  const origin = file || course.files.find(group => group.ids.includes(id))
+  const source = item.ref || `${origin?.label || course.subject} · 第 ${((origin?.ids || []).indexOf(id) + 1) || session.index + 1} 题`
+  const steps = String(item.why || '').split('\n').filter(Boolean)
+  const reason = reveal ? `<section class="quiz-reason is-right" tabindex="-1" aria-label="答案解析">
+    <h3>${icon('quiz')}参考答案</h3>
+    <p class="quiz-open-answer">${formatRich(item.answer)}</p>
+    <p class="quiz-why-topic"><strong>${e(item.topic)}</strong></p>
+    ${steps.map(step => `<p class="quiz-why-p">${formatRich(step)}</p>`).join('')}
+    ${item.tip ? '<p class="quiz-tip"><strong>容易错的地方</strong>　' + formatRich(item.tip) + '</p>' : ''}
+    ${scope.mistake ? mistakeNote() : mistakeAdd()}
+  </section>` : ''
+  return `<div class="quiz-card quiz-question quiz-open${memorize ? ' quiz-memorize' : ''}">
+    <div class="quiz-meta"><span><b ${flow(session.index + 1, 'quiz-index')}>${session.index + 1}</b> / ${order.length}</span>
+    <span>${e(source)}</span>
+    ${memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span>已看解析 <span ${flow(stats.answered, 'quiz-seen')}>${stats.answered}</span> 题</span>`}</div>
+    ${session.mode || blockDone(scope) ? '' : `<div class="quiz-restart-row">${memorize
+      ? restartShortcut('quiz-memorize-restart', '从头背题')
+      : restartShortcut('quiz-reset', blockIsPart(scope) ? '本组重练' : '从头重练') + (blockIsPart(scope) ? restartShortcut('quiz-reset-file', '整份重练', false) : '')}</div>`}
+    ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已看解析')}
+    <p class="quiz-type"><span class="tag" data-quiz-type="open">${e(item.qtype || '练习')}</span>${reveal ? '' : mistakeMark(scope, false)}</p>
+    <h2 tabindex="-1">${formatRich(item.stem)}</h2>
+    ${reveal ? '' : '<div class="quiz-actions"><button class="button button--primary" data-action="quiz-reveal">查看解析</button></div>'}
+    ${reason}
+    <div class="quiz-actions">
+      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''}>上一题</button>
+      <button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''}>下一题 ${icon('chevron-right')}</button>
+      ${last && (memorize || !stats.blank) ? '<strong>本组已完成</strong>' : ''}
+    </div>
+    ${quizSheet(scope, false, stats)}
+  </div>`
+}
+
 function quizQuestion(scope, stats) {
   const { course, file, session, id, order, memorize } = scope
   const item = quizItem(course, id)
+  if (isOpen(item)) return openQuestion(scope, stats)
   const exam = session.mode === 'exam' && !session.finished
   // Memorization presents a correct answer without writing any practice result.
   const pick = memorize ? item.answer : session.answers[id]
@@ -744,7 +816,7 @@ function quizQuestion(scope, stats) {
     const wrong = reveal && selected && !right
     const result = right ? '正确答案' : wrong ? '选择错误' : ''
     return `<button type="button" class="quiz-option${right ? ' is-right' : wrong ? ' is-wrong' : ''}" data-action="quiz-answer" data-value="${letter}" aria-pressed="${selected}"${reveal ? ' disabled' : ''}>
-      <span class="quiz-letter">${letter}</span><span class="quiz-value">${e(value)}</span>
+      <span class="quiz-letter">${letter}</span><span class="quiz-value">${formatRich(value)}</span>
       ${result ? `<span class="visually-hidden">${result}</span>${icon(right ? 'check' : 'x')}` : ''}
     </button>`
   }).join('')
@@ -780,7 +852,7 @@ function quizQuestion(scope, stats) {
       : restartShortcut('quiz-reset', blockIsPart(scope) ? '本组重练' : file?.paper ? '整卷重练' : '从头重练') + (blockIsPart(scope) ? restartShortcut('quiz-reset-file', '整卷重练', false) : '')}</div>`}
     ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已答题数')}
     <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
-    <h2 tabindex="-1">${e(item.stem)}</h2>
+    <h2 tabindex="-1">${formatRich(item.stem)}</h2>
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
     ${listening ? '<p class="english-audio-note">原音频：<a href="files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip" download>下载课程资料包</a></p>' : (contextPanel + (!reveal ? passageView : ''))}
     <div class="quiz-options${item.questionType === 'cloze' || item.questionType === 'matching' ? ' quiz-options--bank' : ''}" role="group" aria-label="${typeLabel}">${options}</div>
@@ -842,33 +914,34 @@ function quizBottom(scope, done) {
   return buttons.length ? `<div class="quiz-bottom">${buttons.join('')}</div>` : ''
 }
 
-export function quizView(catalog, scope, setup, flipped = false, review = '', { archive = false } = {}) {
+export function quizView(catalog, scope, setup, flipped = false, review = '', { archive = false, preview = false } = {}) {
   const { session = {}, course, wrong, file, chapter, cards, memorize } = scope
   const stats = cards ? null : summarize(scope)
   const done = !cards && !setup && blockDone(scope)
   const reviewing = done && review === blockKey(scope)
-  const title = cards ? '填空闪卡' : session.mode === 'exam' || setup ? '模拟考试' : session.mode === 'retry' ? '错题重练' : memorize ? '选择题背题' : '选择题练习'
-  const subtitle = [shortCourse(course.subject), file?.label || (course.files.length === 1 ? course.files[0].label : '全部文件'), chapter && course.chapters[Number(chapter) - 1]].filter(Boolean).join(' · ')
+  const openPractice = Boolean(course.openPractice)
+  const title = cards ? '填空闪卡' : session.mode === 'exam' || setup ? '模拟考试' : session.mode === 'retry' ? '错题重练' : memorize ? (openPractice ? '背题模式' : '选择题背题') : (openPractice ? '范围练习' : '选择题练习')
+  const subtitle = [shortCourse(course.subject), file?.label || (course.files.length === 1 ? course.files[0].label : '全部文件'), chapter && (course.chapters?.[Number(chapter) - 1] || blockNames(scope).block)].filter(Boolean).join(' · ')
   return `<div class="page quiz" data-kind="quiz">
     <section class="page-head"><div class="page-art" aria-hidden="true"></div>
       <div class="container">${sidebarTitle(title, !session.mode)}
       ${session.mode ? `<p class="page-summary">${e(subtitle)}</p>` : ''}</div>
     </section>
     <div class="container quiz-layout${session.mode ? ' in-session' : ''}">
-      ${session.mode ? '' : quizPicker(catalog, scope, archive)}
+      ${session.mode ? '' : quizPicker(catalog, scope, archive, preview)}
       <div class="quiz-main">
         ${session.mode || cards ? '' : `<div class="quiz-modes">
           <span class="slide-pill slide-pill--mode" aria-hidden="true" hidden></span>
           <button data-action="quiz-practice" aria-pressed="${!setup && !memorize}">${icon('homework')}顺序练习</button>
           <button data-action="quiz-memorize" aria-pressed="${Boolean(memorize && !setup)}">${icon('library')}背题模式</button>
           <button data-action="quiz-retry" ${!wrong.length ? 'disabled' : ''}>${icon('refresh')}错题重练 <span>${wrong.length}</span></button>
-          <button data-action="quiz-setup" aria-pressed="${setup}">${icon('clock')}模拟考试</button>
+          ${openPractice ? '' : `<button data-action="quiz-setup" aria-pressed="${setup}">${icon('clock')}模拟考试</button>`}
         </div>`}
         ${archive && course.id === 'english' && !session.mode ? '<div class="translation-hidden-shortcut">' + translationLink + '</div>' : ''}
         ${session.finished ? quizSummary(scope, stats) : ''}
         ${done && !reviewing ? blockResult(scope, stats) : ''}
         ${done && reviewing ? blockReviewBar(scope, stats) : ''}
-        ${done && !reviewing ? '' : cards ? flashcardView(cards, flipped) : setup ? quizSetup(scope) : scope.id ? quizQuestion(scope, stats) : '<p class="quiz-card">这一范围暂时没有题目。</p>'}
+        ${done && !reviewing ? '' : cards ? flashcardView(cards, flipped) : setup && !openPractice ? quizSetup(scope) : scope.id ? quizQuestion(scope, stats) : '<p class="quiz-card">这一范围暂时没有题目。</p>'}
         ${quizBottom({ ...scope, session }, done)}
       </div>
     </div>

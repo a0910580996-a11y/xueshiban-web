@@ -1,8 +1,8 @@
 import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-11'
 import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-11'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-11'
+import { archiveMode, previewMode, pageHref, resolveQuizCourse, isPreviewQuizCourse } from './archive.js?v=20261231-11'
 import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-11'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-11'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-11'
 import { icon } from './icons.js?v=20261231-11'
 import { renderAdmin } from './admin.js?v=20261231-11'
 import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-11'
@@ -33,7 +33,7 @@ const storage = {
   write(key, value) { try { localStorage.setItem('xueshiban:' + key, JSON.stringify(value)); return true } catch { toast('浏览器未允许保存，本次操作在关闭页面后可能丢失。'); return false } }
 }
 const sidebar = createSidebarController(app, storage)
-const state = { data: null, error: '', classId: storage.read('class', 'all'), done: storage.read('done', []), read: storage.read('read', []), sort: 'deadline-asc', archive: archiveMode(location.search), ...FILTERS }
+const state = { data: null, error: '', classId: storage.read('class', 'all'), done: storage.read('done', []), read: storage.read('read', []), sort: 'deadline-asc', archive: archiveMode(location.search), preview: previewMode(location.search), ...FILTERS }
 if (!CLASSES.some(([id]) => id === state.classId)) state.classId = 'all'
 if (!Array.isArray(state.done)) state.done = []
 if (!Array.isArray(state.read)) state.read = []
@@ -421,6 +421,12 @@ async function loadQuiz() {
       const response = await fetch('./quiz-data.json?v=20261231-11', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
+      if (state.preview) {
+        const previewResponse = await fetch('./quiz-preview.json?v=20261231-11', { cache: 'no-cache' })
+        if (previewResponse.ok) quizCatalog = quizCatalog.concat(await previewResponse.json())
+      } else {
+        quizCatalog = quizCatalog.filter(course => !isPreviewQuizCourse(course.id))
+      }
     } catch {
       if (section === 'quiz') {
         app.innerHTML = '<div class="container">题库加载失败，请检查网络。 <button class="button button--secondary" data-action="quiz-load">重试</button></div>'
@@ -441,7 +447,7 @@ function applyDefaultQuizCourse() {
   const { id, file } = parseHash()
   const catalogIds = quizCatalog.map(course => course.id)
   const hashCourse = catalogIds.includes(id) ? id : ''
-  const next = resolveQuizCourse({ archive: state.archive, hashCourse, savedCourse: quiz.course, catalogIds })
+  const next = resolveQuizCourse({ archive: state.archive, preview: state.preview, hashCourse, savedCourse: quiz.course, catalogIds })
   if (quiz.course === next) return
   if (hashCourse && file) {
     quiz.course = next
@@ -480,9 +486,11 @@ function expireExam() {
 
 function renderQuiz() {
   clearInterval(examTimer)
+  const current = quizCatalog.find(course => course.id === quiz.course)
+  if (current?.preview && !current.files.some(file => file.id === quiz.file)) quiz.file = current.files[0].id
   const scope = quizScope(quizCatalog, quiz)
   captureModeSlide(app)
-  app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview, { archive: state.archive })
+  app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview, { archive: state.archive, preview: state.preview })
   sidebar.sync()
   if (scope.session?.mode !== 'exam' && !examSetup) {
     const card = app.querySelector('.quiz-question')
@@ -531,7 +539,7 @@ function saveQuiz(action) {
   } else if (action === 'quiz-answer' && app.querySelector('.quiz-block-result')) {
     window.scrollTo(0, 0)
     app.querySelector('.quiz-block-title')?.focus({ preventScroll: true })
-  } else if (action === 'quiz-answer') {
+  } else if (action === 'quiz-answer' || action === 'quiz-reveal') {
     const reason = app.querySelector('.quiz-reason')
     if (!reason) return focusByKey(app, focus)
     reason.focus({ preventScroll: true })
@@ -730,7 +738,8 @@ function quizAction(action, value) {
     quiz.memorize = false
     quiz.run = action === 'quiz-retry' ? beginRun(scope, 'retry') : beginRun(scope, 'exam', Number(value))
     examSetup = false
-  } else if (action === 'quiz-answer') answerQuestion(quiz, scope, value)
+  } else if (action === 'quiz-reveal') revealOpen(quiz, scope)
+  else if (action === 'quiz-answer') answerQuestion(quiz, scope, value)
   else if (action === 'quiz-finish') {
     const { blank } = summarize(scope)
     if ((blank || session.mode === 'exam') && !confirm(blank ? `还有 ${blank} 题未答，确定结束并查看结果？` : '确定交卷并查看成绩？')) return

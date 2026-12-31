@@ -14,7 +14,12 @@ export function isJudge(item) {
   return !isMulti(item) && item?.options?.length === 2 && item.options[0] === '正确' && item.options[1] === '错误'
 }
 
+export function isOpen(item) {
+  return item?.kind === 'open'
+}
+
 export function sameAnswer(picked, expected) {
+  if (expected === 'revealed') return picked === 'revealed'
   return Boolean(picked) && normalizeAnswer(picked) === normalizeAnswer(expected)
 }
 
@@ -54,13 +59,32 @@ export function selectQuizFile(catalog, state, courseId, fileId) {
   return true
 }
 
+export function courseOutline(course, file) {
+  if (file && course?.outlines?.[file.id]) return course.outlines[file.id]
+  if (course?.outlines) return Object.values(course.outlines).flat()
+  return course?.outline || null
+}
+
+export function outlineIds(course, chapter = '', file = null) {
+  const outline = courseOutline(course, file)
+  if (!outline) return null
+  if (!chapter) return outline.flatMap(group => group.types.flatMap(type => type.ids))
+  for (const group of outline) {
+    if (group.id === chapter) return group.types.flatMap(type => type.ids)
+    const type = group.types.find(item => item.id === chapter)
+    if (type) return type.ids
+  }
+  return []
+}
+
 export function quizScope(catalog, state) {
   const course = catalog.find(item => item.id === state.course) || catalog[0]
   const file = course.files.find(item => item.id === state.file)
   if (state.file === 'cards' && course.flashcards) return { course, cards: cardScope(course, state) }
   const ids = file ? file.ids : allQuestions(course)
   const chapter = file?.paper ? '' : state.chapter
-  const selected = chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
+  const scoped = outlineIds(course, chapter, file)
+  const selected = scoped ? ids.filter(id => scoped.includes(id)) : chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
   const key = [course.id, file?.id || 'all'].join('/')
   const saved = state.practice[key]
   const memorize = Boolean(state.memorize && !state.run)
@@ -209,10 +233,20 @@ export function finishRun(state, scope) {
   run.index = Math.max(0, firstMiss)
 }
 
+export function revealOpen(state, scope) {
+  const { id, session, course } = scope
+  if (scope.memorize || session.finished || !id) return
+  const item = quizItem(course, id)
+  if (!isOpen(item) || session.answers[id]) return
+  session.answers[id] = 'revealed'
+  if (!state.run) moveTo(state, scope, session.index)
+}
+
 export function answerQuestion(state, scope, answer) {
   const { id, session, course } = scope
   if (scope.memorize || session.finished || !id) return
   const item = quizItem(course, id)
+  if (isOpen(item)) return
   const validOption = typeof answer === 'string' && answer.length === 1 && OPTION_LETTERS.slice(0, item.options.length).includes(answer)
   if (isMulti(item)) {
     if (session.mode === 'exam') {
