@@ -14,7 +14,12 @@ export function isJudge(item) {
   return !isMulti(item) && item?.options?.length === 2 && item.options[0] === '正确' && item.options[1] === '错误'
 }
 
+export function isOpen(item) {
+  return item?.kind === 'open'
+}
+
 export function sameAnswer(picked, expected) {
+  if (expected === 'revealed') return picked === 'revealed'
   return Boolean(picked) && normalizeAnswer(picked) === normalizeAnswer(expected)
 }
 
@@ -25,7 +30,21 @@ function toggleLetters(current, letter) {
   return [...set].sort().join('')
 }
 
-export const initialQuiz = () => ({ course: '', file: '', chapter: '', practice: {}, mistakes: {}, run: null })
+export const initialQuiz = () => ({ course: '', file: '', chapter: '', qtype: '', variants: '', expanded: null, practice: {}, mistakes: {}, run: null })
+
+export function variantIds(course) {
+  return new Set(Object.values(course?.variants || {}).flat())
+}
+
+export function variantsOf(course, id) {
+  return course?.variants?.[id] || []
+}
+
+export function mainlineOnly(course, ids) {
+  if (!course?.variants) return ids
+  const variants = variantIds(course)
+  return ids.filter(id => !variants.has(id))
+}
 
 const questionId = (course, id) => course.questions[id].sameAs || id
 export function quizItem(course, id) {
@@ -50,8 +69,135 @@ export function selectQuizFile(catalog, state, courseId, fileId) {
   const course = catalog.find(item => item.id === courseId)
   if (state.run || !course) return false
   if (fileId === 'cards' ? !course.flashcards : !course.files.some(item => item.id === fileId)) return false
-  Object.assign(state, { course: courseId, file: fileId, chapter: '' })
+  Object.assign(state, { course: courseId, file: fileId, chapter: '', qtype: '', expanded: null })
   return true
+}
+
+export function courseOutline(course, file) {
+  if (file && course?.outlines?.[file.id]) return course.outlines[file.id]
+  if (course?.outlines) return Object.values(course.outlines).flat()
+  return course?.outline || null
+}
+
+export function outlineIds(course, chapter = '', file = null) {
+  const outline = courseOutline(course, file)
+  if (!outline) return null
+  if (!chapter) return outline.flatMap(group => group.types.flatMap(type => type.ids))
+  for (const group of outline) {
+    if (group.id === chapter) return group.types.flatMap(type => type.ids)
+    const type = group.types.find(item => item.id === chapter)
+    if (type) return type.ids
+  }
+  return []
+}
+
+export function questionType(item) {
+  if (item?.qtype) return item.qtype
+  if (isOpen(item)) return '练习'
+  if (isJudge(item)) return '判断'
+  if (isMulti(item)) return '多选'
+  return '选择'
+}
+
+export function typeCounts(course, ids) {
+  const counts = new Map()
+  for (const id of ids) {
+    const type = questionType(quizItem(course, id))
+    counts.set(type, (counts.get(type) || 0) + 1)
+  }
+  return [...counts.entries()].map(([type, count]) => ({ type, count }))
+}
+
+export function parentChapterId(course, file, chapter) {
+  const outline = courseOutline(course, file)
+  if (!outline || !chapter) return ''
+  for (const group of outline) {
+    if (group.id === chapter || group.types.some(type => type.id === chapter)) return group.id
+  }
+  return ''
+}
+
+export function defaultExpanded(course, file, chapter) {
+  const parent = parentChapterId(course, file, chapter)
+  return parent ? [parent] : []
+}
+
+const TYPE_ORDER = ['选择', '填空', '计算', '解答', '证明', '应用', '判断', '多选', '练习']
+
+export function orderedTypes(course, ids) {
+  return typeCounts(course, ids).sort((a, b) => {
+    const ai = TYPE_ORDER.indexOf(a.type)
+    const bi = TYPE_ORDER.indexOf(b.type)
+    return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.type.localeCompare(b.type, 'zh')
+  })
+}
+
+function shuffleWith(ids, random = Math.random) {
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+  }
+  return ids
+}
+
+export function assemblePaper(course, random = Math.random) {
+  const spec = course?.paper
+  if (!spec?.sections?.length) return null
+  const file = course.files.find(item => item.id === 'must') || course.files[0]
+  const sections = []
+  for (const section of spec.sections) {
+    const pool = mainlineOnly(course, file.ids).filter(id => questionType(quizItem(course, id)) === section.qtype)
+    const ids = shuffleWith([...pool], random).slice(0, Math.min(section.count, pool.length))
+    if (!ids.length) continue
+    sections.push({
+      qtype: section.qtype,
+      title: section.title,
+      points: section.points,
+      ids,
+      full: ids.length * section.points
+    })
+  }
+  const ids = sections.flatMap(section => section.ids)
+  const max = sections.reduce((sum, section) => sum + section.full, 0)
+  return { sections, ids, max, minutes: spec.minutes || 120 }
+}
+
+export function paperPoints(run, id) {
+  const section = run?.sections?.find(item => item.ids.includes(id))
+  return section?.points || 0
+}
+
+export function setPaperScore(run, id, value) {
+  if (!run?.paper || !run.finished || !run.ids.includes(id)) return false
+  const max = paperPoints(run, id)
+  const score = Math.max(0, Math.min(max, Number(value)))
+  if (!Number.isFinite(score)) return false
+  run.scores ??= {}
+  run.scores[id] = score
+  return true
+}
+
+export function paperScore(course, run) {
+  const sections = (run?.sections || []).map(section => {
+    let got = 0
+    let scored = 0
+    for (const id of section.ids) {
+      const item = quizItem(course, id)
+      if (!isOpen(item)) {
+        got += sameAnswer(run.answers[id], item.answer) ? section.points : 0
+        scored++
+      } else if (run.scores?.[id] != null) {
+        got += Number(run.scores[id]) || 0
+        scored++
+      }
+    }
+    return { title: section.title, qtype: section.qtype, got, full: section.full, scored, total: section.ids.length }
+  })
+  return {
+    total: sections.reduce((sum, section) => sum + section.got, 0),
+    max: sections.reduce((sum, section) => sum + section.full, 0),
+    sections
+  }
 }
 
 export function quizScope(catalog, state) {
@@ -60,15 +206,23 @@ export function quizScope(catalog, state) {
   if (state.file === 'cards' && course.flashcards) return { course, cards: cardScope(course, state) }
   const ids = file ? file.ids : allQuestions(course)
   const chapter = file?.paper ? '' : state.chapter
-  const selected = chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
+  const qtype = course.openPractice ? (state.qtype || '') : ''
+  const scoped = outlineIds(course, chapter, file)
+  const chapterIds = scoped ? ids.filter(id => scoped.includes(id)) : chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
+  const variants = course.variants && state.variants && variantsOf(course, state.variants).length ? state.variants : ''
+  const ranged = variants ? variantsOf(course, variants) : mainlineOnly(course, chapterIds)
+  const selected = !variants && qtype ? ranged.filter(id => questionType(quizItem(course, id)) === qtype) : ranged
   const key = [course.id, file?.id || 'all'].join('/')
+  const posKey = [chapter || '', qtype, variants].join('|')
   const saved = state.practice[key]
   const memorize = Boolean(state.memorize && !state.run)
-  const memorizeKey = [key, chapter || ''].join('/')
-  const studyIndex = state.memorizePositions?.[memorizeKey] ?? saved?.positions[chapter] ?? 0
+  const memorizeKey = [key, chapter || '', qtype].join('/')
+  const studyIndex = state.memorizePositions?.[memorizeKey] ?? saved?.positions[posKey] ?? saved?.positions[chapter] ?? 0
+  const rawIndex = state.run ? state.run.index : (memorize ? studyIndex : (saved?.positions[posKey] ?? saved?.positions[chapter] ?? 0))
+  const index = Math.max(0, Math.min(Number.isInteger(rawIndex) ? rawIndex : 0, Math.max(0, (state.run?.ids || selected).length - 1)))
   const session = state.run || (memorize
-    ? { index: Math.max(0, Math.min(Number.isInteger(studyIndex) ? studyIndex : 0, selected.length - 1)), answers: {}, drafts: {} }
-    : { index: saved?.positions[chapter] || 0, answers: saved?.answers || {}, drafts: saved?.drafts || {} })
+    ? { index, answers: {}, drafts: {} }
+    : { index, answers: saved?.answers || {}, drafts: saved?.drafts || {} })
   if (!state.run && !memorize) {
     const record = state.practice[key] ??= { positions: {}, answers: session.answers, drafts: session.drafts }
     record.drafts ??= session.drafts
@@ -78,7 +232,8 @@ export function quizScope(catalog, state) {
   const mistakes = state.mistakes[course.id] || {}
   const wrong = distinct(course, selected.filter(id => mistakes[questionId(course, id)]))
   const id = order[session.index]
-  const base = { course, file, chapter, key, ids, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers }
+  const expanded = Array.isArray(state.expanded) ? state.expanded : defaultExpanded(course, file, chapter)
+  const base = { course, file, chapter, qtype, variants, expanded, key, posKey, ids, chapterIds, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers, mistakeIds: mistakes }
   if (!id) return { ...base, id: '', canonicalId: '', mistake: undefined }
   const canonicalId = questionId(course, id)
   const mistake = mistakes[canonicalId]
@@ -93,7 +248,7 @@ export function moveTo(state, scope, index) {
     positions[scope.memorizeKey] = index
   } else {
     const saved = state.practice[scope.key] ??= { positions: {}, answers: scope.session.answers }
-    saved.positions[scope.chapter] = index
+    saved.positions[scope.posKey || scope.chapter] = index
   }
 }
 
@@ -111,7 +266,12 @@ export function blockIsPart(scope) {
 export const blockKey = scope => scope.cards ? '' : [scope.key, scope.chapter].join('/')
 
 export function wrongInBlock(scope) {
-  return scope.order.filter(id => scope.session.answers[id] && !sameAnswer(scope.session.answers[id], quizItem(scope.course, id).answer))
+  return scope.order.filter(id => {
+    const item = quizItem(scope.course, id)
+    const picked = scope.session.answers[id]
+    if (!picked || isOpen(item)) return false
+    return !sameAnswer(picked, item.answer)
+  })
 }
 
 // This round's wrong answers, plus questions already in the mistake book (including guessed-correct marks).
@@ -151,7 +311,8 @@ export function summarize({ course, order, session }) {
   let blank = 0
   for (const id of order) {
     const answer = session.answers[id]
-    if (sameAnswer(answer, quizItem(course, id).answer)) correct++
+    const item = quizItem(course, id)
+    if (isOpen(item) ? Boolean(answer) : sameAnswer(answer, item.answer)) correct++
     else if (!answer) blank++
     else missed.push(id)
   }
@@ -183,6 +344,12 @@ function shuffle(ids) {
 }
 
 export function beginRun(scope, mode, minutes, now = Date.now()) {
+  if (mode === 'exam' && scope.course.paper) {
+    const paper = assemblePaper(scope.course)
+    const run = { mode, paper: true, ids: paper.ids, sections: paper.sections, answers: {}, scores: {}, index: 0, finished: false }
+    run.deadline = now + (Number(minutes) || paper.minutes) * 60000
+    return run
+  }
   let ids = mode === 'exam' ? [...scope.selected] : retryIds(scope)
   if (mode === 'exam' && !scope.file?.paper && scope.course.files.length > 1) {
     ids = distinct(scope.course, ids)
@@ -203,16 +370,30 @@ export function finishRun(state, scope) {
   if (!run || run.finished) return
   run.finished = true
   if (run.mode === 'exam') {
-    for (const id of run.ids) recordOutcome(state, scope.course, id, run.answers[id])
+    for (const id of run.ids) {
+      const item = quizItem(scope.course, id)
+      if (run.paper && isOpen(item)) continue
+      recordOutcome(state, scope.course, id, run.answers[id])
+    }
   }
   const firstMiss = run.ids.findIndex(id => !sameAnswer(run.answers[id], quizItem(scope.course, id).answer))
   run.index = Math.max(0, firstMiss)
+}
+
+export function revealOpen(state, scope) {
+  const { id, session, course } = scope
+  if (scope.memorize || session.finished || !id) return
+  const item = quizItem(course, id)
+  if (!isOpen(item) || session.answers[id]) return
+  session.answers[id] = 'revealed'
+  if (!state.run) moveTo(state, scope, session.index)
 }
 
 export function answerQuestion(state, scope, answer) {
   const { id, session, course } = scope
   if (scope.memorize || session.finished || !id) return
   const item = quizItem(course, id)
+  if (isOpen(item)) return
   const validOption = typeof answer === 'string' && answer.length === 1 && OPTION_LETTERS.slice(0, item.options.length).includes(answer)
   if (isMulti(item)) {
     if (session.mode === 'exam') {
@@ -245,6 +426,16 @@ export function answerQuestion(state, scope, answer) {
   }
   session.answers[id] = answer
   if (!state.run) moveTo(state, scope, session.index)
+}
+
+export function answerPaperQuestion(state, course, id, answer) {
+  const run = state.run
+  if (!run?.paper || run.finished || !run.ids.includes(id)) return
+  const item = quizItem(course, id)
+  if (isOpen(item)) return
+  const validOption = typeof answer === 'string' && answer.length === 1 && OPTION_LETTERS.slice(0, item.options.length).includes(answer)
+  if (!validOption) return
+  run.answers[id] = answer
 }
 
 export function timeLeft(deadline, now = Date.now()) {

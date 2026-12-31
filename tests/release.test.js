@@ -103,7 +103,7 @@ test('滑动胶囊与降级选中态带柔和四色微光描边，学字标无�
   const html = read('index.html')
   const favicon = read('assets/favicon.svg')
   const version = JSON.parse(read('version.json')).version
-  assert.equal(version, '20261231-11')
+  assert.equal(version, '20261231-15')
   assert.match(html, /class="slide-pill slide-pill--nav"/)
   assert.match(css, /--iri:\s*linear-gradient\(120deg, #4285f4 0%, #34a853 34%, #fbbc04 68%, #ea4335 100%\)/)
   assert.match(css, /--active-wash:\s*linear-gradient\(135deg, rgba\(232, 240, 254, 0\.95\), rgba\(241, 235, 254, 0\.85\)\)/)
@@ -142,6 +142,28 @@ test('画布光雾只做一次入场呼吸，减弱动态时关闭且不用 infi
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.canvas-mist[\s\S]*?animation:\s*none/)
   assert.match(app, /pulseCanvasMist/)
   assert.match(app, /prefers-reduced-motion|motionOff/)
+})
+
+test('配色方案可切换并在首屏应用，经典配色还原改版前墨绿令牌', () => {
+  const html = read('index.html')
+  const css = read('styles.css')
+  const theme = read('theme.js')
+  const app = read('app.js')
+  assert.match(html, /id="palette-toggle"/)
+  assert.match(html, /id="theme-toggle"/)
+  assert.match(html, /<script src="\.\/theme\.js\?v=[\w-]+"><\/script>\s*<link rel="stylesheet"/)
+  assert.doesNotMatch(html, /<select[^>]*palette/)
+  assert.match(theme, /xueshiban:palette/)
+  assert.match(theme, /dataset\.palette = 'classic'/)
+  assert.match(app, /storage\.write\('palette'/)
+  assert.match(app, /applyPalette\(storage\.read\('palette', 'current'\)\)/)
+  assert.match(css, /:root\[data-palette="classic"\] \{[\s\S]*--paper:\s*#f9f4e8/)
+  assert.match(css, /:root\[data-palette="classic"\] \{[\s\S]*--brand:\s*#2b6151/)
+  assert.match(css, /:root\[data-palette="classic"\]\[data-theme="dark"\] \{[\s\S]*--paper:\s*#121614/)
+  assert.match(css, /:root\[data-palette="classic"\]\[data-theme="dark"\] \{[\s\S]*--brand:\s*#7cc4a8/)
+  assert.match(css, /:root\[data-palette="classic"\] \.canvas-mist[\s\S]*background-image:\s*none/)
+  assert.match(css, /--paper:\s*#ffffff/)
+  assert.match(css, /--brand:\s*#1a73e8/)
 })
 
 test('51.LA 统计用同源脚本初始化，CSP 只放行 SDK 与上报主机', () => {

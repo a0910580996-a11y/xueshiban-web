@@ -15,23 +15,28 @@ const gangyaoState = { ...initialQuiz(), course: 'gangyao' }
 const archivedButtons = html => ARCHIVED_QUIZ_COURSES.filter(id => html.includes(`data-action="quiz-course" data-value="${id}"`))
 
 test('题库、Python 实操与翻译数据完整保留', () => {
-  assert.deepEqual(catalogIds, ['python', 'psychology', 'xigai', 'gangyao', 'english'])
+  assert.deepEqual(catalogIds, ['python', 'psychology', 'xigai', 'gangyao', 'english', 'probability', 'analysis'])
   assert.equal(allQuestions(catalog.find(course => course.id === 'python')).length, 130)
   assert.equal(pythonBank.questions.length, 35)
   assert.ok(materials.some(item => item.id === 'material-python-current-programming'))
   assert.ok(materials.some(item => item.id === 'material-english3-review-word'))
 })
 
-test('默认模式只显示纲要并选中 gangyao，不出现空白科目栏', () => {
+test('默认模式显示未考三科并选中 gangyao，不出现空白科目栏', () => {
   assert.equal(archiveMode(''), false)
   assert.equal(archiveMode('?foo=1'), false)
   assert.equal(resolveQuizCourse({ archive: false, savedCourse: 'python', catalogIds }), DEFAULT_QUIZ_COURSE)
   assert.equal(resolveQuizCourse({ archive: false, savedCourse: '', catalogIds }), 'gangyao')
-  assert.deepEqual(quizCoursesForView(catalog, false).map(course => course.id), ['gangyao'])
+  assert.equal(resolveQuizCourse({ archive: false, hashCourse: 'probability', catalogIds }), 'probability')
+  assert.deepEqual(quizCoursesForView(catalog, false).map(course => course.id), ['gangyao', 'probability', 'analysis'])
   const html = view(gangyaoState)
   assert.match(html, /data-action="quiz-course" data-value="gangyao"/)
+  assert.match(html, /data-action="quiz-course" data-value="probability"/)
+  assert.match(html, /data-action="quiz-course" data-value="analysis"/)
   assert.match(html, /aria-pressed="true">近代史纲要</)
   assert.deepEqual(archivedButtons(html), [])
+  assert.doesNotMatch(html, /<select/)
+  assert.match(html, /aria-label="题目文件"/)
   assert.doesNotMatch(html, /href="#code"/)
   assert.doesNotMatch(html, /编程实操/)
   assert.doesNotMatch(html, /href="#translation"/)
@@ -40,11 +45,12 @@ test('默认模式只显示纲要并选中 gangyao，不出现空白科目栏', 
 })
 
 test('默认模式资料卡保留纲要入口，已考科目的刷题和编程实操入口隐藏', () => {
-  const gangyao = materials.find(item => item.id === 'material-388fa737874c2a33')
+  const gangyao = materials.find(item => item.id === 'material-a59daa7e1e3e0a30')
   const python = materials.find(item => item.id === 'material-python-current-programming')
   const english = materials.find(item => item.id === 'material-english3-review-word')
   const psychology = materials.find(item => item.id === 'material-c8c8237a82f4fb2b')
-  assert.match(materialCard(gangyao), /href="#quiz\/gangyao\/exercise"/)
+  assert.match(materialCard(gangyao), /href="#quiz\/gangyao\/class-single"/)
+  assert.doesNotMatch(materialCard(materials.find(item => item.id === 'material-388fa737874c2a33')), /href="#quiz\/gangyao\/exercise"/)
   assert.doesNotMatch(materialCard(python), /href="#code"|编程实操|去刷题/)
   assert.doesNotMatch(detailView(python, 'materials'), /href="#code"|编程实操/)
   assert.doesNotMatch(materialCard(english), /href="#quiz\/english/)
@@ -115,7 +121,7 @@ test('archive=1 恢复全部资料、作业和通知列表', () => {
   assert.match(noticeHtml, /全部通知/)
 })
 
-test('archive=1 恢复全部 5 科、Python 实操入口和资料卡快捷入口', () => {
+test('archive=1 恢复全部科目、Python 实操入口和资料卡快捷入口', () => {
   assert.equal(archiveMode('?archive=1'), true)
   assert.equal(archiveMode('archive=1'), true)
   assert.equal(resolveQuizCourse({ archive: true, savedCourse: 'python', catalogIds }), 'python')

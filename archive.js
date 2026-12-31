@@ -13,7 +13,7 @@ export function isArchivedQuizCourse(id) {
 }
 
 export function quizCoursesForView(catalog, archive = false) {
-  return archive ? catalog : catalog.filter(course => course.id === DEFAULT_QUIZ_COURSE)
+  return archive ? catalog : catalog.filter(course => !isArchivedQuizCourse(course.id))
 }
 
 export function practicePathArchived(path) {
@@ -22,9 +22,11 @@ export function practicePathArchived(path) {
 }
 
 export function resolveQuizCourse({ archive = false, hashCourse = '', savedCourse = '', catalogIds = [] } = {}) {
+  const allowed = catalogIds.filter(id => archive || !isArchivedQuizCourse(id))
   if (hashCourse && catalogIds.includes(hashCourse)) return hashCourse
-  if (archive) return catalogIds.includes(savedCourse) ? savedCourse : (catalogIds[0] || '')
-  return catalogIds.includes(DEFAULT_QUIZ_COURSE) ? DEFAULT_QUIZ_COURSE : (catalogIds[0] || '')
+  if (archive) return allowed.includes(savedCourse) ? savedCourse : (allowed[0] || '')
+  if (savedCourse && allowed.includes(savedCourse)) return savedCourse
+  return allowed.includes(DEFAULT_QUIZ_COURSE) ? DEFAULT_QUIZ_COURSE : (allowed[0] || '')
 }
 
 export function pageHref(hash, loc = { pathname: '/', search: '' }) {

@@ -6,25 +6,29 @@ import { quizView, materialCard, detailView, formatAnnotated } from '../student-
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
 const scope = state => quizScope(catalog, state)
-const view = state => quizView(catalog, scope(state), false)
+const view = state => quizView(catalog, scope(state), false, false, '', { archive: true })
 
 test('题库的选项、答案、考点、推理与记忆提示完整，文件题号唯一且覆盖全部题目', () => {
-  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 633, 613], ['english', 129, 129]])
+  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 543, 542], ['english', 129, 129], ['probability', 68, 68], ['analysis', 30, 30]])
   const psych = catalog.find(c => c.id === 'psychology')
   assert.equal(new Set(allQuestions(psych).map(id => psych.questions[id].stem)).size, 235)
   const gangyao = catalog.find(c => c.id === 'gangyao')
   assert.equal(gangyao.subject, '中国近现代史纲要')
   assert.equal(gangyao.chapters.length, 11)
-  assert.deepEqual(gangyao.files.map(file => file.id), ['class-single', 'class-multi', 'review-single', 'review-judge', 'exercise'])
-  assert.equal(Object.values(gangyao.questions).filter(item => item.sameAs).length, 20)
+  assert.deepEqual(gangyao.files.map(file => file.id), ['class-single', 'class-multi', 'review-single', 'review-judge'])
+  assert.equal(gangyao.files.some(file => file.id === 'exercise'), false)
+  assert.equal(Object.values(gangyao.questions).filter(item => item.sameAs).length, 1)
+  assert.equal(gangyao.questions['2-38']?.sameAs, '2-24')
+  assert.ok(gangyao.questions['2-24'])
   const unique = allQuestions(gangyao).map(id => quizItem(gangyao, id))
-  assert.equal(unique.filter(item => isMulti(item)).length, 167)
+  assert.equal(unique.filter(item => isMulti(item)).length, 137)
   assert.equal(unique.filter(item => isJudge(item)).length, 70)
-  assert.equal(unique.filter(item => !isMulti(item) && !isJudge(item)).length, 376)
+  assert.equal(unique.filter(item => !isMulti(item) && !isJudge(item)).length, 335)
   for (const course of catalog) {
     const refs = course.files.flatMap(file => file.ids)
     assert.deepEqual(new Set(refs), new Set(Object.keys(course.questions)))
     for (const file of course.files) assert.equal(new Set(file.ids).size, file.ids.length)
+    if (course.openPractice) continue
     for (const id of Object.keys(course.questions)) {
       const item = quizItem(course, id)
       if (item.sameAs) {
@@ -112,6 +116,7 @@ test('错题跨文件关联，反复答对仍保留，手动移出不影响原�
 
 test('所有科目旧版错题间隔超过一天后答对仍保留，覆盖练习、重练和模拟交卷', () => {
   for (const course of catalog) {
+    if (course.openPractice) continue
     for (const file of course.files) {
       const state = { ...initialQuiz(), course: course.id, file: file.id }
       const { id, canonicalId } = scope(state)
@@ -158,15 +163,14 @@ test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆�
     'material-db155f4d9e5faf62': ['psychology/b'], 'material-78ff7821bad42e36': ['psychology/b'],
     'material-c8c8237a82f4fb2b': ['psychology/class'], 'material-d3388503a077d085': ['psychology/review', 'psychology/cards'],
     'material-a59daa7e1e3e0a30': ['gangyao/class-single', 'gangyao/class-multi'],
-    'material-be09d51c41565a65': ['gangyao/review-single', 'gangyao/review-judge'],
-    'material-388fa737874c2a33': ['gangyao/exercise']
+    'material-be09d51c41565a65': ['gangyao/review-single', 'gangyao/review-judge']
   }
   const sizes = {
     'english/reading':30, 'english/cloze':40, 'english/matching':30, 'english/listening':29,
     'python/book': 130, 'python/o': 20, 'python/p': 20,
     'psychology/b': 15, 'psychology/class': 50, 'psychology/review': 232, 'psychology/cards': 112,
     'gangyao/class-single': 175, 'gangyao/class-multi': 137, 'gangyao/review-single': 161,
-    'gangyao/review-judge': 70, 'gangyao/exercise': 90
+    'gangyao/review-judge': 70
   }
   for (const id in links) assert.ok(materials.some(m => m.id === id), id)
   for (const item of materials) {
@@ -675,19 +679,23 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
     '社会主义建设在探索中曲折发展', '中国特色社会主义的开创与接续发展', '中国特色社会主义进入新时代'
   ])
   assert.deepEqual(gangyao.files.map(file => [file.id, file.ids.length]), [
-    ['class-single', 175], ['class-multi', 137], ['review-single', 161], ['review-judge', 70], ['exercise', 90]
+    ['class-single', 175], ['class-multi', 137], ['review-single', 161], ['review-judge', 70]
   ])
 
   const all = { ...initialQuiz(), course: 'gangyao' }
-  assert.equal(scope(all).selected.length, 613)
+  assert.equal(scope(all).selected.length, 542)
   const picker = view(all)
   assert.match(picker, /近代史纲要/)
-  assert.match(picker, /全部文件 · 去重 613 题/)
+  assert.match(picker, /全部文件 · 去重 542 题/)
+  assert.doesNotMatch(picker, /《纲要》练习题|往年/)
+  assert.doesNotMatch(picker, /<select/)
+  assert.match(picker, /aria-label="题目文件"/)
+  assert.match(picker, /data-action="quiz-file" data-value="class-single"/)
   for (const file of gangyao.files) assert.match(picker, new RegExp(file.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
-  assert.match(picker, /1 · 反对外国侵略的斗争/)
-  assert.match(picker, /11 · 中国特色社会主义进入新时代/)
-  assert.match(picker, /<span>01<\/span>反对外国侵略的斗争/)
-  assert.match(picker, /<span>11<\/span>中国特色社会主义进入新时代/)
+  assert.match(picker, /反对外国侵略的斗争/)
+  assert.match(picker, /中国特色社会主义进入新时代/)
+  assert.match(picker, /<span>01<\/span><span class="quiz-chapter-name">反对外国侵略的斗争<\/span>/)
+  assert.match(picker, /<span>11<\/span><span class="quiz-chapter-name">中国特色社会主义进入新时代<\/span>/)
 
   const chapter = { ...initialQuiz(), course: 'gangyao', file: 'class-single', chapter: '1' }
   const chapterHtml = view(chapter)
@@ -743,13 +751,13 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
   assert.match(view(right), /答对了 · 正确答案/)
   assert.match(view(right), /data-action="quiz-add"[^>]*>加入错题本/)
 
-  const alias = { ...initialQuiz(), course: 'gangyao', file: 'exercise' }
-  const exerciseIds = new Set(gangyao.files.find(file => file.id === 'exercise').ids)
-  const same = Object.entries(gangyao.questions).find(([id, item]) => item.sameAs && exerciseIds.has(id))
+  const alias = { ...initialQuiz(), course: 'gangyao', file: 'review-single' }
+  const same = Object.entries(gangyao.questions).find(([, item]) => item.sameAs)
   assert.ok(same)
   const [aliasId, slot] = same
   alias.mistakes = { gangyao: { [slot.sameAs]: true } }
-  assert.ok(scope(alias).wrong.includes(aliasId))
+  assert.ok(scope(alias).selected.includes(aliasId))
+  assert.ok(scope(alias).wrong.includes(aliasId) || scope(alias).wrong.includes(slot.sameAs))
   const deduped = { ...initialQuiz(), course: 'gangyao' }
   assert.equal(scope(deduped).selected.includes(aliasId), false)
   assert.equal(scope(deduped).selected.includes(slot.sameAs), true)
@@ -836,6 +844,7 @@ test('心理学多段解析单独成段并高亮 tip，Python 分步解析仍转
 // Every original question and its aliases must retain the pre-existing emphasis.
 test('四科所有题目和别名均保留原解析高亮，不泄漏原始标记', () => {
   for (const course of catalog) {
+    if (course.openPractice) continue
     for (const id of Object.keys(course.questions)) {
       const item = quizItem(course, id)
       const html = formatAnnotated(item.why)
@@ -848,6 +857,7 @@ test('四科所有题目和别名均保留原解析高亮，不泄漏原始标�
 
 test('背题模式覆盖四科、单选多选判断与原彩色解析，不修改练习答案和错题状态', () => {
   for (const course of catalog) {
+    if (course.openPractice) continue
     const state = { ...initialQuiz(), course: course.id, memorize: true }
     const ids = allQuestions(course)
     const indexes = [0, ids.findIndex(id => isMulti(quizItem(course, id))), ids.findIndex(id => isJudge(quizItem(course, id))), ids.length - 1].filter(i => i >= 0)
@@ -1080,6 +1090,7 @@ test('闪卡中途重练，恢复原顺序、清空自评与翻卡位置，不�
 
 test('全部科目选择题未做完可重练，背题回到第一题而不覆盖顺序练习或模拟考试', () => {
   for (const course of catalog) {
+    if (course.openPractice) continue
     const state = {...initialQuiz(), course: course.id, file: course.files[0].id}
     assert.match(view(state), /aria-keyshortcuts="Shift\+R"[^>]*data-action="quiz-reset"/)
     const first = scope(state)

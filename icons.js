@@ -21,6 +21,8 @@ const paths = {
   sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M5.6 18.4l1.3-1.3M17.1 6.9l1.3-1.3"/>',
   moon: '<path d="M19.5 14.6A7.5 7.5 0 0 1 9.4 4.5a7.5 7.5 0 1 0 10.1 10.1z"/>',
   auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>',
+  palette: '<path d="M12 4.4a7.6 7.6 0 1 0 0 15.2h1.1a1.7 1.7 0 0 0 1.4-2.7 1.7 1.7 0 0 1 1.4-2.7H17.4a3.1 3.1 0 0 0 0-6.2h-.3A7.6 7.6 0 0 0 12 4.4z"/><circle cx="8.3" cy="10.1" r=".85" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.7" r=".85" fill="currentColor" stroke="none"/><circle cx="13.6" cy="7.7" r=".85" fill="currentColor" stroke="none"/>',
+  ink: '<path d="M12 4.2c-2.8 3.4-5.6 6.1-5.6 9.1a5.6 5.6 0 0 0 11.2 0c0-3-2.8-5.7-5.6-9.1z"/><path d="M9.4 14.2c.4 1.5 1.5 2.4 2.6 2.4"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   alert: '<path d="M10.7 4.6L3.4 17.5A1.5 1.5 0 0 0 4.7 19.7h14.6a1.5 1.5 0 0 0 1.3-2.2L13.3 4.6a1.5 1.5 0 0 0-2.6 0z"/><path d="M12 9.5v4M12 16.6v.1"/>',

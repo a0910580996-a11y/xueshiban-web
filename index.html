@@ -10,11 +10,11 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://sdk.51.la; style-src 'self'; img-src 'self' https: blob:; connect-src 'self' https://api.github.com https://collect-v6.51.la; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>学事板 · 作业、通知、资料与刷题</title>
-  <link rel="icon" href="./assets/favicon.svg?v=20261231-11" type="image/svg+xml">
-  <link rel="manifest" href="./manifest.webmanifest?v=20261231-11">
-  <link rel="stylesheet" href="./styles.css?v=20261231-11">
-  <script src="./theme.js?v=20261231-11"></script>
-  <script type="module" src="./app.js?v=20261231-11"></script>
+  <link rel="icon" href="./assets/favicon.svg?v=20261231-15" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest?v=20261231-15">
+  <script src="./theme.js?v=20261231-15"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261231-15">
+  <script type="module" src="./app.js?v=20261231-15"></script>
 </head>
 <body>
   <div class="canvas-mist is-breathing" aria-hidden="true"></div>
@@ -33,11 +33,15 @@
         <a class="tab" href="#quiz" data-nav="quiz"><span class="tab-icon" data-icon="quiz"></span><span class="tab-label">刷题</span></a>
       </nav>
       <div class="header-tools">
-        <label class="class-switch">
+        <div class="class-switch menu-select" id="class-switch" data-menu>
           <span class="class-switch-icon" data-icon="users"></span>
-          <select id="class-switch" aria-label="选择班级"><option value="all">全部班级</option></select>
+          <button type="button" class="menu-select-trigger" data-action="menu-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="class-switch-list" aria-label="选择班级">
+            <span data-class-label>全部班级</span>
+          </button>
           <span class="class-switch-chevron" data-icon="chevron-down"></span>
-        </label>
+          <div class="menu-select-list" id="class-switch-list" role="listbox" aria-label="选择班级" hidden></div>
+        </div>
+        <button class="icon-button" id="palette-toggle" type="button" aria-label="切换配色"></button>
         <button class="icon-button" id="theme-toggle" type="button" aria-label="切换外观"></button>
       </div>
     </div>
@@ -69,7 +73,7 @@
   <p class="visually-hidden" id="results-status" aria-live="polite"></p>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script charset="UTF-8" id="LA_COLLECT" src="https://sdk.51.la/js-sdk-pro.min.js"></script>
-  <script src="./analytics.js?v=20261231-11"></script>
+  <script src="./analytics.js?v=20261231-15"></script>
   <dialog class="sheet" id="detail" aria-labelledby="detail-title"><div class="sheet-inner" id="detail-content"></div></dialog>
   <dialog class="gate" id="gate" aria-labelledby="gate-title" tabindex="-1">
     <div class="gate-head">
