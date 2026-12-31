@@ -1,11 +1,11 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-4'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-4'
-import { icon } from './icons.js?v=20261231-4'
-import { translationLink } from './translation.js?v=20261231-4'
-import { sidebarTitle } from './sidebar.js?v=20261231-4'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-4'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-4'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-4'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-5'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-5'
+import { icon } from './icons.js?v=20261231-5'
+import { translationLink } from './translation.js?v=20261231-5'
+import { sidebarTitle } from './sidebar.js?v=20261231-5'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-5'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-5'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-5'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -157,27 +157,37 @@ function selectChip(action, label, options, value) {
   return `<label class="select-chip"><span class="visually-hidden">${label}</span><select data-action="${action}">${options.map(([id, text]) => `<option value="${e(id)}"${id === value ? ' selected' : ''}>${e(text)}</option>`).join('')}</select>${icon('chevron-down')}</label>`
 }
 
+function examListWhen(item, now) {
+  const label = examCountdownLabel(item, now)
+  const days = daysUntilExam(item, now)
+  if (label === '还有 ' + days + ' 天') return `${days} 天后`
+  return label
+}
+
 function examFocus(item, now, remainingCount) {
   if (!item) return ''
   const phase = examPhase(item, now)
   const days = daysUntilExam(item, now)
   const iso = examIsoDate(item, now)
+  const weekday = item.weekday || (iso ? weekdayLabel(iso) : '')
   const count = !iso ? '' : phase === 'live' || phase === 'today'
     ? `<strong class="exam-focus-count" data-phase="${phase}">${phase === 'live' ? '进行中' : '今天'}</strong>`
-    : `<strong class="exam-focus-count"><span ${flow(days, 'exam-next-days')}>${days}</span></strong><span class="exam-focus-unit">天后开考</span>`
+    : `<strong class="exam-focus-count"><span ${flow(days, 'exam-next-days')}>${days}</span></strong><span class="exam-focus-unit">天后</span>`
   return `<div class="exam-focus" data-phase="${phase}">
-    <div class="exam-focus-count-wrap">${count}</div>
     <div class="exam-focus-main">
-      <p class="exam-focus-kicker">下一场考试</p>
+      <p class="exam-focus-kicker">下一场考试 · ${e(item.date || '')} ${e(weekday)}</p>
       <h3 class="exam-focus-subject">${e(item.subject || '')}</h3>
-      <p class="exam-focus-when">${e(item.date || '')} ${e(item.weekday || weekdayLabel(iso))} · ${e(item.time || '')}</p>
-      <div class="exam-focus-meta">${item.place ? `<span class="exam-place">${e(item.place)}</span>` : ''}${item.note ? `<span class="exam-note">${e(item.note)}</span>` : ''}</div>
+      <p class="exam-focus-when"><span>${e(item.time || '')}</span>${item.place ? `<span class="exam-place">${e(item.place)}</span>` : ''}${item.note ? `<span class="exam-note">${e(item.note)}</span>` : ''}</p>
     </div>
-    ${remainingCount ? `<button class="button button--secondary button--small exam-ics" type="button" data-action="exam-ics">${icon('calendar')}加入手机日历</button>` : ''}
+    <div class="exam-focus-count-wrap">${count}</div>
+    <div class="exam-focus-foot">
+      <span class="exam-focus-remain">${remainingCount ? `剩余 ${remainingCount} 场考试` : '本学期考试已结束'}</span>
+      ${remainingCount ? `<button class="exam-ics" type="button" data-action="exam-ics">${icon('calendar')}加入手机日历</button>` : ''}
+    </div>
   </div>`
 }
 
-function examCalendar(items, now) {
+function examCalendar(items, now, nextIso = '') {
   const weeks = examWeeks(items, now)
   if (!weeks.length) return ''
   const today = shanghaiDate(now)
@@ -195,9 +205,11 @@ function examCalendar(items, now) {
     const classes = ['exam-day']
     if (iso === today) classes.push('is-today')
     if (exams.length) classes.push('has-exam')
+    if (iso === nextIso) classes.push('is-next')
     if (exams.length && exams.every(item => examFinished(item, now))) classes.push('is-done')
     const names = exams.map(item => `<span class="exam-day-name">${e(examShortName(item.subject))}</span>`).join('')
-    const inner = `<span class="exam-day-num">${day}</span>${names}${iso === today ? '<span class="exam-day-today">今天</span>' : ''}`
+    const mark = exams.length && iso !== nextIso && !exams.every(item => examFinished(item, now)) ? '<span class="exam-day-dot" aria-hidden="true"></span>' : ''
+    const inner = `<span class="exam-day-num">${day}</span>${mark}${names}`
     if (!exams.length) return `<div class="${classes.join(' ')}">${inner}</div>`
     return `<button class="${classes.join(' ')}" type="button" data-action="exam-day" data-value="${iso}" aria-label="${e(iso)} ${exams.map(item => item.subject).join('、')}">${inner}</button>`
   }).join('')).join('')
@@ -208,12 +220,14 @@ function examTimeline(items, now) {
   return `<ol class="exam-list">${items.map(item => {
     const iso = examIsoDate(item, now)
     const done = examFinished(item, now)
-    const note = item.note ? `<span>${e(item.note)}</span>` : ''
-    const pill = examCountdownLabel(item, now)
+    const note = item.note ? `<span class="exam-note">${e(item.note)}</span>` : ''
+    const dayNum = iso ? iso.slice(8) : ''
+    const month = iso ? `${Number(iso.slice(5, 7))}月` : ''
+    const weekday = item.weekday || (iso ? weekdayLabel(iso) : '')
     return `<li class="exam-item${done ? ' is-done' : ''}" data-exam-date="${e(iso)}" data-phase="${examPhase(item, now)}">
-    <div class="exam-when"><span class="exam-date">${e(item.date || '')}</span><span class="exam-week">${e(item.weekday || (iso ? weekdayLabel(iso) : ''))}</span></div>
+    <div class="exam-when"><span class="exam-date">${e(dayNum || item.date || '')}</span><span class="exam-week">${e([month, weekday].filter(Boolean).join(' · ') || item.date || '')}</span></div>
     <div class="exam-main"><span class="exam-subject">${e(item.subject || '')}</span><span class="exam-meta"><span>${e(item.time || '')}</span>${item.place ? `<span class="exam-place">${e(item.place)}</span>` : ''}${note}</span></div>
-    <span class="exam-pill">${e(pill)}</span>
+    <span class="exam-when-left">${e(examListWhen(item, now))}</span>
   </li>`
   }).join('')}</ol>`
 }
@@ -228,7 +242,7 @@ function examSchedule(data, state, now) {
   return `<section class="exam-board" aria-label="${e(schedule.title || '期末考试安排')}">
     <div class="exam-board-head"><h2>${e(schedule.title || '期末考试安排')}</h2>${schedule.note ? `<p>${e(schedule.note)}</p>` : ''}</div>
     ${examFocus(next, now, remaining.length)}
-    ${examCalendar(rows, now)}
+    ${examCalendar(rows, now, next ? examIsoDate(next, now) : '')}
     ${examTimeline(rows, now)}
   </section>`
 }
