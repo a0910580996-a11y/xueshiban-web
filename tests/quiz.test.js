@@ -378,7 +378,7 @@ test('块做完后显示结果页：正确率、整组/整卷重练、只练错�
   assert.equal(blockIsPart(done), true)
   const html = view(state)
   assert.match(html, /quiz-block-result/)
-  assert.match(html, new RegExp(`<strong>${Math.round(100 * (ids.length - 1) / ids.length)}<small>%</small>`))
+  assert.match(html, new RegExp(`<strong[^>]*>${Math.round(100 * (ids.length - 1) / ids.length)}<small>%</small>`))
   assert.match(html, /data-action="quiz-reset">.*整组重练/)
   assert.match(html, /data-action="quiz-reset-file">整卷重练/)
   assert.match(html, /只练错题<\/button>/)

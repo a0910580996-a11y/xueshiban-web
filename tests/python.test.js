@@ -568,7 +568,7 @@ test('编程目录展示每道题的题型，O/P卷原题明确区分参考分�
 
 test('35道编程题背题模式自动显示标准参考程序和完整解析，导航保持模式', () => {
   const home = pythonHome(bank, {'2-1':true}, true)
-  assert.match(home, /已浏览 1 \/ 35 题/)
+  assert.match(home, /已浏览 (?:<span[^>]*>)?1(?:<\/span>)? \/ 35 题/)
   assert.match(home, /href="#code\/2-2\/memorize">继续背题/)
   for (const [i,q] of bank.questions.entries()) {
     const html = pythonQuestion(bank, q, {memorize:true, passed:{[q.id]:true}, code:'private draft', refOpen:false})
@@ -580,7 +580,7 @@ test('35道编程题背题模式自动显示标准参考程序和完整解析，
       assert.ok(line.length > 0, q.id)
     }
     assert.doesNotMatch(html, /id="py-code"|data-action="py-grade"|data-action="py-reset"|data-action="py-run"|data-action="py-ref-toggle"|private draft/)
-    assert.match(html, /已浏览 1 \/ 35 题/)
+    assert.match(html, /已浏览 (?:<span[^>]*>)?1(?:<\/span>)? \/ 35 题/)
     assert.doesNotMatch(html, /class="py-nav-item[^"]*is-pass/)
     assert.ok(html.includes('href="#code/'+q.id+'"'), q.id+' 切换实操')
     if(i>0) assert.ok(html.includes('href="#code/'+bank.questions[i-1].id+'/memorize">上一题'))
@@ -609,7 +609,7 @@ test('背题进度与实操草稿和通过状态独立保存', async () => {
     assert.deepEqual(loadDrafts(), {'2-1':'my draft'})
     assert.deepEqual(loadPassed(), {'2-2':true})
     const memo=renderPython(bank,{id:'2-1',memorize:true})
-    assert.match(memo,/已浏览 2 \/ 35 题/)
+    assert.match(memo,/已浏览 (?:<span[^>]*>)?2(?:<\/span>)? \/ 35 题/)
     const practice=renderPython(bank,{id:'2-1',code:'my draft'})
     assert.match(practice,/my draft/)
     assert.deepEqual([saved.get('xueshiban:python-code'),saved.get('xueshiban:python-pass')],before)

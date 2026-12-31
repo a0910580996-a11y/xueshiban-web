@@ -1,9 +1,9 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-1'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-1'
-import { icon } from './icons.js?v=20261231-1'
-import { translationLink } from './translation.js?v=20261231-1'
-import { sidebarTitle } from './sidebar.js?v=20261231-1'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-1'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-2'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-2'
+import { icon } from './icons.js?v=20261231-2'
+import { translationLink } from './translation.js?v=20261231-2'
+import { sidebarTitle } from './sidebar.js?v=20261231-2'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-2'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -31,6 +31,8 @@ const isFiltered = (state, kind) => state.subject !== 'all' || state.filter !== 
 const platformOf = value => typeof value === 'string' && Object.hasOwn(SUBMISSION_PLATFORMS, value) && value !== 'none' ? SUBMISSION_PLATFORMS[value] : null
 const meta = parts => parts.filter(Boolean).map(part => `<span>${e(part)}</span>`).join('')
 const courseKicker = subject => `<span class="dot" data-tone="${courseTone(subject)}"></span>${e(shortCourse(subject))}`
+const flow = (value, key, extra = '') => `data-flow="${value}" data-flow-key="${key}"${extra}`
+const quizProgress = (value, max, label) => `<div class="quiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${value}" aria-label="${label}"><span class="quiz-progress-fill" data-progress="${value}" data-progress-max="${max}"></span></div>`
 
 export function studentView(data, state, kind, now = new Date()) {
   const parts = regions(data, state, kind, now)
@@ -69,16 +71,16 @@ function summary(kind, all, state, now) {
     if (!pending.length) return '作业都已完成或截止，可以安心休息一下。'
     const days = deadlineState(pending[0].deadline, now).days
     const when = days === 0 ? '<em data-due="today">今天</em>截止' : days === 1 ? '<em data-due="tomorrow">明天</em>截止' : days !== null && days <= 7 ? `${days} 天后截止` : `在${e(formatDate(pending[0].deadline, { now }))}截止`
-    return `还有 <strong>${pending.length}</strong> 项待完成，最近一项${when}。`
+    return `还有 <strong ${flow(pending.length, 'home-pending')}>${pending.length}</strong> 项待完成，最近一项${when}。`
   }
   if (kind === 'notices') {
     if (!all.length) return '暂时没有通知，课程安排和考试信息会第一时间放在这里。'
     const unread = all.filter(item => !read.includes(item.id)).length
-    return unread ? `<strong>${unread}</strong> 条未读，共 ${all.length} 条通知。` : `${all.length} 条通知都已读过。`
+    return unread ? `<strong ${flow(unread, 'notice-unread')}>${unread}</strong> 条未读，共 ${all.length} 条通知。` : `${all.length} 条通知都已读过。`
   }
   if (!all.length) return '资料正在整理中，发布后会按课程归类在这里。'
   const courses = new Set(all.map(item => normalizeCourse(item.subject)).filter(Boolean)).size
-  return `<strong>${all.length}</strong> 份资料，覆盖 ${courses} 门课程。`
+  return `<strong ${flow(all.length, 'material-count')}>${all.length}</strong> 份资料，覆盖 ${courses} 门课程。`
 }
 
 function searchBar(kind, state) {
@@ -181,7 +183,7 @@ function body(data, kind, all, state, now) {
   const rest = list.length - shown.length
   return `${kind === 'notices' ? examSchedule(data) : ''}${periodFilter(data, kind, state, done)}${segments(kind, all, scoped, state, done, now)}
 <div class="results-head">
-  <h2 class="results-title" data-count="${list.length}" data-unit="${SECTIONS[kind].unit}"><span class="results-name">${title}</span><span class="results-count">${list.length} ${SECTIONS[kind].unit}</span></h2>
+  <h2 class="results-title" data-count="${list.length}" data-unit="${SECTIONS[kind].unit}"><span class="results-name">${title}</span><span class="results-count"><span ${flow(list.length, 'results-count')}>${list.length}</span> ${SECTIONS[kind].unit}</span></h2>
   <div class="results-tools">${resultsTools(kind, all, list, state)}</div>
 </div>
 ${shown.length ? groups(kind, shown, state, now) : emptyState(kind, all, state)}
@@ -406,8 +408,8 @@ function blockResult(scope, stats) {
   const rate = Math.round(100 * stats.correct / order.length)
   return `<section class="quiz-card quiz-results quiz-block-result" aria-label="本组结果">
     <h2 class="quiz-block-title" tabindex="-1">${e(names.block)}</h2>
-    <div class="quiz-block-score"><strong>${rate}<small>%</small></strong><span>正确率</span></div>
-    <p class="quiz-block-counts"><span>答对 <b>${stats.correct}</b></span><span>答错 <b${stats.missed.length ? ' class="is-wrong"' : ''}>${stats.missed.length}</b></span>${stats.blank ? `<span>未答 <b>${stats.blank}</b></span>` : ''}</p>
+    <div class="quiz-block-score"><strong ${flow(rate, 'block-rate', ' data-flow-suffix="%" data-flow-from="0"')}">${rate}<small>%</small></strong><span>正确率</span></div>
+    <p class="quiz-block-counts"><span>答对 <b ${flow(stats.correct, 'block-correct', ' data-flow-from="0"')}>${stats.correct}</b></span><span>答错 <b${stats.missed.length ? ' class="is-wrong"' : ''} ${flow(stats.missed.length, 'block-missed', ' data-flow-from="0"')}>${stats.missed.length}</b></span>${stats.blank ? `<span>未答 <b ${flow(stats.blank, 'block-blank', ' data-flow-from="0"')}>${stats.blank}</b></span>` : ''}</p>
     <div class="quiz-result-actions quiz-block-actions">
       ${blockRestartButtons(scope)}
       ${retry.length ? `<button class="button button--secondary" data-action="quiz-block-retry">只练错题</button>` : ''}
@@ -425,7 +427,7 @@ function blockResult(scope, stats) {
 function blockReviewBar(scope, stats) {
   const restart = blockRestartButtons(scope).replace('button--primary', 'button--secondary button--small').replace('button--secondary" data-action="quiz-reset-file"', 'button--secondary button--small" data-action="quiz-reset-file"').replace(icon('refresh'), '')
   return `<section class="quiz-card quiz-block-bar" aria-label="本组结果">
-    <p class="quiz-block-bar-score">正确率 <strong>${Math.round(100 * stats.correct / scope.order.length)}%</strong></p>
+    <p class="quiz-block-bar-score">正确率 <strong ${flow(Math.round(100 * stats.correct / scope.order.length), 'block-bar-rate', ' data-flow-suffix="%"')}>${Math.round(100 * stats.correct / scope.order.length)}%</strong></p>
     <div class="quiz-block-bar-actions">
       <button class="button button--ghost button--small" data-action="quiz-show-result">返回结果</button>
       ${restart}
@@ -517,7 +519,7 @@ function quizSummary(scope, stats) {
   const review = order.filter(id => !sameAnswer(session.answers[id], quizItem(course, id).answer))
   const retryCount = retryIds(scope).length
   return `<section class="quiz-card quiz-results" aria-label="练习结果">
-    <h2 tabindex="-1">正确率 <strong>${Math.round(100 * stats.correct / order.length)}%</strong></h2>
+    <h2 tabindex="-1">正确率 <strong ${flow(Math.round(100 * stats.correct / order.length), 'quiz-rate', ' data-flow-suffix="%" data-flow-from="0"')}>${Math.round(100 * stats.correct / order.length)}%</strong></h2>
     <p>答对 ${stats.correct} 题　答错 ${stats.missed.length} 题${stats.blank ? `　未答 ${stats.blank} 题` : ''}</p>
     <div class="quiz-result-actions">
       ${retryCount ? `<button class="button button--primary" data-action="quiz-retry">重练这 ${retryCount} 题</button>` : ''}
@@ -677,13 +679,13 @@ function quizQuestion(scope, stats) {
     ? `<button class="button button--primary" data-action="quiz-answer" data-value="submit" ${draft ? '' : 'disabled'}>确认答案</button>`
     : ''
   return `<div class="quiz-card quiz-question${memorize ? ' quiz-memorize' : ''}${item.study ? ' english-question' : ''}">
-    <div class="quiz-meta"><span><b>${session.index + 1}</b> / ${order.length}</span>
+    <div class="quiz-meta"><span><b ${flow(session.index + 1, 'quiz-index')}>${session.index + 1}</b> / ${order.length}</span>
     <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
-    ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span>答对 ${stats.correct} 题</span>`}</div>
+    ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span>答对 <span ${flow(stats.correct, 'quiz-correct')}>${stats.correct}</span> 题</span>`}</div>
     ${session.mode || blockDone(scope) ? '' : `<div class="quiz-restart-row">${memorize
       ? restartShortcut('quiz-memorize-restart', '从头背题')
       : restartShortcut('quiz-reset', blockIsPart(scope) ? '本组重练' : file?.paper ? '整卷重练' : '从头重练') + (blockIsPart(scope) ? restartShortcut('quiz-reset-file', '整卷重练', false) : '')}</div>`}
-    <progress max="${order.length}" value="${memorize ? session.index + 1 : stats.answered}" aria-label="${memorize ? '当前背题位置' : '已答题数'}"></progress>
+    ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已答题数')}
     <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${e(item.stem)}</h2>
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
@@ -716,11 +718,11 @@ function flashcardView({ deck, item, ids, missed, count, done }, flipped) {
   </section>`
   const mark = marks[order[index]]
   return `<section class="quiz-card flash-deck">
-    <div class="quiz-meta"><span>${order.length < ids.length ? '再练' : '第'} <b>${index + 1}</b> / ${order.length} 张</span>
-      <span>记住 ${known}　再练 ${missed.length}</span>
+    <div class="quiz-meta"><span>${order.length < ids.length ? '再练' : '第'} <b ${flow(index + 1, 'card-index')}>${index + 1}</b> / ${order.length} 张</span>
+      <span>记住 <span ${flow(known, 'card-known')}>${known}</span>　再练 <span ${flow(missed.length, 'card-missed')}>${missed.length}</span></span>
       <span class="flash-controls"><button data-action="card-shuffle" ${order.length - count < 2 ? 'disabled' : ''}>打乱未练</button>
       ${restartShortcut('card-restart', '从头重练')}</span></div>
-    <progress max="${order.length}" value="${count}" aria-label="已自评张数"></progress>
+    ${quizProgress(count, order.length, '已自评张数')}
     <button type="button" data-action="card-flip" class="flash-face${flipped ? ' is-back' : ''}">
       <span class="flash-source">${e(item.title)} · 填空 ${item.number}${mark ? (mark === 'known' ? ' · 已记住' : ' · 待再练') : ''}</span>
       ${flipped ? `<span class="flash-prompt">${e(item.front)}</span><strong>${e(item.back)}</strong><span class="flash-tip">${e(item.tip)}</span>` : `<strong>${e(item.front)}</strong>`}

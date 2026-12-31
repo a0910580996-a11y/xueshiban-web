@@ -18,6 +18,8 @@
 | 文字 | `--ink` `--ink-2` `--ink-3` `--ink-4` | 正文、次要、辅助、占位/禁用 |
 | 线 | `--line` `--line-2` | 分隔线、输入框边框 |
 | 交互 | `--hover` `--press` `--track` `--focus` | 悬停、按下、分段控件轨道、焦点环 |
+| 动效 | `--ease-press` `--ease-out` `--ease-spring` `--t-press` `--t-fast` `--t` `--t-slow` | 按压、标准减速、轻回弹与对应时长；全站过渡引用这些令牌 |
+| 毛玻璃 | `--glass` `--glass-bar` `--glass-line` `--glass-highlight` `--blur` | 仅用于吸顶顶栏、底栏、对话框与 Toast |
 | 语义 | `--brand` `--accent` `--danger` | 品牌绿、银杏金、印章朱红 |
 | 课程色 | `--tone-0` … `--tone-7` | 由 `courseTone()` 分配，同一课程永远同色 |
 | 文件色 | `--ft-pdf` `--ft-word` `--ft-slides` `--ft-image` `--ft-other` | 文件类型徽章 |
@@ -38,7 +40,7 @@
 - **视图与状态分离**：所有学生端标记在 `student-view.js`（纯函数，可在 Node 中测试）；`app.js` 只负责状态、路由和事件；管理端在 `admin.js`；图标只在 `icons.js` 定义。
 - **局部刷新**：页面分为 `data-region="head|facets|body"` 三个区域，筛选变化只重绘这些区域。搜索框不在区域内，因此输入中文时不会被打断；`app.js` 同时处理了 `compositionend`。
 - **事件委托**：可交互元素写 `data-action`（以及 `data-value` / `data-id`），不要逐个绑定 `onclick`。重绘后焦点按 `data-action|data-value|data-id` 自动恢复。
-- **CSP**：页面禁止内联脚本和内联样式（包括 `style=""` 属性）。需要按数据变化的颜色时，输出 `data-*` 属性并在 CSS 中映射。测试会检查。
+- **CSP**：页面禁止内联脚本和内联样式（包括 `style=""` 属性）。需要按数据变化的颜色时，输出 `data-*` 属性并在 CSS 中映射。测试会检查。数字滚动由 `motion.js` 读取 `data-flow`，进度条读取 `data-progress`；开启“减弱动态效果”时直接落位。
 - **转义**：所有内容字段经 `escapeHtml` 输出；链接经 `safeUrl`。
 - **本地存储键**：`xueshiban:class`、`xueshiban:done`、`xueshiban:read`、`xueshiban:theme`。不要改名，否则同学的完成记录会丢失。管理端另有 `xueshiban:admin-vault`（密码加密的授权）、`xueshiban:admin-remember`（保持登录时的密文）和 IndexedDB `xueshiban/keys`（不可导出的设备密钥），只由 `vault.js` 读写。
 - **历史记录**：打开详情会推入 `#板块/编号`，所以手机返回键只关闭详情。关闭按钮会回退这条记录，不会堆积历史。
