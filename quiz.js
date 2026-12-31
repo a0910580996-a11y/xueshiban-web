@@ -30,7 +30,21 @@ function toggleLetters(current, letter) {
   return [...set].sort().join('')
 }
 
-export const initialQuiz = () => ({ course: '', file: '', chapter: '', qtype: '', expanded: null, practice: {}, mistakes: {}, run: null })
+export const initialQuiz = () => ({ course: '', file: '', chapter: '', qtype: '', variants: '', expanded: null, practice: {}, mistakes: {}, run: null })
+
+export function variantIds(course) {
+  return new Set(Object.values(course?.variants || {}).flat())
+}
+
+export function variantsOf(course, id) {
+  return course?.variants?.[id] || []
+}
+
+export function mainlineOnly(course, ids) {
+  if (!course?.variants) return ids
+  const variants = variantIds(course)
+  return ids.filter(id => !variants.has(id))
+}
 
 const questionId = (course, id) => course.questions[id].sameAs || id
 export function quizItem(course, id) {
@@ -132,7 +146,7 @@ export function assemblePaper(course, random = Math.random) {
   const file = course.files.find(item => item.id === 'must') || course.files[0]
   const sections = []
   for (const section of spec.sections) {
-    const pool = file.ids.filter(id => questionType(quizItem(course, id)) === section.qtype)
+    const pool = mainlineOnly(course, file.ids).filter(id => questionType(quizItem(course, id)) === section.qtype)
     const ids = shuffleWith([...pool], random).slice(0, Math.min(section.count, pool.length))
     if (!ids.length) continue
     sections.push({
@@ -195,9 +209,11 @@ export function quizScope(catalog, state) {
   const qtype = course.openPractice ? (state.qtype || '') : ''
   const scoped = outlineIds(course, chapter, file)
   const chapterIds = scoped ? ids.filter(id => scoped.includes(id)) : chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
-  const selected = qtype ? chapterIds.filter(id => questionType(quizItem(course, id)) === qtype) : chapterIds
+  const variants = course.variants && state.variants && variantsOf(course, state.variants).length ? state.variants : ''
+  const ranged = variants ? variantsOf(course, variants) : mainlineOnly(course, chapterIds)
+  const selected = !variants && qtype ? ranged.filter(id => questionType(quizItem(course, id)) === qtype) : ranged
   const key = [course.id, file?.id || 'all'].join('/')
-  const posKey = [chapter || '', qtype].join('|')
+  const posKey = [chapter || '', qtype, variants].join('|')
   const saved = state.practice[key]
   const memorize = Boolean(state.memorize && !state.run)
   const memorizeKey = [key, chapter || '', qtype].join('/')
@@ -217,7 +233,7 @@ export function quizScope(catalog, state) {
   const wrong = distinct(course, selected.filter(id => mistakes[questionId(course, id)]))
   const id = order[session.index]
   const expanded = Array.isArray(state.expanded) ? state.expanded : defaultExpanded(course, file, chapter)
-  const base = { course, file, chapter, qtype, expanded, key, posKey, ids, chapterIds, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers, mistakeIds: mistakes }
+  const base = { course, file, chapter, qtype, variants, expanded, key, posKey, ids, chapterIds, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers, mistakeIds: mistakes }
   if (!id) return { ...base, id: '', canonicalId: '', mistake: undefined }
   const canonicalId = questionId(course, id)
   const mistake = mistakes[canonicalId]

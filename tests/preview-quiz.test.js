@@ -94,23 +94,25 @@ test('预览题库按章节和题型划分，答案与解析完整，且不含�
 test('预览练习可按章节筛选，查看解析后记入进度，公式能渲染', () => {
   const state = { ...initialQuiz(), course: 'probability', file: 'must' }
   const all = quizScope(catalog, state)
-  assert.equal(all.selected.length, 68)
+  assert.equal(all.selected.length, 52)
+  assert.equal(all.selected.includes('classic-1'), false)
+  assert.equal(all.selected.includes('joint-3'), false)
   state.chapter = 'ch23'
-  assert.deepEqual(quizScope(catalog, state).selected, probabilityIds(preview, 'ch23'))
+  assert.deepEqual(quizScope(catalog, state).selected, probabilityIds(preview, 'ch23').filter(id => all.selected.includes(id)))
   state.chapter = 'ch23-joint'
-  assert.deepEqual(quizScope(catalog, state).selected, ['fill-11', 'joint-1', 'joint-2', 'joint-3'])
+  assert.deepEqual(quizScope(catalog, state).selected, ['fill-11', 'joint-1'])
   const scope = quizScope(catalog, state)
   revealOpen(state, scope)
   assert.equal(quizScope(catalog, state).session.answers['fill-11'], 'revealed')
   state.chapter = ''
   state.qtype = '选择'
-  assert.equal(quizScope(catalog, state).selected.length, 16)
+  assert.equal(quizScope(catalog, state).selected.length, 14)
   state.qtype = ''
   const html = quizView(catalog, quizScope(catalog, { ...state, chapter: 'ch23', expanded: ['ch1', 'ch23'] }), false)
   assert.match(html, /data-action="quiz-course" data-value="probability"/)
   assert.match(html, /data-action="quiz-course" data-value="analysis"/)
   assert.match(html, /章节与重点/)
-  assert.match(html, /第2、3章 随机变量及其分布/)
+  assert.match(html, /第2、3章(?:<wbr>)? 随机变量及其分布/)
   assert.match(html, /几何方法（会面问题）/)
   assert.match(html, /查看解析|参考答案/)
   assert.match(html, /class="math"/)
@@ -125,7 +127,27 @@ test('预览练习可按章节筛选，查看解析后记入进度，公式能�
   assert.match(open, /data-value="analysis"/)
   assert.doesNotMatch(open, /data-value="python"|data-value="english"|data-value="xigai"|data-value="psychology"/)
   assert.doesNotMatch(html, /<select/)
-  assert.match(html, /data-action="menu-toggle"/)
+  assert.match(html, /<h1 class="page-title">重点复习<\/h1>/)
+  assert.doesNotMatch(html, /范围练习/)
+  assert.doesNotMatch(html, /aria-label="题目文件"/)
+  assert.doesNotMatch(html, /本学期习题与作业 · 68 题/)
+  assert.doesNotMatch(html, /本学期｜/)
+  const analysisHtml = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'analysis' }), false)
+  assert.match(analysisHtml, /<h1 class="page-title">重点复习<\/h1>/)
+  assert.match(analysisHtml, /章节与题型/)
+  assert.doesNotMatch(analysisHtml, /aria-label="题目文件"/)
+  assert.doesNotMatch(analysisHtml, /本学期｜/)
+  assert.doesNotMatch(analysisHtml, /范围练习/)
+  assert.doesNotMatch(html, /data-action="quiz-variants"/)
+  const classic = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'probability', file: 'must', chapter: 'ch1-classic' }), false)
+  assert.match(classic, /data-action="quiz-variants" data-value="classic-2"/)
+  assert.doesNotMatch(classic, /SCIENCE/)
+  const variantHtml = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'probability', file: 'must', variants: 'joint-1' }), false)
+  assert.match(variantHtml, /变式题目/)
+  assert.match(variantHtml, /返回主线/)
+  assert.match(variantHtml, /Ay\(1-x\)/)
+  const dependent = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'probability', file: 'must', variants: 'joint-1', practice: { 'probability/must': { positions: { '||joint-1': 1 }, answers: {} } } }), false)
+  assert.match(dependent, /在上题条件下/)
   assert.match(formatRich('求 $x^2$'), /math-sup/)
   assert.match(formatRich('$X\\sim N$'), /X~ N/)
   assert.doesNotMatch(formatRich('$X\\sim N$'), /∼/)
@@ -154,7 +176,9 @@ test('预览练习可按章节筛选，查看解析后记入进度，公式能�
 test('概率论与数学分析按卷面结构组卷，交卷后可自评主观题', () => {
   const probability = preview.find(course => course.id === 'probability')
   const analysis = preview.find(course => course.id === 'analysis')
+  const variantSet = new Set([...Object.values(probability.variants).flat(), ...Object.values(analysis.variants).flat()])
   const probPaper = assemblePaper(probability, () => 0)
+  assert.equal(probPaper.ids.some(id => variantSet.has(id)), false)
   assert.deepEqual(probPaper.sections.map(section => [section.qtype, section.ids.length, section.points]), [
     ['填空', 5, 3],
     ['选择', 5, 3],
@@ -163,6 +187,7 @@ test('概率论与数学分析按卷面结构组卷，交卷后可自评主观�
   ])
   assert.equal(probPaper.max, 100)
   const analysisPaper = assemblePaper(analysis, () => 0)
+  assert.equal(analysisPaper.ids.some(id => variantSet.has(id)), false)
   assert.deepEqual(analysisPaper.sections.map(section => [section.qtype, section.ids.length, section.points]), [
     ['填空', 6, 2],
     ['计算', 5, 6],

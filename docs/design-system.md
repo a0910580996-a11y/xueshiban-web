@@ -25,7 +25,7 @@
 | 课程色 | `--tone-0` … `--tone-7` | 由 `courseTone()` 按学科语义分配，同一课程永远同色 |
 | 文件色 | `--ft-pdf` `--ft-word` `--ft-slides` `--ft-image` `--ft-other` | 文件类型徽章 |
 
-深色主题的令牌写在两处：`:root[data-theme="dark"]`（手动选择）和 `prefers-color-scheme` 媒体查询（跟随系统）。**两处必须一致**，`tests/release.test.js` 会检查。
+深色主题的令牌写在两处：`:root[data-theme="dark"]`（手动选择）和 `prefers-color-scheme` 媒体查询（跟随系统）。**两处必须一致**，`tests/release.test.js` 会检查。经典配色用 `:root[data-palette="classic"]` 覆盖同一套令牌，亮色与暗色都要能单独读清。
 
 浅色着色背景统一用 `::before { background: currentColor; opacity: .12 }` 生成（截止徽章、标签、文件徽章、状态标记），这样一个颜色令牌同时适用于深浅两种主题。
 
@@ -43,7 +43,7 @@
 - **事件委托**：可交互元素写 `data-action`（以及 `data-value` / `data-id`），不要逐个绑定 `onclick`。重绘后焦点按 `data-action|data-value|data-id` 自动恢复。
 - **CSP**：页面禁止内联脚本和内联样式（包括 `style=""` 属性）。需要按数据变化的颜色时，输出 `data-*` 属性并在 CSS 中映射。测试会检查。数字滚动由 `motion.js` 读取 `data-flow`，进度条读取 `data-progress`；导航与模式切换的四色微光胶囊用 FLIP + Web Animations API 滑动，位置经 CSSOM 写入，不写 `style=""`。开启“减弱动态效果”时直接落位。
 - **转义**：所有内容字段经 `escapeHtml` 输出；链接经 `safeUrl`。
-- **本地存储键**：`xueshiban:class`、`xueshiban:done`、`xueshiban:read`、`xueshiban:theme`。不要改名，否则同学的完成记录会丢失。管理端另有 `xueshiban:admin-vault`（密码加密的授权）、`xueshiban:admin-remember`（保持登录时的密文）和 IndexedDB `xueshiban/keys`（不可导出的设备密钥），只由 `vault.js` 读写。
+- **本地存储键**：`xueshiban:class`、`xueshiban:done`、`xueshiban:read`、`xueshiban:theme`、`xueshiban:palette`。不要改名，否则同学的完成记录会丢失。默认配色是当前新配色；`classic` 还原改版前的墨绿方案。`theme.js` 在首屏绘制前读取这两项。管理端另有 `xueshiban:admin-vault`（密码加密的授权）、`xueshiban:admin-remember`（保持登录时的密文）和 IndexedDB `xueshiban/keys`（不可导出的设备密钥），只由 `vault.js` 读写。
 - **历史记录**：打开详情会推入 `#板块/编号`，所以手机返回键只关闭详情。关闭按钮会回退这条记录，不会堆积历史。
 
 ## 发布前

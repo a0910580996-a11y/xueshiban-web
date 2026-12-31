@@ -1,12 +1,25 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-13'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-13'
-import { icon } from './icons.js?v=20261231-13'
-import { translationLink } from './translation.js?v=20261231-13'
-import { sidebarTitle } from './sidebar.js?v=20261231-13'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints } from './quiz.js?v=20261231-13'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-13'
-import { formatRich } from './math.js?v=20261231-13'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-13'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-15'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-15'
+import { icon } from './icons.js?v=20261231-15'
+import { translationLink } from './translation.js?v=20261231-15'
+import { sidebarTitle } from './sidebar.js?v=20261231-15'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20261231-15'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-15'
+import { formatRich } from './math.js?v=20261231-15'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-15'
+
+function wrapLabel(text) {
+  return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
+}
+
+function choiceList(label, action, value, options, kind = '') {
+  return `<div class="quiz-chapters${kind ? ' ' + kind : ''}" role="group" aria-label="${e(label)}">
+    <p>${e(label)}<span>题数</span></p>
+    ${options.map(([id, text]) => `<button type="button" data-action="${e(action)}" data-value="${e(id)}" aria-pressed="${String(id) === String(value)}">
+      ${icon('library')}<span class="quiz-chapter-name">${wrapLabel(text)}</span>
+    </button>`).join('')}
+  </div>`
+}
 
 function menuSelect({ action, label, value, options, kind = '' }) {
   const current = options.find(([id]) => String(id) === String(value)) || options[0] || ['', '']
@@ -384,7 +397,6 @@ const practiceLinks = {
   'material-d3388503a077d085': [['psychology/review', '刷选择题'], ['psychology/cards', '填空闪卡']],
   'material-a59daa7e1e3e0a30': [['gangyao/class-single', '刷单选题'], ['gangyao/class-multi', '刷多选题']],
   'material-be09d51c41565a65': [['gangyao/review-single', '刷单选题'], ['gangyao/review-judge', '刷判断题']],
-  'material-388fa737874c2a33': [['gangyao/exercise', '去刷题']]
 }
 
 const quizCourseSubjects = {
@@ -560,7 +572,7 @@ function quizPicker(catalog, scope, archive = false) {
     const total = course.flashcards.reduce((n, group) => n + group.cards.length, 0)
     files.push(['cards', '复习资料 · 填空闪卡 ' + total + ' 张'])
     const cardOptions = [['', '全部主题 · ' + total + ' 张'], ...course.flashcards.map(({ title, cards: group }, i) => [String(i + 1), title + ' · ' + group.length + ' 张'])]
-    chapters = cards ? `<div class="quiz-picker-field"><span>闪卡主题</span>${menuSelect({ action: 'card-chapter', label: '闪卡主题', value: cards.chapter || '', options: cardOptions })}</div>` : `<button class="flash-link" data-action="quiz-file" data-value="cards">
+    chapters = cards ? choiceList('闪卡主题', 'card-chapter', cards.chapter || '', cardOptions, 'quiz-card-themes') : `<button class="flash-link" data-action="quiz-file" data-value="cards">
       ${icon('library')}填空闪卡 <span>复习资料 · ${total} 张</span>${icon('chevron-right')}</button>`
   }
   const outline = courseOutline(course, file)
@@ -576,8 +588,9 @@ function quizPicker(catalog, scope, archive = false) {
       }
     }
     const progress = row => {
-      const done = row.ids.filter(key => (scope.practiceAnswers || scope.session.answers)[key]).length
-      return `${done} / ${row.ids.length}`
+      const ids = mainlineOnly(course, row.ids)
+      const done = ids.filter(key => (scope.practiceAnswers || scope.session.answers)[key]).length
+      return `${done} / ${ids.length}`
     }
     const expanded = new Set(scope.expanded || [])
     const outlineGroups = outline.map(group => {
@@ -586,8 +599,7 @@ function quizPicker(catalog, scope, archive = false) {
       return { id: group.id, name: group.title, ids: groupIds, types }
     }).filter(group => group.ids.length)
     const outlineLabel = course.id === 'probability' ? '章节与重点' : '章节与题型'
-    chapters = `<div class="quiz-picker-field quiz-select-chapter"><span>${outlineLabel}</span>${menuSelect({ action: 'quiz-chapter', label: outlineLabel, value: chapter, options: rows.map(row => [row.id, row.name + '　' + progress(row)]), kind: 'quiz-chapter-menu' })}</div>
-    <div class="quiz-chapters quiz-outline" role="group" aria-label="${outlineLabel}">
+    chapters = `<div class="quiz-chapters quiz-outline" role="group" aria-label="${outlineLabel}">
       <p>${outlineLabel}<span>已看 / 总题数</span></p>
       <button data-action="quiz-chapter" data-value="" aria-pressed="${!chapter}">
         ${icon('library')}全部章节<small>${progress(rows[0])}</small>
@@ -598,11 +610,11 @@ function quizPicker(catalog, scope, archive = false) {
           <div class="quiz-fold-row">
             <button type="button" class="quiz-fold-toggle" data-action="quiz-fold" data-value="${e(group.id)}" aria-expanded="${open}" aria-label="${open ? '收起' : '展开'}${e(group.name)}">${icon(open ? 'chevron-down' : 'chevron-right')}</button>
             <button data-action="quiz-chapter" data-value="${e(group.id)}" aria-pressed="${chapter === group.id}">
-              ${e(group.name)}<small>${progress(group)}</small>
+              <span class="quiz-chapter-name">${wrapLabel(group.name)}</span><small>${progress(group)}</small>
             </button>
           </div>
           ${open ? group.types.map(type => `<button data-action="quiz-chapter" data-value="${e(type.id)}" aria-pressed="${chapter === type.id}" class="quiz-outline-type">
-            ${e(type.name)}<small>${progress(type)}</small>
+            <span class="quiz-chapter-name">${wrapLabel(type.name)}</span><small>${progress(type)}</small>
           </button>`).join('') : ''}
         </div>`
       }).join('')}
@@ -614,11 +626,10 @@ function quizPicker(catalog, scope, archive = false) {
       const done = ids.filter(key => (scope.practiceAnswers || scope.session.answers)[key]).length
       return { id, name, progress: `${done} / ${ids.length}`, count: ids.length }
     }).filter(row => !row.id || row.count)
-    chapters = `<div class="quiz-picker-field quiz-select-chapter"><span>章节进度</span>${menuSelect({ action: 'quiz-chapter', label: '章节进度', value: chapter, options: rows.map(row => [row.id, (row.id ? row.id + ' · ' : '') + row.name + '　' + row.progress]), kind: 'quiz-chapter-menu' })}</div>
-    <div class="quiz-chapters" role="group" aria-label="章节进度">
+    chapters = `<div class="quiz-chapters" role="group" aria-label="章节进度">
       <p>章节进度<span>已答 / 总题数</span></p>
       ${rows.map(row => `<button data-action="quiz-chapter" data-value="${row.id}" aria-pressed="${chapter === row.id}">
-        ${row.id ? `<span>${String(row.id).padStart(2, '0')}</span>` : icon('library')}${e(row.name)}<small>${row.progress}</small>
+        ${row.id ? `<span>${String(row.id).padStart(2, '0')}</span>` : icon('library')}<span class="quiz-chapter-name">${wrapLabel(row.name)}</span><small>${row.progress}</small>
       </button>`).join('')}
     </div>`
   }
@@ -636,7 +647,7 @@ function quizPicker(catalog, scope, archive = false) {
     <div class="quiz-subjects" role="group" aria-label="科目">
       ${courses.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" data-tone="${courseTone(item.subject)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
-    ${englishPicker || `<div class="quiz-picker-field"><span>题目文件</span>${menuSelect({ action: 'quiz-file', label: '题目文件', value: cards ? 'cards' : (file?.id || ''), options: files })}</div>${chapters}`}
+    ${englishPicker || `${files.length > 1 ? choiceList('题目文件', 'quiz-file', cards ? 'cards' : (file?.id || ''), files, 'quiz-files') : ''}${chapters}`}
     ${archive && course.id === 'english' ? translationLink : ''}
     ${archive && course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a><a class="flash-link" href="#code//memorize">${icon('library')}编程题背题 <span>直接看答案 · 35 题</span>${icon('chevron-right')}</a>` : ''}
   </aside>`
@@ -669,9 +680,11 @@ function quizSetup(scope) {
 
 function typeFilter(scope) {
   if (!scope.course.openPractice || scope.cards || scope.session?.mode) return ''
-  const types = orderedTypes(scope.course, scope.chapterIds || scope.ids)
+  if (scope.variants) return ''
+  const pool = mainlineOnly(scope.course, scope.chapterIds || scope.ids)
+  const types = orderedTypes(scope.course, pool)
   if (!types.length) return ''
-  const total = (scope.chapterIds || scope.ids).length
+  const total = pool.length
   const chip = (value, label, count, pressed) => `<button type="button" class="quiz-type-chip" data-action="quiz-qtype" data-value="${e(value)}" aria-pressed="${pressed}">${e(label)}<span>${count}</span></button>`
   return `<div class="quiz-type-filter" role="group" aria-label="按题型筛选">
     ${chip('', '全部题型', total, !scope.qtype)}
@@ -882,13 +895,23 @@ function restartShortcut(action, label, keyboard = true) {
   return `<button type="button" class="button button--ghost button--small quiz-restart" ${keyboard ? 'aria-keyshortcuts="Shift+R" title="快捷键 Shift+R" ' : ''}data-action="${action}">${icon('refresh')}${label}</button>`
 }
 
+function variantBar(scope) {
+  if (!scope.course.openPractice || scope.session?.mode) return ''
+  if (scope.variants) {
+    return `<div class="quiz-variant-bar"><span>变式题目</span><button type="button" class="button button--secondary button--small" data-action="quiz-variants-back">返回主线</button></div>`
+  }
+  const list = variantsOf(scope.course, scope.id)
+  if (!list.length) return ''
+  return `<div class="quiz-variant-bar"><button type="button" class="button button--secondary button--small" data-action="quiz-variants" data-value="${e(scope.id)}">变式题目 · ${list.length}</button></div>`
+}
+
 function openQuestion(scope, stats) {
   const { course, file, session, id, order, memorize } = scope
   const item = quizItem(course, id)
   const reveal = Boolean(memorize || session.answers[id] || session.finished)
   const last = session.index === order.length - 1
   const origin = file || course.files.find(group => group.ids.includes(id))
-  const source = item.ref || `${origin?.label || course.subject} · 第 ${((origin?.ids || []).indexOf(id) + 1) || session.index + 1} 题`
+  const source = course.openPractice ? '' : item.ref || `${origin?.label || course.subject} · 第 ${((origin?.ids || []).indexOf(id) + 1) || session.index + 1} 题`
   const steps = String(item.why || '').split('\n').filter(Boolean)
   const reason = reveal ? `<section class="quiz-reason is-right" tabindex="-1" aria-label="答案解析">
     <h3>${icon('quiz')}参考答案</h3>
@@ -900,7 +923,7 @@ function openQuestion(scope, stats) {
   </section>` : ''
   return `<div class="quiz-card quiz-question quiz-open${memorize ? ' quiz-memorize' : ''}">
     <div class="quiz-meta"><span><b ${flow(session.index + 1, 'quiz-index')}>${session.index + 1}</b> / ${order.length}</span>
-    <span>${e(source)}</span>
+    ${source ? `<span>${e(source)}</span>` : ''}
     ${memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span>已看解析 <span ${flow(stats.answered, 'quiz-seen')}>${stats.answered}</span> 题</span>`}</div>
     ${session.mode || blockDone(scope) ? '' : `<div class="quiz-restart-row">${memorize
       ? restartShortcut('quiz-memorize-restart', '从头背题')
@@ -908,6 +931,7 @@ function openQuestion(scope, stats) {
     ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已看解析')}
     <p class="quiz-type"><span class="tag" data-quiz-type="open">${e(item.qtype || '练习')}</span>${reveal ? '' : mistakeMark(scope, false)}</p>
     <h2 tabindex="-1">${formatRich(item.stem)}</h2>
+    ${variantBar(scope)}
     ${reveal ? '' : '<div class="quiz-actions"><button class="button button--primary" data-action="quiz-reveal">查看解析</button></div>'}
     ${reason}
     <div class="quiz-actions">
@@ -936,7 +960,7 @@ function quizQuestion(scope, stats) {
   const last = session.index === order.length - 1
   const [chapter, number] = id.split('-')
   const origin = file || course.files.find(group => group.ids.includes(id))
-  const source = course.id === 'english' || file?.paper || !course.chapters
+  const source = course.openPractice ? '' : course.id === 'english' || file?.paper || !course.chapters
     ? course.questions[id].ref || `${origin.label} · 第 ${origin.ids.indexOf(id) + 1} 题`
     : `第 ${chapter} ${course.id === 'xigai' ? '讲' : '章'} · 第 ${String(number).replace(/^m/, '')} 题`
   const options = item.options.map((value, index) => {
@@ -975,7 +999,7 @@ function quizQuestion(scope, stats) {
     : ''
   return `<div class="quiz-card quiz-question${memorize ? ' quiz-memorize' : ''}${item.study ? ' english-question' : ''}">
     <div class="quiz-meta"><span><b ${flow(session.index + 1, 'quiz-index')}>${session.index + 1}</b> / ${order.length}</span>
-    <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
+    ${source || item.adapted ? `<span>${source ? e(source) : ''}${item.adapted ? `${source ? ' · ' : ''}修订题` : ''}</span>` : ''}
     ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span class="quiz-tally-right">答对 <span ${flow(stats.correct, 'quiz-correct')}>${stats.correct}</span> 题</span>`}</div>
     ${session.mode || blockDone(scope) ? '' : `<div class="quiz-restart-row">${memorize
       ? restartShortcut('quiz-memorize-restart', '从头背题')
@@ -983,6 +1007,7 @@ function quizQuestion(scope, stats) {
     ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已答题数')}
     <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${formatRich(item.stem)}</h2>
+    ${variantBar(scope)}
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
     ${listening ? '<p class="english-audio-note">原音频：<a href="files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip" download>下载课程资料包</a></p>' : (contextPanel + (!reveal ? passageView : ''))}
     <div class="quiz-options${item.questionType === 'cloze' || item.questionType === 'matching' ? ' quiz-options--bank' : ''}" role="group" aria-label="${typeLabel}">${options}</div>
@@ -1052,7 +1077,7 @@ export function quizView(catalog, scope, setup, flipped = false, review = '', { 
   const reviewing = done && review === blockKey(scope)
   const openPractice = Boolean(course.openPractice)
   const showExam = !openPractice || Boolean(course.paper)
-  const title = cards ? '填空闪卡' : session.mode === 'exam' || setup ? '模拟考试' : session.mode === 'retry' ? '错题重练' : memorize ? (openPractice ? '背题模式' : '选择题背题') : (openPractice ? '范围练习' : '选择题练习')
+  const title = cards ? '填空闪卡' : session.mode === 'exam' || setup ? '模拟考试' : session.mode === 'retry' ? '错题重练' : memorize ? (openPractice ? '背题模式' : '选择题背题') : (openPractice ? '重点复习' : '选择题练习')
   const subtitle = [shortCourse(course.subject), file?.label || (course.files.length === 1 ? course.files[0].label : '全部文件'), chapter && (course.chapters?.[Number(chapter) - 1] || blockNames(scope).block)].filter(Boolean).join(' · ')
   const main = paperRun ? paperView(scope) : done && !reviewing ? '' : cards ? flashcardView(cards, flipped) : setup ? quizSetup(scope) : scope.id ? quizQuestion(scope, stats) : '<p class="quiz-card">这一范围暂时没有题目。</p>'
   return `<div class="page quiz" data-kind="quiz">

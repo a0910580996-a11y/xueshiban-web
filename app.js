@@ -1,17 +1,17 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-13'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-13'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-13'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-13'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20261231-13'
-import { icon } from './icons.js?v=20261231-13'
-import { renderAdmin } from './admin.js?v=20261231-13'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-13'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-15'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-15'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-15'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-15'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints, variantsOf } from './quiz.js?v=20261231-15'
+import { icon } from './icons.js?v=20261231-15'
+import { renderAdmin } from './admin.js?v=20261231-15'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-15'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-13'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-13'
-import { createSidebarController } from './sidebar.js?v=20261231-13'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-13'
-import { checkFreshness } from './freshness.js?v=20261231-13'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-15'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-15'
+import { createSidebarController } from './sidebar.js?v=20261231-15'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-15'
+import { checkFreshness } from './freshness.js?v=20261231-15'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -21,12 +21,14 @@ const toastEl = document.querySelector('#toast')
 const statusEl = document.querySelector('#results-status')
 const classSelect = document.querySelector('#class-switch')
 const themeButton = document.querySelector('#theme-toggle')
+const paletteButton = document.querySelector('#palette-toggle')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const motionOff = () => prefersReducedMotion() || reducedMotion.matches
 const coarsePointer = matchMedia('(pointer: coarse)')
 const PAGE = 24
 const FILTERS = { filter: 'all', subject: 'all', format: 'all', period: 'all', query: '', limit: PAGE }
 const THEMES = { auto: ['跟随系统', 'auto'], light: ['浅色', 'sun'], dark: ['深色', 'moon'] }
+const PALETTES = { current: ['默认新配色', 'palette'], classic: ['经典配色', 'ink'] }
 
 const storage = {
   read(key, fallback) { try { return JSON.parse(localStorage.getItem('xueshiban:' + key)) ?? fallback } catch { return fallback } },
@@ -405,9 +407,26 @@ function applyTheme(mode) {
   themeButton.innerHTML = icon(symbol)
   themeButton.setAttribute('aria-label', `外观：${label}（点击切换）`)
   themeButton.title = `外观：${label}`
+  syncThemeColor(theme)
+}
+
+function applyPalette(mode) {
+  const palette = Object.hasOwn(PALETTES, mode) ? mode : 'current'
+  if (palette === 'classic') document.documentElement.dataset.palette = 'classic'
+  else delete document.documentElement.dataset.palette
+  const [label, symbol] = PALETTES[palette]
+  paletteButton.dataset.mode = palette
+  paletteButton.innerHTML = icon(symbol)
+  paletteButton.setAttribute('aria-label', `配色：${label}（点击切换）`)
+  paletteButton.title = `配色：${label}`
+  syncThemeColor(themeButton.dataset.mode || 'auto')
+}
+
+function syncThemeColor(theme) {
+  const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()
   document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
     meta.dataset.base ??= meta.content
-    meta.content = theme === 'auto' ? meta.dataset.base : getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || meta.dataset.base
+    meta.content = paper || (theme === 'auto' ? meta.dataset.base : meta.dataset.base)
   })
 }
 
@@ -471,7 +490,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-13', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-15', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -719,13 +738,21 @@ function quizAction(action, value) {
     if (action !== 'card-flip') studyCards(quiz, cards, action, value)
     flipped = action === 'card-flip' && !flipped
   } else if (action === 'quiz-course') {
-    Object.assign(quiz, { course: value, file: '', chapter: '', qtype: '', expanded: null })
+    Object.assign(quiz, { course: value, file: '', chapter: '', qtype: '', variants: '', expanded: null })
     blockReview = ''
-  } else if (action === 'quiz-file') { Object.assign(quiz, { file: value, chapter: '', qtype: '', expanded: null }); blockReview = '' }
+  } else if (action === 'quiz-file') { Object.assign(quiz, { file: value, chapter: '', qtype: '', variants: '', expanded: null }); blockReview = '' }
   else if (action === 'quiz-chapter') {
     quiz.chapter = value
+    quiz.variants = ''
     const parent = parentChapterId(course, scope.file, value)
     quiz.expanded = parent ? [parent] : []
+    blockReview = ''
+  } else if (action === 'quiz-variants' && variantsOf(course, value).length) {
+    quiz.variants = value
+    quiz.memorize = false
+    blockReview = ''
+  } else if (action === 'quiz-variants-back') {
+    quiz.variants = ''
     blockReview = ''
   } else if (action === 'quiz-fold') {
     const open = new Set(Array.isArray(quiz.expanded) ? quiz.expanded : scope.expanded || [])
@@ -734,11 +761,13 @@ function quizAction(action, value) {
     quiz.expanded = [...open]
   } else if (action === 'quiz-qtype') {
     quiz.qtype = value
+    quiz.variants = ''
     blockReview = ''
   }
   else if (['quiz-practice', 'quiz-memorize', 'quiz-setup'].includes(action)) {
     if (quiz.run || cards) return
     quiz.memorize = action === 'quiz-memorize'
+    quiz.variants = ''
     examSetup = action === 'quiz-setup'
   }
   else if (action === 'quiz-back') {
@@ -1030,12 +1059,19 @@ async function load() {
 document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon) })
 renderClassMenu()
 applyTheme(storage.read('theme', 'auto'))
+applyPalette(storage.read('palette', 'current'))
 themeButton.addEventListener('click', () => {
   const order = Object.keys(THEMES)
   const next = order[(order.indexOf(themeButton.dataset.mode) + 1) % order.length]
   storage.write('theme', next)
   applyTheme(next)
   toast(`外观：${THEMES[next][0]}`)
+})
+paletteButton.addEventListener('click', () => {
+  const next = paletteButton.dataset.mode === 'classic' ? 'current' : 'classic'
+  storage.write('palette', next)
+  applyPalette(next)
+  toast(`配色：${PALETTES[next][0]}`)
 })
 route()
 load()
