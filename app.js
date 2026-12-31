@@ -1,15 +1,16 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-3'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-3'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-3'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-3'
-import { icon } from './icons.js?v=20261231-3'
-import { renderAdmin } from './admin.js?v=20261231-3'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-3'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-4'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-4'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-4'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-4'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-4'
+import { icon } from './icons.js?v=20261231-4'
+import { renderAdmin } from './admin.js?v=20261231-4'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-4'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-3'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-3'
-import { createSidebarController } from './sidebar.js?v=20261231-3'
-import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-3'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-4'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-4'
+import { createSidebarController } from './sidebar.js?v=20261231-4'
+import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-4'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -390,7 +391,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-3', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-4', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -774,7 +775,29 @@ app.addEventListener('click', event => {
   else if (action === 'all-classes') setClass('all')
   else if (action === 'mark-all-read') markAllRead()
   else if (action === 'retry') load()
+  else if (action === 'exam-ics') downloadExamIcs()
+  else if (action === 'exam-day') focusExamDay(value)
 })
+
+function downloadExamIcs() {
+  const items = remainingExamItems(state.data?.examSchedule, new Date())
+  if (!items.length) return
+  const blob = new Blob([examIcs(items)], { type: 'text/calendar;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = '期末考试安排.ics'
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function focusExamDay(iso) {
+  app.querySelectorAll('.exam-day.is-target, .exam-item.is-target').forEach(el => el.classList.remove('is-target'))
+  app.querySelector(`[data-action="exam-day"][data-value="${iso}"]`)?.classList.add('is-target')
+  const rows = [...app.querySelectorAll(`.exam-item[data-exam-date="${iso}"]`)]
+  rows.forEach(row => row.classList.add('is-target'))
+  rows[0]?.scrollIntoView({ behavior: motionOff() ? 'auto' : 'smooth', block: 'center' })
+}
 app.addEventListener('change', event => {
   const { action } = event.target.dataset
   if (section === 'quiz' && action) return quizAction(action, event.target.value)
