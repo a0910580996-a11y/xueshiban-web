@@ -4,6 +4,7 @@
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
+      "archived": true,
       "title": "第六章习题",
       "description": "",
       "targetClasses": [
@@ -18,6 +19,7 @@
     },
     {
       "id": "fa678467-9d0e-4354-89a9-f9eea3736d61",
+      "archived": true,
       "title": "模拟课堂教学视频作业",
       "description": "",
       "targetClasses": [
@@ -32,6 +34,7 @@
     },
     {
       "id": "ed580f8e-e618-44a7-b851-1f416f0c45dd",
+      "archived": true,
       "title": "P234 第 1 题 (1)(3)",
       "description": "课本第 234 页第 1 题第 (1)(3) 小题。布置日期 2026-11-30。",
       "targetClasses": [
@@ -46,6 +49,7 @@
     },
     {
       "id": "d2f1811a-d6e9-4e7c-a778-9e7f7f8bd7a1",
+      "archived": true,
       "title": "P234 第 5 题",
       "description": "课本第 234 页第 5 题。布置日期 2026-12-03。",
       "targetClasses": [
@@ -60,6 +64,7 @@
     },
     {
       "id": "c818f778-c2bd-486e-a7a4-e5252dde2184",
+      "archived": true,
       "title": "2026概率统计_视频作业",
       "description": "学习通视频作业。开始时间 2026-12-01 20:42，截止时间 2026-12-26 21:41。",
       "targetClasses": [
@@ -105,6 +110,7 @@
       "status": "published",
       "updatedAt": "2026-12-21T06:49:39.503614Z",
       "id": "material-python-current-choice",
+      "archived": true,
       "title": "本学期｜Python选择题与参考答案",
       "description": "来源：赵鑫老师学习通《Python程序设计》资料→期末复习。第1—7章选择题，题目中已直接标有老师提供的参考答案，保留原文档。",
       "attachments": [
@@ -125,6 +131,7 @@
       "status": "published",
       "updatedAt": "2026-12-21T06:49:39.503614Z",
       "id": "material-python-current-programming",
+      "archived": true,
       "title": "本学期｜Python编程复习与参考程序",
       "description": "来源：赵鑫老师学习通课程“期末复习”。第2—7章编程复习题，含34处参考程序，保留题目、配图、表格和原程序。附编程题配套数据文件file1.txt、ihad.txt、result.txt。",
       "attachments": [
@@ -150,6 +157,7 @@
       "status": "published",
       "updatedAt": "2026-12-21T06:49:39.503614Z",
       "id": "material-python-current-mock",
+      "archived": true,
       "title": "本学期｜Python模拟卷与完整复习包",
       "description": "来源：赵鑫老师当前课程“期末复习”。O、P两套模拟卷分别为8页、9页，每套含20道选择题及6道编程题。完整ZIP另含全部4份课程原件、展开版模拟卷、配套数据和阅读说明。注意：模拟卷内的“选择题答案.xlsx”为空白答题表，部分.py为待完成文件；本目录未另提供两套模拟卷的完整答案。试卷页眉原标2025—2026学年，现按老师当前课程发布位置归入本学期复习。",
       "attachments": [
@@ -167,6 +175,7 @@
     },
     {
       "id": "material-e5e8586d7117fbd1",
+      "archived": true,
       "title": "22级常微分方程期末复习（二）",
       "subject": "常微分方程",
       "category": "review",
@@ -185,6 +194,7 @@
     },
     {
       "id": "material-61cabb4cc4da6873",
+      "archived": true,
       "title": "22级常微分方程期末复习（三）",
       "subject": "常微分方程",
       "category": "review",
@@ -203,6 +213,7 @@
     },
     {
       "id": "material-716d8178013893ef",
+      "archived": true,
       "title": "22级常微分方程期末复习（一）",
       "subject": "常微分方程",
       "category": "review",
@@ -221,6 +232,7 @@
     },
     {
       "id": "material-93d3986346419b7a",
+      "archived": true,
       "title": "常微分方程练习题A参考",
       "subject": "常微分方程",
       "category": "paper",
@@ -239,6 +251,7 @@
     },
     {
       "id": "material-623c68f14de23872",
+      "archived": true,
       "title": "常微分方程练习题B参考",
       "subject": "常微分方程",
       "category": "paper",
@@ -257,6 +270,7 @@
     },
     {
       "id": "material-14c5143c3a8620fc",
+      "archived": true,
       "title": "复习22级常微分方程期末复习（二）",
       "subject": "常微分方程",
       "category": "review",
@@ -275,6 +289,7 @@
     },
     {
       "id": "material-30bdb2487ae19b1b",
+      "archived": true,
       "title": "复习22级常微分方程期末复习（三）",
       "subject": "常微分方程",
       "category": "review",
@@ -293,6 +308,7 @@
     },
     {
       "id": "material-0f3b896bd62647c5",
+      "archived": true,
       "title": "复习22级常微分方程期末复习（一）",
       "subject": "常微分方程",
       "category": "review",
@@ -311,6 +327,7 @@
     },
     {
       "id": "material-1b0d1055f7c55b33",
+      "archived": true,
       "title": "发展与教育心理学简答题",
       "subject": "发展与教育心理学",
       "category": "review",
@@ -493,6 +510,7 @@
     },
     {
       "id": "material-f80a211a28a7ff8e",
+      "archived": true,
       "title": "近世代数(2017--2018)期末（有答案）",
       "subject": "近世代数",
       "category": "paper",
@@ -512,6 +530,7 @@
     },
     {
       "id": "material-0b7d3a3dd9c1c7ce",
+      "archived": true,
       "title": "近世代数（2020--2021）期末",
       "subject": "近世代数",
       "category": "paper",
@@ -531,6 +550,7 @@
     },
     {
       "id": "material-90cdaa95899fd153",
+      "archived": true,
       "title": "习题  一",
       "subject": "近世代数",
       "category": "paper",
@@ -549,6 +569,7 @@
     },
     {
       "id": "material-3f528d942de7aa34",
+      "archived": true,
       "title": "（练习题——附录参考答案版）《概论》（2018年修订版）",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "paper",
@@ -568,6 +589,7 @@
     },
     {
       "id": "material-86a768d3fabcfac0",
+      "archived": true,
       "title": "毛概大题",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "review",
@@ -586,6 +608,7 @@
     },
     {
       "id": "material-965b39c0e3f4e69c",
+      "archived": true,
       "title": "毛概大题（修正版）",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "review",
@@ -604,6 +627,7 @@
     },
     {
       "id": "material-f1a9c66c14f1517a",
+      "archived": true,
       "title": "毛概大题3",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "review",
@@ -622,6 +646,7 @@
     },
     {
       "id": "material-d47c2580b3037738",
+      "archived": true,
       "title": "毛概单项选择题",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "paper",
@@ -640,6 +665,7 @@
     },
     {
       "id": "material-9e37d4176f2dc36d",
+      "archived": true,
       "title": "毛概复习资料（选择+辨析）6.15",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "review",
@@ -658,6 +684,7 @@
     },
     {
       "id": "material-0f99426992cfb8b8",
+      "archived": true,
       "title": "毛概考点复习大纲",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "review",
@@ -676,6 +703,7 @@
     },
     {
       "id": "material-b09ea537c1b16635",
+      "archived": true,
       "title": "毛概论述题",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "textbook",
@@ -694,6 +722,7 @@
     },
     {
       "id": "material-1269c89f89cb6790",
+      "archived": true,
       "title": "毛概题库",
       "subject": "毛泽东思想和中国特色社会主义理论体系概论",
       "category": "paper",
@@ -741,6 +770,7 @@
     },
     {
       "id": "material-05423cfd3038a53c",
+      "archived": true,
       "title": "第9章 统计模型0-区间估计与假设检验",
       "subject": "数学建模",
       "category": "textbook",
@@ -759,6 +789,7 @@
     },
     {
       "id": "material-ef95b77ae9138f35",
+      "archived": true,
       "title": "习近平新时代中国特色社会主义思想概论作业练习题",
       "subject": "习近平新时代中国特色社会主义思想概论",
       "category": "paper",
@@ -778,6 +809,7 @@
     },
     {
       "id": "material-d3388503a077d085",
+      "archived": true,
       "title": "心理学复习资料",
       "subject": "心理学",
       "category": "review",
@@ -869,6 +901,7 @@
     },
     {
       "id": "material-f90ccaae97cbd989",
+      "archived": true,
       "title": "《Python语言程序设计》总复习",
       "subject": "Python语言程序设计",
       "category": "review",
@@ -887,6 +920,7 @@
     },
     {
       "id": "material-725a49d0bed7a958",
+      "archived": true,
       "title": "python期中考试大题",
       "subject": "Python语言程序设计",
       "category": "review",
@@ -985,6 +1019,7 @@
     },
     {
       "id": "material-9400b9538560b1f1",
+      "archived": true,
       "title": "本学期｜习概考试重点",
       "subject": "习近平新时代中国特色社会主义思想概论",
       "category": "review",
@@ -1009,6 +1044,7 @@
     },
     {
       "id": "material-98c624ea860cecd0",
+      "archived": true,
       "title": "本学期｜习概重点题目-参考",
       "subject": "习近平新时代中国特色社会主义思想概论",
       "category": "review",
@@ -1033,6 +1069,7 @@
     },
     {
       "id": "material-f83df9c6f39dd8dc",
+      "archived": true,
       "title": "本学期｜习概背诵",
       "subject": "习近平新时代中国特色社会主义思想概论",
       "category": "review",
@@ -1124,6 +1161,7 @@
     },
     {
       "id": "material-00fe07334100fa3f",
+      "archived": true,
       "title": "本学期｜大学英语题库",
       "subject": "大学英语三",
       "category": "review",
@@ -1154,6 +1192,7 @@
     },
     {
       "id": "material-english3-review-word",
+      "archived": true,
       "title": "本学期｜大学英语题库补充：复习题库",
       "subject": "大学英语三",
       "category": "review",
@@ -1174,6 +1213,7 @@
     },
     {
       "id": "material-c8c8237a82f4fb2b",
+      "archived": true,
       "title": "本学期｜心理学课堂检测题（2026-2027学年第1学期）",
       "subject": "心理学",
       "category": "review",
@@ -1193,6 +1233,7 @@
     },
     {
       "id": "material-8d612a5485d449fe",
+      "archived": true,
       "title": "本学期｜心理学期中检测题参考答案与评分标准（2025-2026学年第2学期）",
       "subject": "心理学",
       "category": "review",
@@ -1212,6 +1253,7 @@
     },
     {
       "id": "material-db155f4d9e5faf62",
+      "archived": true,
       "title": "本学期｜心理学期末考试试卷（B卷）（2025-2026学年第二学期）",
       "subject": "心理学",
       "category": "review",
@@ -1231,6 +1273,7 @@
     },
     {
       "id": "material-78ff7821bad42e36",
+      "archived": true,
       "title": "本学期｜心理学期末考试试卷（B卷）参考答案与评分标准（2025-2026学年第二学期）",
       "subject": "心理学",
       "category": "review",
@@ -1250,6 +1293,7 @@
     },
     {
       "id": "material-313c9fdc15c8f8e2",
+      "archived": true,
       "title": "习概 1–16 讲知识点及练习题",
       "subject": "习近平新时代中国特色社会主义思想概论",
       "category": "review",

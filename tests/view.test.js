@@ -149,7 +149,10 @@ test('概率统计视频作业已发布，习概四份里只有练习题标往�
   const data = validateContent(JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8')))
   assert.equal(data.updatedAt, '2026-12-24T03:09:18.766659Z')
   assert.equal(data.homeworks.length, 5)
+  assert.equal(data.homeworks.every(item => item.archived === true), true)
   assert.equal(data.materials.length, 61)
+  assert.equal(data.materials.filter(item => item.archived).length, 39)
+  assert.equal(data.materials.filter(item => !item.archived).length, 22)
   const titles = ['第六章习题', '模拟课堂教学视频作业', 'P234 第 1 题 (1)(3)', 'P234 第 5 题', '2026概率统计_视频作业']
   assert.deepEqual(data.homeworks.map(item => item.title), titles)
   const video = data.homeworks.at(-1)

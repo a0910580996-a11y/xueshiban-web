@@ -321,6 +321,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 /* ---------- Layout & facets ---------- */
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 40px; }
+.layout.layout--solo { grid-template-columns: minmax(0, 1fr); }
 .layout-main { min-width: 0; }
 .layout-main > :first-child { margin-top: 0; }
 
@@ -1012,6 +1013,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
   .page-head { padding-bottom: 36px; }
   .page-title { font-size: 44px; }
   .layout { grid-template-columns: 216px minmax(0, 1fr); gap: 48px; align-items: start; }
+  .layout.layout--solo { grid-template-columns: minmax(0, 1fr); }
   .layout-aside { position: sticky; top: calc(var(--header-h) + 16px); max-height: calc(100vh - var(--header-h) - 32px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 16px; }
   .facets { margin: 0; }
   .facets-scroll { flex-direction: column; gap: 2px; overflow: visible; padding: 0; -webkit-mask-image: none; mask-image: none; }

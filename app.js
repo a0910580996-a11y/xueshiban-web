@@ -1,16 +1,16 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-6'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-6'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-6'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-6'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-6'
-import { icon } from './icons.js?v=20261231-6'
-import { renderAdmin } from './admin.js?v=20261231-6'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-6'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-7'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-7'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-7'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-7'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-7'
+import { icon } from './icons.js?v=20261231-7'
+import { renderAdmin } from './admin.js?v=20261231-7'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-7'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-6'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-6'
-import { createSidebarController } from './sidebar.js?v=20261231-6'
-import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-6'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-7'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-7'
+import { createSidebarController } from './sidebar.js?v=20261231-7'
+import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-7'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -48,7 +48,7 @@ let toastTimer
 
 const keyOf = el => el?.dataset?.action ? `${el.dataset.action}|${el.dataset.value ?? ''}|${el.dataset.id ?? ''}` : null
 const focusByKey = (root, key) => { if (key) [...root.querySelectorAll('[data-action]')].find(el => keyOf(el) === key)?.focus({ preventScroll: true }) }
-const findItem = id => state.data?.[section]?.find(item => item.id === id && item.status === 'published')
+const findItem = id => state.data?.[section]?.find(item => item.id === id && item.status === 'published' && (state.archive || !item.archived))
 const searchInput = () => app.querySelector('#search')
 
 function parseHash() {
@@ -163,7 +163,7 @@ function refresh() {
   const focusKey = app.contains(document.activeElement) ? keyOf(document.activeElement) : null
   const scroll = new Map([...app.querySelectorAll('[data-keep-scroll]')].map(el => [el.dataset.keepScroll, el.scrollLeft]))
   const parts = regions(state.data, state, section)
-  for (const [name, html] of Object.entries(parts)) { const el = app.querySelector(`[data-region="${name}"]`); if (el) el.innerHTML = html }
+  for (const [name, html] of Object.entries(parts)) { if (typeof html !== 'string') continue; const el = app.querySelector(`[data-region="${name}"]`); if (el) el.innerHTML = html }
   sidebar.sync()
   app.querySelectorAll('[data-keep-scroll]').forEach(el => { if (scroll.has(el.dataset.keepScroll)) el.scrollLeft = scroll.get(el.dataset.keepScroll) })
   focusByKey(app, focusKey)
@@ -391,7 +391,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-6', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-7', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
