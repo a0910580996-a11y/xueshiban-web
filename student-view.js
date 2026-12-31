@@ -939,8 +939,8 @@ function openQuestion(scope, stats) {
     ${answerToggle}
     ${reason}
     <div class="quiz-actions">
-      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''}>上一题</button>
-      <button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''}>下一题 ${icon('chevron-right')}</button>
+      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</button>
+      <button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">下一题 ${icon('chevron-right')}</button>
       ${last && (memorize || !stats.blank) ? '<strong>本组已完成</strong>' : ''}
     </div>
     ${quizSheet(scope, false, stats)}
@@ -995,9 +995,9 @@ function quizQuestion(scope, stats) {
     ${scope.mistake ? mistakeNote() : mistakeAdd()}
   </section>` : ''
   const next = memorize
-    ? `<button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''}>下一题 ${icon('chevron-right')}</button>`
+    ? `<button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">下一题 ${icon('chevron-right')}</button>`
     : last && (session.finished || stats.blank <= (pick ? 0 : 1)) ? '' :
-    `<button class="button button--primary" data-action="quiz-next">${last ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`
+    `<button class="button button--primary" data-action="quiz-next" aria-keyshortcuts="ArrowRight" title="快捷键 →">${last ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`
   const confirm = multi && !exam && !reveal
     ? `<button class="button button--primary" data-action="quiz-answer" data-value="submit" ${draft ? '' : 'disabled'}>确认答案</button>`
     : ''
@@ -1018,7 +1018,7 @@ function quizQuestion(scope, stats) {
     ${multi && !exam && !reveal ? `<p class="quiz-note">多选题，全部选对才算对。选好后点确认答案。</p>` : ''}
     ${reason}
     <div class="quiz-actions">
-      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''}>上一题</button>
+      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</button>
       ${next}
       ${memorize && last ? '<strong>已到本组最后一题</strong>' : last && !session.mode && !stats.blank ? '<strong>本组已完成</strong>' : ''}
       ${exam ? `<button class="button ${next ? 'button--secondary' : 'button--primary'}" data-action="quiz-finish">交卷</button>` : ''}
@@ -1053,11 +1053,11 @@ function flashcardView({ deck, item, ids, missed, count, done }, flipped) {
       <span class="flash-hint">${icon('refresh')}${flipped ? '翻回题面' : '想好后，点卡片看答案'}</span>
     </button>
     <div class="quiz-actions">
-      <button data-action="card-prev" ${index === 0 ? 'disabled' : ''}>上一张</button>
+      <button data-action="card-prev" ${index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一张</button>
       ${flipped ? `<button class="button button--secondary" data-action="card-grade" data-value="missed">再练</button>
         <button class="button button--primary" data-action="card-grade" data-value="known">记住了</button>` :
         `<button class="button button--primary" data-action="card-flip">查看答案</button>`}
-      <button data-action="card-next" ${index === order.length - 1 ? 'disabled' : ''}>下一张</button>
+      <button data-action="card-next" ${index === order.length - 1 ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">下一张</button>
     </div>
   </section>`
 }

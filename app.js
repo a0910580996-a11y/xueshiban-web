@@ -12,6 +12,7 @@ import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, 
 import { createSidebarController } from './sidebar.js?v=20261231-17'
 import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-17'
 import { checkFreshness } from './freshness.js?v=20261231-17'
+import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20261231-17'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -1014,7 +1015,21 @@ addEventListener('keydown', event => {
     if (event.key === 'Tab') closeMenus()
   }
   const active = document.activeElement
-  const typing = active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)
+  const typing = quizTypingTarget(active) || quizTypingTarget(event.target)
+  const navSelector = quizNavSelector(event)
+  if (navSelector && !quizNavBlocked(event, {
+    section,
+    dialogOpen: Boolean(document.querySelector('dialog[open]')),
+    menuOpen: Boolean(document.querySelector('.menu-select.is-open')),
+    typing
+  })) {
+    const button = app.querySelector(navSelector)
+    if (button) {
+      event.preventDefault()
+      if (!event.repeat) button.click()
+      return
+    }
+  }
   if (!typing && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 's' && app.querySelector('[data-action="toggle-sidebar"]')) {
     event.preventDefault()
     if (!event.repeat) sidebar.toggle()
