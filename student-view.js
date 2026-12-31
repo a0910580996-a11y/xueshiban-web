@@ -1,12 +1,12 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-16'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-16'
-import { icon } from './icons.js?v=20261231-16'
-import { translationLink } from './translation.js?v=20261231-16'
-import { sidebarTitle } from './sidebar.js?v=20261231-16'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20261231-16'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-16'
-import { formatRich } from './math.js?v=20261231-16'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-16'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-17'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-17'
+import { icon } from './icons.js?v=20261231-17'
+import { translationLink } from './translation.js?v=20261231-17'
+import { sidebarTitle } from './sidebar.js?v=20261231-17'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20261231-17'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-17'
+import { formatRich } from './math.js?v=20261231-17'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-17'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
@@ -908,7 +908,8 @@ function variantBar(scope) {
 function openQuestion(scope, stats) {
   const { course, file, session, id, order, memorize } = scope
   const item = quizItem(course, id)
-  const reveal = Boolean(memorize || session.answers[id] || session.finished)
+  const revealed = Boolean(memorize || session.answers[id] || session.finished)
+  const reveal = revealed && !scope.hiddenOpen
   const last = session.index === order.length - 1
   const origin = file || course.files.find(group => group.ids.includes(id))
   const source = course.openPractice ? '' : item.ref || `${origin?.label || course.subject} · 第 ${((origin?.ids || []).indexOf(id) + 1) || session.index + 1} 题`
@@ -921,6 +922,9 @@ function openQuestion(scope, stats) {
     ${item.tip ? '<p class="quiz-tip"><strong>容易错的地方</strong>　' + formatRich(item.tip) + '</p>' : ''}
     ${scope.mistake ? mistakeNote() : mistakeAdd()}
   </section>` : ''
+  const answerToggle = reveal
+    ? '<div class="quiz-actions"><button type="button" class="button button--secondary" data-action="quiz-hide">收起答案</button></div>'
+    : '<div class="quiz-actions"><button type="button" class="button button--primary" data-action="quiz-reveal">查看解析</button></div>'
   return `<div class="quiz-card quiz-question quiz-open${memorize ? ' quiz-memorize' : ''}">
     <div class="quiz-meta"><span><b ${flow(session.index + 1, 'quiz-index')}>${session.index + 1}</b> / ${order.length}</span>
     ${source ? `<span>${e(source)}</span>` : ''}
@@ -932,7 +936,7 @@ function openQuestion(scope, stats) {
     <p class="quiz-type"><span class="tag" data-quiz-type="open">${e(item.qtype || '练习')}</span>${reveal ? '' : mistakeMark(scope, false)}</p>
     <h2 tabindex="-1">${formatRich(item.stem)}</h2>
     ${variantBar(scope)}
-    ${reveal ? '' : '<div class="quiz-actions"><button class="button button--primary" data-action="quiz-reveal">查看解析</button></div>'}
+    ${answerToggle}
     ${reason}
     <div class="quiz-actions">
       <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''}>上一题</button>

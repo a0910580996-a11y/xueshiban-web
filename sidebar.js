@@ -1,5 +1,5 @@
-import { icon } from './icons.js?v=20261231-16'
-import { escapeHtml as e } from './domain.js?v=20261231-16'
+import { icon } from './icons.js?v=20261231-17'
+import { escapeHtml as e } from './domain.js?v=20261231-17'
 
 export function sidebarTitle(title, available = true) {
   const heading = `<h1 class="page-title">${e(title)}</h1>`

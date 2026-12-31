@@ -21,16 +21,16 @@ test('version.json 与 index.html、APP_VERSION 使用同一个发版号', () =>
   assert.equal(new Set(tokens).size, 1)
   assert.equal(versionFile.version, tokens[0])
   assert.equal(APP_VERSION, tokens[0])
-  assert.equal(APP_VERSION, '20261231-16')
+  assert.equal(APP_VERSION, '20261231-17')
 })
 
 test('线上版本与当前运行版本一致时不跳转', async () => {
   const calls = []
   const result = await checkFreshness({
-    currentVersion: '20261231-16',
+    currentVersion: '20261231-17',
     fetchImpl: async (url, options) => {
       calls.push([url, options])
-      return { ok: true, json: async () => ({ version: '20261231-16' }) }
+      return { ok: true, json: async () => ({ version: '20261231-17' }) }
     },
     location: { href: 'https://example.test/?archive=1#notices', replace: url => calls.push(['replace', url]) },
     sessionStorage: memoryStorage()
@@ -46,32 +46,32 @@ test('发现新版时生成保留 archive 与 hash 的 ?v=latest 地址', async 
   const storage = memoryStorage()
   const href = 'https://example.test/xueshiban-web/?archive=1&foo=bar#notices/exam-1'
   assert.equal(
-    nextFreshUrl(href, '20261231-17'),
-    'https://example.test/xueshiban-web/?archive=1&foo=bar&v=20261231-17#notices/exam-1'
+    nextFreshUrl(href, '20261231-18'),
+    'https://example.test/xueshiban-web/?archive=1&foo=bar&v=20261231-18#notices/exam-1'
   )
   const result = await checkFreshness({
-    currentVersion: '20261231-16',
-    fetchImpl: async () => ({ ok: true, json: async () => ({ version: '20261231-17' }) }),
+    currentVersion: '20261231-17',
+    fetchImpl: async () => ({ ok: true, json: async () => ({ version: '20261231-18' }) }),
     location: { href, replace: url => { replaced = url } },
     sessionStorage: storage
   })
   assert.equal(result.action, 'reload')
-  assert.equal(replaced, 'https://example.test/xueshiban-web/?archive=1&foo=bar&v=20261231-17#notices/exam-1')
-  assert.equal(storage.getItem(FRESHNESS_KEY), '20261231-17')
+  assert.equal(replaced, 'https://example.test/xueshiban-web/?archive=1&foo=bar&v=20261231-18#notices/exam-1')
+  assert.equal(storage.getItem(FRESHNESS_KEY), '20261231-18')
 })
 
 test('同一目标版本只尝试刷新一次，避免 sessionStorage 死循环', async () => {
   let replaced = 0
-  const storage = memoryStorage({ [FRESHNESS_KEY]: '20261231-17' })
+  const storage = memoryStorage({ [FRESHNESS_KEY]: '20261231-18' })
   const result = await checkFreshness({
-    currentVersion: '20261231-16',
-    fetchImpl: async () => ({ ok: true, json: async () => ({ version: '20261231-17' }) }),
+    currentVersion: '20261231-17',
+    fetchImpl: async () => ({ ok: true, json: async () => ({ version: '20261231-18' }) }),
     location: { href: 'https://example.test/?archive=1#quiz', replace: () => { replaced += 1 } },
     sessionStorage: storage
   })
   assert.equal(result.action, 'skip-loop')
   assert.equal(replaced, 0)
-  assert.equal(shouldReload({ current: '20261231-16', latest: '20261231-17', attempted: '20261231-17' }), false)
+  assert.equal(shouldReload({ current: '20261231-17', latest: '20261231-18', attempted: '20261231-18' }), false)
 })
 
 test('离线、超时或非 200 响应时静默跳过', async () => {
@@ -94,6 +94,6 @@ test('离线、超时或非 200 响应时静默跳过', async () => {
   assert.equal(offline.action, 'skip')
   assert.equal(missing.action, 'skip')
   assert.equal(invalid.action, 'stay')
-  assert.equal(readLatestVersion({ version: '20261231-16' }), '20261231-16')
+  assert.equal(readLatestVersion({ version: '20261231-17' }), '20261231-17')
   assert.equal(readLatestVersion({ version: 'bad version' }), '')
 })
