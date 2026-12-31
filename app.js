@@ -1,13 +1,14 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-1'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-1'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-1'
-import { icon } from './icons.js?v=20261231-1'
-import { renderAdmin } from './admin.js?v=20261231-1'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-1'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-2'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-2'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-2'
+import { icon } from './icons.js?v=20261231-2'
+import { renderAdmin } from './admin.js?v=20261231-2'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-2'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-1'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-1'
-import { createSidebarController } from './sidebar.js?v=20261231-1'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-2'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-2'
+import { createSidebarController } from './sidebar.js?v=20261231-2'
+import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-2'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -18,6 +19,7 @@ const statusEl = document.querySelector('#results-status')
 const classSelect = document.querySelector('#class-switch')
 const themeButton = document.querySelector('#theme-toggle')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const motionOff = () => prefersReducedMotion() || reducedMotion.matches
 const coarsePointer = matchMedia('(pointer: coarse)')
 const PAGE = 24
 const FILTERS = { filter: 'all', subject: 'all', format: 'all', period: 'all', query: '', limit: PAGE }
@@ -131,8 +133,9 @@ function updateBadges() {
   document.querySelectorAll('[data-badge]').forEach(el => {
     const count = counts[el.dataset.badge] || 0
     el.hidden = !count
-    el.innerHTML = `<span class="visually-hidden">${e(el.dataset.badgeLabel || '')}</span>${count > 99 ? '99+' : count}`
+    el.innerHTML = `<span class="visually-hidden">${e(el.dataset.badgeLabel || '')}</span>${count > 99 ? '99+' : `<span data-flow="${count}" data-flow-key="badge-${el.dataset.badge}">${count}</span>`}`
   })
+  mountMotion(document.querySelector('.tabs') || document)
 }
 
 function renderPage() {
@@ -141,6 +144,7 @@ function renderPage() {
   if (!state.data) return
   app.innerHTML = studentView(state.data, state, section)
   sidebar.sync()
+  mountMotion(app)
   app.setAttribute('aria-busy', 'false')
   bindSearch()
 }
@@ -158,6 +162,7 @@ function refresh() {
   updateBadges()
   const heading = app.querySelector('[data-count]')
   if (heading) statusEl.textContent = `${heading.dataset.count} ${heading.dataset.unit}结果`
+  mountMotion(app)
 }
 
 function update(patch) { Object.assign(state, patch); refresh() }
@@ -291,11 +296,19 @@ function toast(message, action) {
   clearTimeout(toastTimer)
   ;(dialog.open ? dialog : document.body).append(toastEl)
   toastEl.innerHTML = `<span class="toast-text">${e(message)}</span>${action ? `<button class="toast-action" type="button">${e(action.label)}</button>` : ''}`
-  if (action) toastEl.querySelector('.toast-action').onclick = () => { toastEl.hidden = true; action.run() }
+  if (action) toastEl.querySelector('.toast-action').onclick = () => { hideToast(); action.run() }
   toastEl.hidden = true
+  toastEl.classList.remove('is-leaving')
   void toastEl.offsetWidth
   toastEl.hidden = false
-  toastTimer = setTimeout(() => { toastEl.hidden = true }, action ? 5200 : 3200)
+  toastTimer = setTimeout(() => hideToast(), action ? 5200 : 3200)
+}
+
+function hideToast() {
+  if (toastEl.hidden) return
+  if (motionOff()) { toastEl.hidden = true; toastEl.classList.remove('is-leaving'); return }
+  toastEl.classList.add('is-leaving')
+  toastTimer = setTimeout(() => { toastEl.hidden = true; toastEl.classList.remove('is-leaving') }, 140)
 }
 
 function applyTheme(mode) {
@@ -333,6 +346,7 @@ function renderTranslation() {
   clearInterval(examTimer)
   if (expireTranslation(translation)) saveTranslation()
   app.innerHTML = translationStudyView(translationStudy, translation)
+  mountMotion(app)
   app.setAttribute('aria-busy', 'false')
   const clock = app.querySelector('#translation-timer')
   if (clock) examTimer = setInterval(() => {
@@ -369,7 +383,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-1', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-2', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -432,12 +446,26 @@ function renderQuiz() {
   if (clock) examTimer = setInterval(() => {
     if (!expireExam()) clock.textContent = timeLeft(quiz.run.deadline)
   }, 500)
+  mountMotion(app)
+}
+
+function markQuizMotion(action) {
+  if (motionOff()) return
+  if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-review'].includes(action)) {
+    app.querySelector('.quiz-question')?.classList.add('is-entering')
+  }
+  if (action === 'quiz-answer') app.querySelector('.quiz-reason')?.classList.add('is-entering')
+  if (action === 'quiz-answer' && app.querySelector('.quiz-block-result')) app.querySelector('.quiz-block-result')?.classList.add('is-entering')
+  if (action === 'quiz-add' || action === 'quiz-remove') {
+    app.querySelector('.quiz-mark, .quiz-mistake button')?.classList.add('is-success')
+  }
 }
 
 function saveQuiz(action) {
   const focus = keyOf(document.activeElement)
   storage.write('quiz-v1', quiz)
   renderQuiz()
+  markQuizMotion(action)
   if (action === 'quiz-remove' || action === 'quiz-add') {
     app.querySelector('.quiz-mark, .quiz-mistake button')?.focus({ preventScroll: true })
     return
@@ -513,6 +541,7 @@ function renderPythonPage() {
   sidebar.sync()
   app.setAttribute('aria-busy', 'false')
   bindPythonEditor(python)
+  mountMotion(app)
   const stem = app.querySelector('[aria-labelledby="py-stem-title"]')
   mountNotes(stem || app.querySelector('.py-main'), stem ? noteContextPython(questionById(pythonBank, python.id)) : null, {question: Boolean(stem)})
   const area = document.querySelector('#py-code')
@@ -545,8 +574,17 @@ async function pythonAction(action, value = '') {
   if (action === 'py-ref-toggle') {
     const area = document.querySelector('#py-code')
     if (area) python.code = area.value
+    const closing = python.refOpen
+    if (closing && !motionOff()) {
+      const body = document.querySelector('.py-ref-body')
+      if (body) {
+        body.classList.add('is-leaving')
+        await new Promise(resolve => setTimeout(resolve, 180))
+      }
+    }
     python.refOpen = !python.refOpen
     renderPythonPage()
+    if (python.refOpen && !motionOff()) document.querySelector('.py-ref-body')?.classList.add('is-entering')
   }
 }
 

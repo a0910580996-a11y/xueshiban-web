@@ -183,7 +183,7 @@ test('概率统计视频作业已发布，习概四份里只有练习题标往�
 
 test('页面摘要说明最近的截止时间，模板不输出内联样式（CSP 会拦截）', () => {
   const data = { homeworks: [hw('a', '2026-10-08'), hw('b', '2026-10-20')], notices: [], materials: [] }
-  assert.match(studentView(data, baseState, 'homeworks', now), /还有 <strong>2<\/strong> 项待完成，最近一项<em data-due="tomorrow">明天<\/em>截止/)
+  assert.match(studentView(data, baseState, 'homeworks', now), /还有 <strong[^>]*>2<\/strong> 项待完成，最近一项<em data-due="tomorrow">明天<\/em>截止/)
   assert.match(studentView(data, { ...baseState, done: ['a', 'b'] }, 'homeworks', now), /作业都已完成或截止/)
   for (const kind of ['homeworks', 'notices', 'materials']) assert.doesNotMatch(studentView(data, baseState, kind, now), /\sstyle=/)
   assert.doesNotMatch(icon('check'), /style=/)

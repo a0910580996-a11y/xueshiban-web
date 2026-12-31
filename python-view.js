@@ -1,7 +1,7 @@
-import { escapeHtml as e } from './domain.js?v=20261231-1'
-import { formatAnnotated } from './student-view.js?v=20261231-1'
-import { icon } from './icons.js?v=20261231-1'
-import { sidebarTitle } from './sidebar.js?v=20261231-1'
+import { escapeHtml as e } from './domain.js?v=20261231-2'
+import { formatAnnotated } from './student-view.js?v=20261231-2'
+import { icon } from './icons.js?v=20261231-2'
+import { sidebarTitle } from './sidebar.js?v=20261231-2'
 
 const KEYS = [
   ['缩进', '    '], ['"', '"'], ["'", "'"], ['(', '('], [')', ')'], ['[', '['], [']', ']'],
@@ -42,7 +42,7 @@ function modeHtml(id, memorize, count, total) {
       <a href="${codeHref(id)}" ${!memorize ? 'aria-current="page"' : ''}>编程实操</a>
       <a href="${codeHref(id, true)}" ${memorize ? 'aria-current="page"' : ''}>背题模式</a>
     </nav>
-    ${memorize ? `<p class="py-type-note">已浏览 ${count} / ${total} 题 · 直接看参考程序与讲解，不计入实操成绩。</p>` : '<p class="py-type-note">独立编写、运行与判题；切换背题模式不会改变草稿或通过记录。</p>'}
+    ${memorize ? `<p class="py-type-note">已浏览 <span data-flow="${count}" data-flow-key="py-seen">${count}</span> / ${total} 题 · 直接看参考程序与讲解，不计入实操成绩。</p>` : '<p class="py-type-note">独立编写、运行与判题；切换背题模式不会改变草稿或通过记录。</p>'}
   </section>`
 }
 
@@ -102,7 +102,7 @@ export function pythonQuestion(bank, question, state) {
       ${listHtml(bank, question.id, progress, memorize)}
       <div class="py-main">
         ${modeHtml(question.id, memorize, count, bank.questions.length)}
-        ${memorize ? `<div class="py-pager py-memo-top"><a class="button button--secondary" href="${codeHref('', true)}">题目目录</a><span>第 ${index + 1} / ${bank.questions.length} 题</span>${next ? `<a class="button button--primary" href="${codeHref(next.id, true)}">下一题</a>` : ''}</div>` : ''}
+        ${memorize ? `<div class="py-pager py-memo-top"><a class="button button--secondary" href="${codeHref('', true)}">题目目录</a><span>第 <span data-flow="${index + 1}" data-flow-key="py-index">${index + 1}</span> / ${bank.questions.length} 题</span>${next ? `<a class="button button--primary" href="${codeHref(next.id, true)}">下一题</a>` : ''}</div>` : ''}
         <section class="py-card" aria-labelledby="py-stem-title">
           <h2 id="py-stem-title">题目</h2>
           <div class="py-type-row">${typeBadge(question)}${question.exam?.length ? '' : '<small class="py-type-note">依据模拟卷题型分布归类，实际考试以老师公布为准。</small>'}</div>
