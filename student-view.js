@@ -1,11 +1,11 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-5'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-5'
-import { icon } from './icons.js?v=20261231-5'
-import { translationLink } from './translation.js?v=20261231-5'
-import { sidebarTitle } from './sidebar.js?v=20261231-5'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-5'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-5'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-5'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-6'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-6'
+import { icon } from './icons.js?v=20261231-6'
+import { translationLink } from './translation.js?v=20261231-6'
+import { sidebarTitle } from './sidebar.js?v=20261231-6'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-6'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-6'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-6'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -211,7 +211,7 @@ function examCalendar(items, now, nextIso = '') {
     const mark = exams.length && iso !== nextIso && !exams.every(item => examFinished(item, now)) ? '<span class="exam-day-dot" aria-hidden="true"></span>' : ''
     const inner = `<span class="exam-day-num">${day}</span>${mark}${names}`
     if (!exams.length) return `<div class="${classes.join(' ')}">${inner}</div>`
-    return `<button class="${classes.join(' ')}" type="button" data-action="exam-day" data-value="${iso}" aria-label="${e(iso)} ${exams.map(item => item.subject).join('、')}">${inner}</button>`
+    return `<button class="${classes.join(' ')}" type="button" data-action="exam-day" data-value="${iso}" data-exam-tone="${examTone(exams[0].subject)}" aria-label="${e(iso)} ${exams.map(item => item.subject).join('、')}">${inner}</button>`
   }).join('')).join('')
   return `<div class="exam-cal" aria-label="考试周日历"><div class="exam-cal-head">${head}</div><div class="exam-cal-grid">${body}</div></div>`
 }
@@ -224,7 +224,7 @@ function examTimeline(items, now) {
     const dayNum = iso ? iso.slice(8) : ''
     const month = iso ? `${Number(iso.slice(5, 7))}月` : ''
     const weekday = item.weekday || (iso ? weekdayLabel(iso) : '')
-    return `<li class="exam-item${done ? ' is-done' : ''}" data-exam-date="${e(iso)}" data-phase="${examPhase(item, now)}">
+    return `<li class="exam-item${done ? ' is-done' : ''}" data-exam-date="${e(iso)}" data-exam-tone="${examTone(item.subject)}" data-phase="${examPhase(item, now)}">
     <div class="exam-when"><span class="exam-date">${e(dayNum || item.date || '')}</span><span class="exam-week">${e([month, weekday].filter(Boolean).join(' · ') || item.date || '')}</span></div>
     <div class="exam-main"><span class="exam-subject">${e(item.subject || '')}</span><span class="exam-meta"><span>${e(item.time || '')}</span>${item.place ? `<span class="exam-place">${e(item.place)}</span>` : ''}${note}</span></div>
     <span class="exam-when-left">${e(examListWhen(item, now))}</span>
@@ -557,7 +557,7 @@ function quizPicker(catalog, scope, archive = false) {
   </div>` : ''
   return `<aside id="study-sidebar" class="quiz-picker" aria-label="练习范围">
     <div class="quiz-subjects" role="group" aria-label="科目">
-      ${courses.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
+      ${courses.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" data-tone="${courseTone(item.subject)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
     ${englishPicker || `<label>题目文件<select data-action="quiz-file">${files.join('')}</select></label>${chapters}`}
     ${archive && course.id === 'english' ? translationLink : ''}

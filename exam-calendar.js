@@ -1,4 +1,4 @@
-import { shanghaiDate } from './domain.js?v=20261231-5'
+import { shanghaiDate } from './domain.js?v=20261231-6'
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 const EXAM_SHORT = {
@@ -35,6 +35,22 @@ export function mondayOf(iso) {
 
 export function examShortName(subject = '') {
   return EXAM_SHORT[subject] || subject
+}
+
+const EXAM_TONES = {
+  中国近现代史纲要: 'coral',
+  概率论与数理统计: 'blue',
+  数学分析Ⅲ: 'indigo',
+  数学分析三: 'indigo',
+  Python语言程序设计: 'green',
+  '大学英语（三）': 'teal',
+  心理学: 'teal',
+  习近平新时代中国特色社会主义思想概论: 'amber',
+  '大学语文随堂考（开卷）': 'amber'
+}
+
+export function examTone(subject = '') {
+  return EXAM_TONES[subject] || 'blue'
 }
 
 export function parseExamClock(time = '') {

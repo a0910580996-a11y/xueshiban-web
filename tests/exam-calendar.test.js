@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   examFinished, examIcs, examIsoDate, examItemsForView, examWeeks,
-  remainingExamItems, examShortName, mondayOf
+  remainingExamItems, examShortName, examTone, mondayOf
 } from '../exam-calendar.js'
 import { studentView } from '../student-view.js'
 
@@ -86,12 +86,17 @@ test('考试周历只覆盖含考试的完整自然周，短名可放进日期�
   assert.equal(examShortName('中国近现代史纲要'), '纲要')
   assert.equal(examShortName('概率论与数理统计'), '概率论')
   assert.equal(examShortName('数学分析Ⅲ'), '数分Ⅲ')
+  assert.equal(examTone('中国近现代史纲要'), 'coral')
+  assert.equal(examTone('概率论与数理统计'), 'blue')
+  assert.equal(examTone('数学分析Ⅲ'), 'indigo')
   const html = studentView(notices, state, 'notices', noon)
   assert.match(html, /exam-cal-grid/)
   assert.match(html, /纲要/)
   assert.match(html, /概率论/)
   assert.match(html, /数分Ⅲ/)
-  assert.match(html, /data-action="exam-day" data-value="2027-01-04"/)
+  assert.match(html, /data-action="exam-day" data-value="2027-01-04" data-exam-tone="coral"/)
+  assert.match(html, /data-exam-tone="blue"/)
+  assert.match(html, /data-exam-tone="indigo"/)
 })
 
 test('ics 仅包含未考场次，写入北京时间对应的 UTC 起止和提前一天提醒', () => {
