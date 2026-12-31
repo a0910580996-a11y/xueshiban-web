@@ -77,6 +77,12 @@ test('archive=1 恢复全部 5 科、Python 实操入口和资料卡快捷入口
   assert.match(materialCard(englishMaterial, { archive: true }), /href="#quiz\/english\/reading"/)
 })
 
+test('结果页正确率标签样式不覆盖数字滚动内部 span', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
+  assert.match(css, /\.quiz-block-score > span\s*\{[^}]*font-size:\s*15px/)
+  assert.doesNotMatch(css, /\.quiz-block-score span\s*\{/)
+})
+
 test('hash 跳转保留 archive=1，直接打开已考科目深链仍可选中该科', () => {
   assert.equal(pageHref('#code', { pathname: '/', search: '?archive=1' }), '/?archive=1#code')
   assert.equal(pageHref('#materials', { pathname: '/index.html', search: '?archive=1' }), '/index.html?archive=1#materials')
