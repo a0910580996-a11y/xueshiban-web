@@ -470,7 +470,7 @@ print(6)`).result.pass, false)
 
 test('刷题页 Python 科目提供编程实操入口，且不改选择题数据', () => {
   const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
-  const html = quizView(catalog, quizScope(catalog, initialQuiz()), false)
+  const html = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'python' }), false, false, '', { archive: true })
   assert.match(html, /href="#code"/)
   assert.match(html, /编程实操/)
   assert.equal(catalog.find(c => c.id === 'python').files.find(f => f.id === 'book').ids.length, 130)
