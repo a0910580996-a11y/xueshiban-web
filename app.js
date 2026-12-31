@@ -1,17 +1,17 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-9'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-9'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-9'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-9'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-9'
-import { icon } from './icons.js?v=20261231-9'
-import { renderAdmin } from './admin.js?v=20261231-9'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-9'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-10'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-10'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-10'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-10'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-10'
+import { icon } from './icons.js?v=20261231-10'
+import { renderAdmin } from './admin.js?v=20261231-10'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-10'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-9'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-9'
-import { createSidebarController } from './sidebar.js?v=20261231-9'
-import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-9'
-import { checkFreshness } from './freshness.js?v=20261231-9'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-10'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-10'
+import { createSidebarController } from './sidebar.js?v=20261231-10'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-10'
+import { checkFreshness } from './freshness.js?v=20261231-10'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -126,6 +126,7 @@ function route() {
 
 function setChrome() {
   document.body.dataset.section = section
+  captureNavSlide()
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === section
     const on = active || (['code', 'translation'].includes(section) && link.dataset.nav === 'quiz')
@@ -135,6 +136,7 @@ function setChrome() {
   const label = section === 'admin' ? '管理' : section === 'quiz' ? '刷题' : section === 'code' ? '编程实操' : section === 'translation' ? '翻译模拟考试' : SECTIONS[section].label
   document.title = `${label} · 学事板`
   updateBadges()
+  mountNavSlide(document.querySelector('.tabs'), { reduced: motionOff() })
 }
 
 function updateBadges() {
@@ -354,8 +356,10 @@ function currentTranslationRecord() {
 function renderTranslation() {
   clearInterval(examTimer)
   if (expireTranslation(translation)) saveTranslation()
+  captureModeSlide(app)
   app.innerHTML = translationStudyView(translationStudy, translation)
   mountMotion(app)
+  mountModeSlide(app, { reduced: motionOff() })
   app.setAttribute('aria-busy', 'false')
   const clock = app.querySelector('#translation-timer')
   if (clock) examTimer = setInterval(() => {
@@ -392,7 +396,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-9', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-10', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -455,6 +459,7 @@ function expireExam() {
 function renderQuiz() {
   clearInterval(examTimer)
   const scope = quizScope(quizCatalog, quiz)
+  captureModeSlide(app)
   app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview, { archive: state.archive })
   sidebar.sync()
   if (scope.session?.mode !== 'exam' && !examSetup) {
@@ -472,6 +477,7 @@ function renderQuiz() {
     if (!expireExam()) clock.textContent = timeLeft(quiz.run.deadline)
   }, 500)
   mountMotion(app)
+  mountModeSlide(app, { reduced: motionOff() })
 }
 
 function markQuizMotion(action) {
@@ -874,3 +880,7 @@ themeButton.addEventListener('click', () => {
 route()
 load()
 checkFreshness()
+addEventListener('resize', () => {
+  mountNavSlide(document.querySelector('.tabs'), { reduced: true })
+  mountModeSlide(app, { reduced: true })
+})

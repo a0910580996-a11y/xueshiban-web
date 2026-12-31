@@ -94,7 +94,24 @@ test('手机端底栏相对视口固定，顶栏毛玻璃不创建 containing bl
   assert.match(headerGlass, /backdrop-filter:\s*saturate\(1\.45\) blur\(var\(--blur\)\)/)
   assert.match(tabsRule, /position:\s*fixed/)
   assert.match(tabsRule, /bottom:\s*0/)
-  assert.match(css, /@media \(min-width: 760px\) \{[\s\S]*?\.tabs \{[\s\S]*?position:\s*static/)
+  assert.match(css, /@media \(min-width: 760px\) \{[\s\S]*?\.tabs \{[\s\S]*?position:\s*relative/)
+  assert.doesNotMatch(css, /@media \(min-width: 760px\) \{[\s\S]*?\.tabs \{[\s\S]*?position:\s*fixed/)
+})
+
+test('导航与刷题模式激活项是纯白悬浮胶囊，不再使用四色渐变边框', () => {
+  const css = read('styles.css')
+  const html = read('index.html')
+  assert.match(html, /class="slide-pill slide-pill--nav"/)
+  assert.match(css, /--float:\s*#ffffff/)
+  assert.match(css, /--float-shadow:\s*0 2px 10px rgba\(26, 115, 232, 0\.12\), 0 1px 2px rgba\(15, 23, 42, 0\.06\)/)
+  assert.match(css, /\.tab\.is-active \{[^}]*color:\s*var\(--float-ink\)/)
+  assert.match(css, /\.quiz-modes \[aria-pressed="true"\] \{[^}]*background:\s*var\(--float\)/)
+  assert.doesNotMatch(css, /\.tab\.is-active \{[^}]*--iri/)
+  assert.doesNotMatch(css, /\.tab\.is-active \.tab-icon \{[^}]*--iri/)
+  assert.doesNotMatch(css, /\.quiz-modes \[aria-pressed="true"\] \{[^}]*--iri/)
+  assert.match(css, /\.quiz-subjects \[aria-pressed="true"\]\[data-value="gangyao"\] \{[^}]*#fff6f4/)
+  assert.match(css, /\.quiz-subjects \[aria-pressed="true"\]\[data-value="gangyao"\] \{[^}]*#ffe3dd/)
+  assert.match(css, /\.seal \{[\s\S]*?#3b82f6[\s\S]*?#06b6d4[\s\S]*?#8b5cf6/)
 })
 
 test('51.LA 统计用同源脚本初始化，CSP 只放行 SDK 与上报主机', () => {

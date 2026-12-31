@@ -10,11 +10,11 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://sdk.51.la; style-src 'self'; img-src 'self' https: blob:; connect-src 'self' https://api.github.com https://collect-v6.51.la; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>学事板 · 作业、通知、资料与刷题</title>
-  <link rel="icon" href="./assets/favicon.svg?v=20261231-9" type="image/svg+xml">
-  <link rel="manifest" href="./manifest.webmanifest?v=20261231-9">
-  <link rel="stylesheet" href="./styles.css?v=20261231-9">
-  <script src="./theme.js?v=20261231-9"></script>
-  <script type="module" src="./app.js?v=20261231-9"></script>
+  <link rel="icon" href="./assets/favicon.svg?v=20261231-10" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest?v=20261231-10">
+  <link rel="stylesheet" href="./styles.css?v=20261231-10">
+  <script src="./theme.js?v=20261231-10"></script>
+  <script type="module" src="./app.js?v=20261231-10"></script>
 </head>
 <body>
   <a class="skip-link" href="#app">跳到主要内容</a>
@@ -25,6 +25,7 @@
         <span class="wordmark">学事板<small>学习的事，井井有条。</small></span>
       </a>
       <nav class="tabs" aria-label="主导航">
+        <span class="slide-pill slide-pill--nav" aria-hidden="true" hidden></span>
         <a class="tab" href="#homeworks" data-nav="homeworks"><span class="tab-icon" data-icon="homework"></span><span class="tab-label">作业</span><span class="badge" data-badge="homeworks" data-badge-label="待完成" hidden></span></a>
         <a class="tab" href="#notices" data-nav="notices"><span class="tab-icon" data-icon="notice"></span><span class="tab-label">通知</span><span class="badge" data-badge="notices" data-badge-label="未读" hidden></span></a>
         <a class="tab" href="#materials" data-nav="materials"><span class="tab-icon" data-icon="library"></span><span class="tab-label">资料库</span></a>
@@ -67,7 +68,7 @@
   <p class="visually-hidden" id="results-status" aria-live="polite"></p>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script charset="UTF-8" id="LA_COLLECT" src="https://sdk.51.la/js-sdk-pro.min.js"></script>
-  <script src="./analytics.js?v=20261231-9"></script>
+  <script src="./analytics.js?v=20261231-10"></script>
   <dialog class="sheet" id="detail" aria-labelledby="detail-title"><div class="sheet-inner" id="detail-content"></div></dialog>
   <dialog class="gate" id="gate" aria-labelledby="gate-title" tabindex="-1">
     <div class="gate-head">

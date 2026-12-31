@@ -1,6 +1,6 @@
-import { escapeHtml as e } from './domain.js?v=20261231-9'
-import { icon } from './icons.js?v=20261231-9'
-import { timeLeft } from './quiz.js?v=20261231-9'
+import { escapeHtml as e } from './domain.js?v=20261231-10'
+import { icon } from './icons.js?v=20261231-10'
+import { timeLeft } from './quiz.js?v=20261231-10'
 
 // 本学期老师原始《翻译.pdf》：两题，保留原参考译文，中文只补齐明显缺失的句末标点。
 export const TRANSLATION_SOURCE = 'files/c3923dfa180bb1815e0aca4186de2b4825729a084d491b5c2af18ed30f0010bf.pdf'
@@ -111,7 +111,7 @@ function pairedReference(question, collapsible = false) {
   return collapsible ? `<details class="translation-align"><summary>逐句中英对照</summary>${pairs}</details>` : `<section class="translation-align"><h3>逐句中英对照</h3><p class="quiz-note">先读中文，再按编号的英文意群逐段记忆，最后连成完整句子。</p>${pairs}</section>`
 }
 function translationModes(mode, run) {
-  return `<div class="quiz-modes translation-modes" role="group" aria-label="翻译练习模式">${[['practice','homework','顺序练习'],['memorize','library','背题模式'],['exam','clock','模拟考试']].map(([key,symbol,label])=>`<button type="button" data-action="translation-mode" data-value="${key}" aria-pressed="${mode===key}">${icon(symbol)}${label}</button>`).join('')}</div>${mode!=='exam' && run && !run.finished ? '<p class="quiz-note">模拟考试仍在计时，返回模拟考试可继续作答。</p>' : ''}`
+  return `<div class="quiz-modes translation-modes" role="group" aria-label="翻译练习模式"><span class="slide-pill slide-pill--mode" aria-hidden="true" hidden></span>${[['practice','homework','顺序练习'],['memorize','library','背题模式'],['exam','clock','模拟考试']].map(([key,symbol,label])=>`<button type="button" data-action="translation-mode" data-value="${key}" aria-pressed="${mode===key}">${icon(symbol)}${label}</button>`).join('')}</div>${mode!=='exam' && run && !run.finished ? '<p class="quiz-note">模拟考试仍在计时，返回模拟考试可继续作答。</p>' : ''}`
 }
 function workspace(mode, body, run) {
   const back = '<a class="link" href="#quiz/english">← 返回英语刷题</a>'
