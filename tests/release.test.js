@@ -12,6 +12,10 @@ test('所有静态资源使用同一个缓存版本号，避免新旧模块混�
   const tokens = new Set()
   for (const name of ['index.html', ...modules]) for (const [, token] of read(name).matchAll(/\?v=([\w-]+)/g)) tokens.add(token)
   assert.equal(tokens.size, 1, `发现多个版本号：${[...tokens].join(', ')}。请运行 npm run version:bump`)
+  const version = JSON.parse(read('version.json')).version
+  const appVersion = read('freshness.js').match(/export const APP_VERSION = '([\w-]+)'/)[1]
+  assert.equal(version, [...tokens][0], 'version.json 必须与静态资源版本号一致')
+  assert.equal(appVersion, version, 'APP_VERSION 必须与 version.json 一致')
 })
 
 test('页面、模块与样式引用的本地文件都存在', () => {

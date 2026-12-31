@@ -13,7 +13,7 @@
 
 | 类别 | 令牌 | 说明 |
 | --- | --- | --- |
-| 底色 | `--paper` | 清透浅画布（`#f6f8fb`），页头插图以低透明度融入 |
+| 底色 | `--paper` `--canvas` | 清亮画布（`#fafcff`）叠加极柔和氛围光晕；页头插图以低透明度融入 |
 | 面 | `--surface` `--surface-2` `--surface-3` | 卡片、次级填充、按压 |
 | 文字 | `--ink` `--ink-2` `--ink-3` `--ink-4` | 正文、次要、辅助、占位/禁用 |
 | 线 | `--line` `--line-2` | 分隔线、输入框边框 |
@@ -53,6 +53,6 @@ npm test
 npm run version:bump
 ```
 
-`version:bump` 把 `index.html` 和全部模块的 `?v=` 统一成同一个新版本号。GitHub Pages 有缓存，版本号不一致会让新旧模块混用。
+`version:bump` 把 `index.html`、全部模块的 `?v=`、`version.json` 和 `APP_VERSION` 统一成同一个新版本号。GitHub Pages 会把 `index.html` 缓存约 10 分钟；页面启动时用 `cache: 'no-store'` 读取 `version.json`，发现新版后只无感刷新一次。版本号不一致会让新旧模块混用。
 
 本地预览真实内容用 `npm start`（端口 4173）；带测试作业和通知的预览用 `npm run preview`（端口 4174，测试数据的截止日期按当天生成，覆盖所有分组，不写入 `content.json`）。至少在 375 px 手机宽度与 1280 px 桌面宽度、浅色与深色下各看一遍。

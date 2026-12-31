@@ -1,16 +1,17 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-8'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-8'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-8'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-8'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-8'
-import { icon } from './icons.js?v=20261231-8'
-import { renderAdmin } from './admin.js?v=20261231-8'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-8'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-9'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-9'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-9'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-9'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-9'
+import { icon } from './icons.js?v=20261231-9'
+import { renderAdmin } from './admin.js?v=20261231-9'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-9'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-8'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-8'
-import { createSidebarController } from './sidebar.js?v=20261231-8'
-import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-8'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-9'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-9'
+import { createSidebarController } from './sidebar.js?v=20261231-9'
+import { mountMotion, prefersReducedMotion } from './motion.js?v=20261231-9'
+import { checkFreshness } from './freshness.js?v=20261231-9'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -391,7 +392,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-8', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-9', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -872,3 +873,4 @@ themeButton.addEventListener('click', () => {
 })
 route()
 load()
+checkFreshness()
