@@ -124,8 +124,30 @@ function route() {
   maybeShowGate()
 }
 
+let mistSection = null
+function pulseCanvasMist() {
+  const mist = document.querySelector('.canvas-mist')
+  if (!mist) return
+  if (motionOff()) {
+    mist.classList.remove('is-breathing')
+    mistSection = section
+    return
+  }
+  if (mistSection === section) return
+  const replay = mistSection !== null
+  mistSection = section
+  if (!replay) {
+    mist.classList.add('is-breathing')
+    return
+  }
+  mist.classList.remove('is-breathing')
+  void mist.offsetWidth
+  mist.classList.add('is-breathing')
+}
+
 function setChrome() {
   document.body.dataset.section = section
+  pulseCanvasMist()
   captureNavSlide()
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === section

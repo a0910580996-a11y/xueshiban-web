@@ -114,6 +114,22 @@ test('导航与刷题模式激活项是纯白悬浮胶囊，不再使用四色�
   assert.match(css, /\.seal \{[\s\S]*?#3b82f6[\s\S]*?#06b6d4[\s\S]*?#8b5cf6/)
 })
 
+test('画布光雾只做一次入场呼吸，减弱动态时关闭且不用 infinite', () => {
+  const css = read('styles.css')
+  const html = read('index.html')
+  const app = read('app.js')
+  assert.match(html, /class="canvas-mist is-breathing"/)
+  assert.doesNotMatch(html, /\sstyle=/)
+  assert.match(css, /\.canvas-mist\.is-breathing \{[^}]*animation:\s*mist-breathe 1\.1s [^;]* 1 forwards/)
+  assert.match(css, /@keyframes mist-breathe \{[\s\S]*?transform:\s*translate3d/)
+  assert.match(css, /@keyframes mist-breathe \{[\s\S]*?opacity:/)
+  assert.doesNotMatch(css, /\.canvas-mist[^{]*\{[^}]*infinite/)
+  assert.doesNotMatch(css, /mist-breathe[^;]*infinite/)
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.canvas-mist[\s\S]*?animation:\s*none/)
+  assert.match(app, /pulseCanvasMist/)
+  assert.match(app, /prefers-reduced-motion|motionOff/)
+})
+
 test('51.LA 统计用同源脚本初始化，CSP 只放行 SDK 与上报主机', () => {
   const html = read('index.html')
   const analytics = read('analytics.js')
