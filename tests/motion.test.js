@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {
   animateValue, cancelAllFlows, cancelFlow, clamp01, digitOffset, digitPlaces,
   easeOutCubic, formatFlowValue, lerp, mountMotion, mountNumberFlows, progressRatio,
-  prefersReducedMotion, resetProgressMemory, roundTo
+  prefersReducedMotion, resetProgressMemory, roundTo,
+  SLIDE_EASE, SLIDE_MS, clearSlideRects, flipDelta, playSlidePill, rectsClose,
+  rememberSlideRect, slideFrames, snapshotRect
 } from '../motion.js'
 
 test('缓动与数值格式保持单调、夹紧，并锁定位数后缀', () => {
@@ -111,4 +113,46 @@ test('进度条按比例写入，减弱动态时直接落到目标', () => {
     querySelectorAll: selector => selector === '[data-flow]' ? [] : selector === '.quiz-progress-fill' ? [fill] : []
   }, { reduced: true })
   assert.deepEqual(writes.at(-1), ['--progress', '0.3'])
+})
+
+test('FLIP 计算跨项与 2×2 网格的位移缩放，滑动时长与缓动固定', () => {
+  clearSlideRects()
+  assert.equal(SLIDE_MS, 280)
+  assert.equal(SLIDE_EASE, 'cubic-bezier(0.22, 1, 0.36, 1)')
+  const row = flipDelta(
+    { left: 12, top: 20, width: 80, height: 36 },
+    { left: 112, top: 20, width: 100, height: 36 }
+  )
+  assert.deepEqual(row, { dx: -100, dy: 0, sx: 0.8, sy: 1 })
+  const grid = flipDelta(
+    { left: 16, top: 40, width: 160, height: 42 },
+    { left: 184, top: 86, width: 160, height: 42 }
+  )
+  assert.equal(grid.dx, -168)
+  assert.equal(grid.dy, -46)
+  const frames = slideFrames(row)
+  assert.equal(frames[0].transform, 'translate3d(-100px, 0px, 0) scale(0.8, 1)')
+  assert.equal(frames[1].transform, 'translate3d(0, 0, 0) scale(1, 1)')
+  assert.equal(slideFrames(row, { scale: false })[0].transform, 'translate3d(-100px, 0px, 0)')
+  assert.equal(snapshotRect({ left: 1, top: 2, width: 0, height: 10 }), null)
+  rememberSlideRect('modes', { left: 16, top: 40, width: 160, height: 42 })
+  assert.equal(rectsClose({ left: 16.2, top: 40, width: 160, height: 42 }, { left: 16, top: 40, width: 160, height: 42 }), true)
+})
+
+test('减弱动态效果或位置未变时跳过胶囊滑动，正常切换调用 WAAPI', () => {
+  const calls = []
+  const pill = {
+    getAnimations: () => [],
+    animate: (...args) => { calls.push(args); return { cancel() {} } }
+  }
+  const from = { left: 10, top: 8, width: 72, height: 36 }
+  const to = { left: 90, top: 8, width: 72, height: 36 }
+  assert.equal(playSlidePill(pill, from, to, { reduced: true }), null)
+  assert.equal(playSlidePill(pill, from, from, { reduced: false }), null)
+  assert.equal(calls.length, 0)
+  playSlidePill(pill, from, to, { reduced: false })
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0][1].duration, 280)
+  assert.equal(calls[0][1].easing, 'cubic-bezier(0.22, 1, 0.36, 1)')
+  assert.match(calls[0][0][0].transform, /translate3d\(-80px, 0px, 0\)/)
 })
