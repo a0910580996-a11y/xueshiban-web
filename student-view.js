@@ -1,11 +1,11 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-7'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-7'
-import { icon } from './icons.js?v=20261231-7'
-import { translationLink } from './translation.js?v=20261231-7'
-import { sidebarTitle } from './sidebar.js?v=20261231-7'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-7'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-7'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-7'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-8'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-8'
+import { icon } from './icons.js?v=20261231-8'
+import { translationLink } from './translation.js?v=20261231-8'
+import { sidebarTitle } from './sidebar.js?v=20261231-8'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-8'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-8'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-8'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -501,7 +501,7 @@ function blockResult(scope, stats) {
   return `<section class="quiz-card quiz-results quiz-block-result" aria-label="本组结果">
     <h2 class="quiz-block-title" tabindex="-1">${e(names.block)}</h2>
     <div class="quiz-block-score"><strong ${flow(rate, 'block-rate', ' data-flow-suffix="%" data-flow-from="0"')}">${rate}<small>%</small></strong><span>正确率</span></div>
-    <p class="quiz-block-counts"><span>答对 <b ${flow(stats.correct, 'block-correct', ' data-flow-from="0"')}>${stats.correct}</b></span><span>答错 <b${stats.missed.length ? ' class="is-wrong"' : ''} ${flow(stats.missed.length, 'block-missed', ' data-flow-from="0"')}>${stats.missed.length}</b></span>${stats.blank ? `<span>未答 <b ${flow(stats.blank, 'block-blank', ' data-flow-from="0"')}>${stats.blank}</b></span>` : ''}</p>
+    <p class="quiz-block-counts"><span>答对 <b class="is-right" ${flow(stats.correct, 'block-correct', ' data-flow-from="0"')}>${stats.correct}</b></span><span>答错 <b${stats.missed.length ? ' class="is-wrong"' : ''} ${flow(stats.missed.length, 'block-missed', ' data-flow-from="0"')}>${stats.missed.length}</b></span>${stats.blank ? `<span>未答 <b ${flow(stats.blank, 'block-blank', ' data-flow-from="0"')}>${stats.blank}</b></span>` : ''}</p>
     <div class="quiz-result-actions quiz-block-actions">
       ${blockRestartButtons(scope)}
       ${retry.length ? `<button class="button button--secondary" data-action="quiz-block-retry">只练错题</button>` : ''}
@@ -613,7 +613,7 @@ function quizSummary(scope, stats) {
   const retryCount = retryIds(scope).length
   return `<section class="quiz-card quiz-results" aria-label="练习结果">
     <h2 tabindex="-1">正确率 <strong ${flow(Math.round(100 * stats.correct / order.length), 'quiz-rate', ' data-flow-suffix="%" data-flow-from="0"')}>${Math.round(100 * stats.correct / order.length)}%</strong></h2>
-    <p>答对 ${stats.correct} 题　答错 ${stats.missed.length} 题${stats.blank ? `　未答 ${stats.blank} 题` : ''}</p>
+    <p>答对 <b class="is-right">${stats.correct}</b> 题　答错 <b${stats.missed.length ? ' class="is-wrong"' : ''}>${stats.missed.length}</b> 题${stats.blank ? `　未答 ${stats.blank} 题` : ''}</p>
     <div class="quiz-result-actions">
       ${retryCount ? `<button class="button button--primary" data-action="quiz-retry">重练这 ${retryCount} 题</button>` : ''}
       <button class="button button--secondary" data-action="quiz-back">返回练习</button>
@@ -757,7 +757,7 @@ function quizQuestion(scope, stats) {
   const correct = sameAnswer(pick, item.answer)
   const wrong = Boolean(pick) && !correct
   const feedback = !pick ? `未作答 · 正确答案 ${item.answer}` : correct ? `答对了 · 正确答案 ${item.answer}` : `正确答案 ${item.answer}`
-  const reason = reveal ? `<section class="quiz-reason${wrong || !pick ? ' is-wrong' : ''}" tabindex="-1" aria-label="答案解析">
+  const reason = reveal ? `<section class="quiz-reason${wrong || !pick ? ' is-wrong' : ' is-right'}" tabindex="-1" aria-label="答案解析">
     <h3>${icon(correct ? 'quiz' : 'alert')}${feedback}</h3>
     ${item.study ? renderEnglishStudy(item, passage) : (item.why ? explanation(item) : '')}
     ${!item.study && item.tip ? '<p class="quiz-tip"><strong>记忆要点</strong>　' + formatAnnotated(item.tip) + '</p>' : ''}
@@ -774,7 +774,7 @@ function quizQuestion(scope, stats) {
   return `<div class="quiz-card quiz-question${memorize ? ' quiz-memorize' : ''}${item.study ? ' english-question' : ''}">
     <div class="quiz-meta"><span><b ${flow(session.index + 1, 'quiz-index')}>${session.index + 1}</b> / ${order.length}</span>
     <span>${e(source)}${item.adapted ? ' · 修订题' : ''}</span>
-    ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span>答对 <span ${flow(stats.correct, 'quiz-correct')}>${stats.correct}</span> 题</span>`}</div>
+    ${exam ? `<strong class="quiz-clock">${icon('clock')}<span id="quiz-timer">${timeLeft(session.deadline)}</span></strong>` : memorize ? '<span>背题 · 不计入答题成绩</span>' : `<span class="quiz-tally-right">答对 <span ${flow(stats.correct, 'quiz-correct')}>${stats.correct}</span> 题</span>`}</div>
     ${session.mode || blockDone(scope) ? '' : `<div class="quiz-restart-row">${memorize
       ? restartShortcut('quiz-memorize-restart', '从头背题')
       : restartShortcut('quiz-reset', blockIsPart(scope) ? '本组重练' : file?.paper ? '整卷重练' : '从头重练') + (blockIsPart(scope) ? restartShortcut('quiz-reset-file', '整卷重练', false) : '')}</div>`}

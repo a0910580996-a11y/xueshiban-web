@@ -25,6 +25,8 @@
   --danger: #d93025;
   --focus: #1a73e8;
   --success: #188038;
+  --tone-green: var(--success);
+  --tone-green-soft: var(--hue-green-soft);
   --scrim: rgba(15, 23, 42, .42);
   --bar: rgba(255, 255, 255, .88);
   --toast: #0f172a;
@@ -625,12 +627,17 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz-option[aria-pressed="true"] .quiz-letter { transform: scale(1.04); }
 .quiz-value { flex: 1; min-width: 0; white-space: pre-wrap; }
 .quiz-option[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-strong); border-color: var(--brand); }
-.quiz-option.is-right, .quiz-grid [data-result="正确"] { background: var(--hue-green-soft); color: var(--hue-green); border-color: var(--hue-green); }
+.quiz-option.is-right, .quiz-grid [data-result="正确"] { background: var(--tone-green-soft); color: var(--tone-green); border-color: var(--tone-green); }
 .quiz-option[aria-pressed="true"] .quiz-letter, .quiz-grid [data-result="已答"] { background: var(--brand); color: var(--brand-ink); }
-.quiz-option.is-right .quiz-letter { background: var(--hue-green); color: var(--brand-ink); }
-.quiz .quiz-option.is-wrong, .quiz-grid [data-result="错误"] { background: color-mix(in srgb, var(--danger) 8%, transparent); border-color: var(--danger); color: var(--danger); }
+.quiz-option.is-right .quiz-letter { background: var(--tone-green); color: var(--brand-ink); }
+.quiz .quiz-option.is-wrong, .quiz-grid [data-result="错误"] { background: var(--hue-coral-soft); border-color: var(--danger); color: var(--danger); }
 .quiz .quiz-option.is-wrong .quiz-letter { background: var(--danger); color: var(--paper); }
 .quiz-reason { margin-top: 18px; padding: 16px; border-radius: 12px; background: var(--brand-soft); line-height: 1.8; }
+.quiz-reason.is-right {
+  background: var(--tone-green-soft);
+  border: 1px solid color-mix(in srgb, var(--tone-green) 42%, transparent);
+  color: var(--ink);
+}
 .quiz-reason.is-entering, .quiz-question.is-entering, .quiz-block-result.is-entering, .py-ref-body.is-entering {
   animation: rise var(--t) var(--ease-out) both;
 }
@@ -658,6 +665,9 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
   text-underline-offset: 3px;
   text-decoration-color: color-mix(in srgb, var(--brand-strong) 58%, transparent);
 }
+.quiz-reason.is-right .quiz-ul {
+  text-decoration-color: color-mix(in srgb, var(--tone-green) 62%, transparent);
+}
 .quiz-reason.is-wrong .quiz-ul {
   text-decoration-color: color-mix(in srgb, var(--danger) 62%, transparent);
 }
@@ -666,8 +676,13 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz-steps li + li { margin-top: 6px; }
 .quiz-steps li::marker { color: var(--brand-strong); font-weight: 650; }
 .quiz-reason h3 { display: flex; align-items: center; gap: 6px; font-size: 16px; color: var(--brand-strong); margin-bottom: 8px; }
+.quiz-reason.is-right h3,
+.quiz-reason.is-right .quiz-tip strong,
+.quiz-reason.is-right .quiz-steps li::marker { color: var(--tone-green); }
+.quiz-reason.is-right .quiz-tip,
+.quiz-reason.is-right .quiz-mistake { border-top-color: color-mix(in srgb, var(--tone-green) 28%, var(--line-2)); }
 .quiz-reason.is-wrong {
-  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  background: var(--hue-coral-soft);
   border: 1px solid var(--danger);
   color: var(--ink);
 }
@@ -683,6 +698,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz-mistake--add { justify-content: flex-end; }
 .quiz-mistake--add button { margin-left: 0; }
 .quiz-actions { margin-top: 20px; }
+.quiz-actions strong { color: var(--tone-green); }
 .quiz-sheet { margin-top: 18px; border-top: 1px solid var(--line); }
 .quiz-sheet summary { cursor: pointer; padding: 14px 0 0; font-weight: 600; }
 .quiz-sheet summary::-webkit-details-marker { display: none; }
@@ -693,7 +709,9 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz-grid button:active { transform: scale(.96); }
 .quiz-grid [aria-current="true"] { outline: 2px solid var(--brand); outline-offset: 2px; }
 .quiz-setup p, .quiz-results p { margin: 8px 0 14px; color: var(--ink-2); }
-.quiz-results h2 { display: flex; align-items: center; gap: 12px; color: var(--brand-strong); }
+.quiz-results h2 { display: flex; align-items: center; gap: 12px; color: var(--tone-green); }
+.quiz-results p b.is-right, .quiz-tally-right { color: var(--tone-green); font-weight: 650; }
+.quiz-results p b.is-wrong { color: var(--danger); font-weight: 650; }
 .quiz-results h2 strong { font: 700 36px var(--font-serif); }
 .quiz-results h3 { font-size: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
 .quiz-setup label { display: flex; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -1255,11 +1273,12 @@ button.exam-day:active { transform: scale(.97); }
 /* Block result page: shown when every question of the chosen range is answered. */
 .quiz-results .quiz-block-title { display: block; font-size: clamp(18px, 2.4vw, 22px); line-height: 1.45; color: var(--ink); }
 .quiz-block-score { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 6px; }
-.quiz-block-score strong { font: 700 clamp(48px, 8vw, 64px)/1 var(--font-serif); color: var(--brand-strong); font-variant-numeric: tabular-nums; }
+.quiz-block-score strong { font: 700 clamp(48px, 8vw, 64px)/1 var(--font-serif); color: var(--tone-green); font-variant-numeric: tabular-nums; }
 .quiz-block-score small { font-size: .5em; margin-left: 2px; }
 .quiz-block-score > span { font-size: 15px; color: var(--ink-2); }
 .quiz-block-counts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 4px; color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; }
 .quiz-block-counts b { margin-left: 4px; font-size: 18px; color: var(--ink); }
+.quiz-block-counts b.is-right { color: var(--tone-green); }
 .quiz-block-counts b.is-wrong { color: var(--danger); }
 .quiz-block-actions { margin: 18px 0 4px; }
 .quiz-block-actions .button { min-height: 44px; font-size: 15px; white-space: nowrap; }
@@ -1271,7 +1290,7 @@ button.exam-day:active { transform: scale(.97); }
 .quiz-block-wrong small { color: var(--ink-2); font-size: 13px; }
 .quiz-block-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; padding-top: 12px; padding-bottom: 12px; }
 .quiz-block-bar-score { margin: 0; display: flex; align-items: baseline; gap: 8px; color: var(--ink-2); font-size: 14px; white-space: nowrap; }
-.quiz-block-bar-score strong { font: 700 26px/1 var(--font-serif); color: var(--brand-strong); }
+.quiz-block-bar-score strong { font: 700 26px/1 var(--font-serif); color: var(--tone-green); }
 .quiz-block-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .quiz-block-bar-actions .button { white-space: nowrap; }
 .quiz-block-restart { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -1299,7 +1318,7 @@ button.exam-day:active { transform: scale(.97); }
 .py-type-note { color: var(--ink-2); font-size: 13px; line-height: 1.6; }
 .py-nav-item:hover { background: var(--hover); }
 .py-nav-item.is-current { background: var(--surface); box-shadow: var(--shadow-1), 0 0 0 1px var(--line); }
-.py-nav-item.is-pass span { color: var(--brand); }
+.py-nav-item.is-pass span { color: var(--tone-green); }
 .py-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-1); padding: 16px; }
 .py-card h2 { font-size: 18px; margin-bottom: 10px; }
 .py-stem { white-space: pre-wrap; line-height: 1.75; }
@@ -1322,7 +1341,7 @@ button.exam-day:active { transform: scale(.97); }
 .py-pager { justify-content: space-between; }
 .py-stdin-row input { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); }
 .py-diag { margin-top: 12px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--ink); line-height: 1.65; }
-.py-diag.is-pass { background: var(--brand-soft); }
+.py-diag.is-pass { background: var(--tone-green-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-green) 38%, transparent); }
 .py-ref-toggle { margin-top: 2px; }
 .py-ref-body { margin-top: 12px; }
 .py-ref-body.is-leaving { animation: ref-out var(--t) var(--ease-press) both; }
