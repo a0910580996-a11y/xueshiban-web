@@ -1744,6 +1744,29 @@ body[data-section="translation"] .class-switch { display: none; }
 @media (pointer: coarse) { .quiz-restart.button { min-height: 44px; } }
 
 .quiz-outline-type { padding-left: 28px; }
+.quiz-fold { display: grid; gap: 3px; }
+.quiz-fold-row { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 2px; align-items: stretch; }
+.quiz-fold-toggle { display: flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--ink-2); }
+.quiz-fold-toggle:hover { background: var(--hover); }
+.quiz-fold-toggle .icon { width: 16px; height: 16px; }
+.quiz-fold-row > button[data-action="quiz-chapter"] { width: 100%; }
+.quiz-type-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.quiz-type-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 14px; }
+.quiz-type-chip span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.quiz-type-chip[aria-pressed="true"] { color: var(--brand-strong); background: var(--brand-soft); border-color: transparent; font-weight: 650; }
+.quiz-type-chip[aria-pressed="true"] span { color: inherit; }
+.quiz-paper { display: grid; gap: 16px; }
+.quiz-paper-bar, .quiz-paper-score { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.quiz-paper-total { margin: 0; font-size: 18px; }
+.quiz-paper-total strong { font-size: 28px; letter-spacing: -.03em; }
+.quiz-paper-parts { margin: 0; color: var(--ink-2); font-size: 14px; }
+.quiz-paper-section { display: grid; gap: 12px; }
+.quiz-paper-section h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 20px; }
+.quiz-paper-section h2 small { color: var(--ink-2); font-size: 13px; font-weight: 500; }
+.quiz-paper-item { padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.quiz-paper-item h3 { margin: 8px 0 0; font-size: 17px; font-weight: 600; line-height: 1.65; }
+.quiz-self-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.quiz-self-score .button { min-height: 36px; }
 .quiz-open h2, .quiz-question h2 { overflow-wrap: anywhere; }
 .quiz-open-answer { font-size: 18px; font-weight: 650; line-height: 1.6; }
 .math { font-family: "Times New Roman", "Songti SC", serif; }

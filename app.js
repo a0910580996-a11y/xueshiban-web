@@ -2,7 +2,7 @@ import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=2026123
 import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-11'
 import { archiveMode, previewMode, pageHref, resolveQuizCourse, isPreviewQuizCourse } from './archive.js?v=20261231-11'
 import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-11'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake } from './quiz.js?v=20261231-11'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20261231-11'
 import { icon } from './icons.js?v=20261231-11'
 import { renderAdmin } from './admin.js?v=20261231-11'
 import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-11'
@@ -438,6 +438,8 @@ async function loadQuiz() {
   }
   if (section !== 'quiz') return
   flipped = false
+  const activeCourse = quizCatalog.find(course => course.id === quiz.course)
+  if (quiz.run && (!activeCourse || quiz.run.ids.some(id => !activeCourse.questions[id]))) quiz.run = null
   if (!quiz.run) applyDefaultQuizCourse()
   openQuizFile()
   if (!expireExam()) renderQuiz()
@@ -562,6 +564,10 @@ function saveQuiz(action) {
       return
     }
     const question = app.querySelector('.quiz-question')
+    if (!question) {
+      window.scrollTo(0, 0)
+      return
+    }
     question.querySelector('h2').focus({ preventScroll: true })
     const actions = question.querySelector('.quiz-actions')
     if (question.getBoundingClientRect().top < 0 || action === 'quiz-jump' || actions.getBoundingClientRect().bottom > innerHeight - 80) question.scrollIntoView()
@@ -666,10 +672,23 @@ function quizAction(action, value) {
     if (action !== 'card-flip') studyCards(quiz, cards, action, value)
     flipped = action === 'card-flip' && !flipped
   } else if (action === 'quiz-course') {
-    Object.assign(quiz, { course: value, file: '', chapter: '' })
+    Object.assign(quiz, { course: value, file: '', chapter: '', qtype: '', expanded: null })
     blockReview = ''
-  } else if (action === 'quiz-file') { Object.assign(quiz, { file: value, chapter: '' }); blockReview = '' }
-  else if (action === 'quiz-chapter') { quiz.chapter = value; blockReview = '' }
+  } else if (action === 'quiz-file') { Object.assign(quiz, { file: value, chapter: '', qtype: '', expanded: null }); blockReview = '' }
+  else if (action === 'quiz-chapter') {
+    quiz.chapter = value
+    const parent = parentChapterId(course, scope.file, value)
+    quiz.expanded = parent ? [parent] : []
+    blockReview = ''
+  } else if (action === 'quiz-fold') {
+    const open = new Set(Array.isArray(quiz.expanded) ? quiz.expanded : scope.expanded || [])
+    if (open.has(value)) open.delete(value)
+    else open.add(value)
+    quiz.expanded = [...open]
+  } else if (action === 'quiz-qtype') {
+    quiz.qtype = value
+    blockReview = ''
+  }
   else if (['quiz-practice', 'quiz-memorize', 'quiz-setup'].includes(action)) {
     if (quiz.run || cards) return
     quiz.memorize = action === 'quiz-memorize'
@@ -740,9 +759,26 @@ function quizAction(action, value) {
     examSetup = false
   } else if (action === 'quiz-reveal') revealOpen(quiz, scope)
   else if (action === 'quiz-answer') answerQuestion(quiz, scope, value)
-  else if (action === 'quiz-finish') {
-    const { blank } = summarize(scope)
-    if ((blank || session.mode === 'exam') && !confirm(blank ? `还有 ${blank} 题未答，确定结束并查看结果？` : '确定交卷并查看成绩？')) return
+  else if (action === 'quiz-paper-answer') {
+    const [id, letter] = String(value).split(':')
+    answerPaperQuestion(quiz, course, id, letter)
+  } else if (action === 'quiz-score' || action === 'quiz-score-step') {
+    const [id, raw] = String(value).split(':')
+    const current = quiz.run?.scores?.[id]
+    const next = action === 'quiz-score' ? Number(raw) : (current == null ? 0 : current) + Number(raw)
+    if (!setPaperScore(quiz.run, id, next)) return
+  } else if (action === 'quiz-paper-add' && value) {
+    markMistake(quiz, course, value)
+    saveQuiz(action)
+    toast('已加入错题本。')
+    return
+  } else if (action === 'quiz-finish') {
+    if (session.paper) {
+      if (!confirm('确定交卷？交卷后可以对照解析自评。')) return
+    } else {
+      const { blank } = summarize(scope)
+      if ((blank || session.mode === 'exam') && !confirm(blank ? `还有 ${blank} 题未答，确定结束并查看结果？` : '确定交卷并查看成绩？')) return
+    }
     finishRun(quiz, scope)
   } else if (['quiz-jump', 'quiz-prev', 'quiz-next'].includes(action)) {
     if (blockDone(scope)) blockReview = blockKey(scope)
