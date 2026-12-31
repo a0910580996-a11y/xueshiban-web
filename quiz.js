@@ -30,7 +30,21 @@ function toggleLetters(current, letter) {
   return [...set].sort().join('')
 }
 
-export const initialQuiz = () => ({ course: '', file: '', chapter: '', qtype: '', variants: '', expanded: null, practice: {}, mistakes: {}, run: null })
+export const initialQuiz = () => ({ course: '', file: '', chapter: '', qtype: '', variants: '', expanded: null, practice: {}, mistakes: {}, run: null, hiddenOpen: {} })
+
+const hiddenOpenKey = (courseId, id) => `${courseId}/${id}`
+
+export function openAnswerHidden(state, courseId, id) {
+  return Boolean(id && state?.hiddenOpen?.[hiddenOpenKey(courseId, id)])
+}
+
+function setOpenAnswerHidden(state, courseId, id, hidden) {
+  if (!id) return
+  const map = state.hiddenOpen ??= {}
+  const key = hiddenOpenKey(courseId, id)
+  if (hidden) map[key] = true
+  else delete map[key]
+}
 
 export function variantIds(course) {
   return new Set(Object.values(course?.variants || {}).flat())
@@ -234,10 +248,10 @@ export function quizScope(catalog, state) {
   const id = order[session.index]
   const expanded = Array.isArray(state.expanded) ? state.expanded : defaultExpanded(course, file, chapter)
   const base = { course, file, chapter, qtype, variants, expanded, key, posKey, ids, chapterIds, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers, mistakeIds: mistakes }
-  if (!id) return { ...base, id: '', canonicalId: '', mistake: undefined }
+  if (!id) return { ...base, id: '', canonicalId: '', mistake: undefined, hiddenOpen: false }
   const canonicalId = questionId(course, id)
   const mistake = mistakes[canonicalId]
-  return { ...base, id, canonicalId, mistake }
+  return { ...base, id, canonicalId, mistake, hiddenOpen: openAnswerHidden(state, course.id, id) }
 }
 
 export function moveTo(state, scope, index) {
@@ -303,6 +317,7 @@ export function resetPractice(state, scope) {
     }
     moveTo(state, scope, 0)
   }
+  for (const id of scope.selected) setOpenAnswerHidden(state, scope.course.id, id, false)
 }
 
 export function summarize({ course, order, session }) {
@@ -323,6 +338,7 @@ export function summarize({ course, order, session }) {
 export function resetFilePractice(state, scope) {
   delete state.practice[scope.key]
   state.chapter = ''
+  for (const id of scope.ids || scope.selected || []) setOpenAnswerHidden(state, scope.course.id, id, false)
 }
 
 // Practise this block's wrong answers and any questions marked into the mistake book.
@@ -382,11 +398,23 @@ export function finishRun(state, scope) {
 
 export function revealOpen(state, scope) {
   const { id, session, course } = scope
-  if (scope.memorize || session.finished || !id) return
+  if (!id) return
   const item = quizItem(course, id)
-  if (!isOpen(item) || session.answers[id]) return
+  if (!isOpen(item)) return
+  setOpenAnswerHidden(state, course.id, id, false)
+  if (scope.memorize || session.finished || session.answers[id]) return
   session.answers[id] = 'revealed'
   if (!state.run) moveTo(state, scope, session.index)
+}
+
+export function hideOpen(state, scope) {
+  const { id, session, course, memorize } = scope
+  if (!id) return
+  const item = quizItem(course, id)
+  if (!isOpen(item)) return
+  const shown = Boolean(memorize || session.answers[id] || session.finished)
+  if (!shown) return
+  setOpenAnswerHidden(state, course.id, id, true)
 }
 
 export function answerQuestion(state, scope, answer) {

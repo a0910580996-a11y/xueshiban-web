@@ -1,12 +1,12 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-16'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-16'
-import { icon } from './icons.js?v=20261231-16'
-import { translationLink } from './translation.js?v=20261231-16'
-import { sidebarTitle } from './sidebar.js?v=20261231-16'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20261231-16'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-16'
-import { formatRich } from './math.js?v=20261231-16'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-16'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-17'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-17'
+import { icon } from './icons.js?v=20261231-17'
+import { translationLink } from './translation.js?v=20261231-17'
+import { sidebarTitle } from './sidebar.js?v=20261231-17'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20261231-17'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-17'
+import { formatRich } from './math.js?v=20261231-17'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-17'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
@@ -908,7 +908,8 @@ function variantBar(scope) {
 function openQuestion(scope, stats) {
   const { course, file, session, id, order, memorize } = scope
   const item = quizItem(course, id)
-  const reveal = Boolean(memorize || session.answers[id] || session.finished)
+  const revealed = Boolean(memorize || session.answers[id] || session.finished)
+  const reveal = revealed && !scope.hiddenOpen
   const last = session.index === order.length - 1
   const origin = file || course.files.find(group => group.ids.includes(id))
   const source = course.openPractice ? '' : item.ref || `${origin?.label || course.subject} · 第 ${((origin?.ids || []).indexOf(id) + 1) || session.index + 1} 题`
@@ -921,6 +922,9 @@ function openQuestion(scope, stats) {
     ${item.tip ? '<p class="quiz-tip"><strong>容易错的地方</strong>　' + formatRich(item.tip) + '</p>' : ''}
     ${scope.mistake ? mistakeNote() : mistakeAdd()}
   </section>` : ''
+  const answerToggle = reveal
+    ? '<div class="quiz-actions"><button type="button" class="button button--secondary" data-action="quiz-hide">收起答案</button></div>'
+    : '<div class="quiz-actions"><button type="button" class="button button--primary" data-action="quiz-reveal">查看解析</button></div>'
   return `<div class="quiz-card quiz-question quiz-open${memorize ? ' quiz-memorize' : ''}">
     <div class="quiz-meta"><span><b ${flow(session.index + 1, 'quiz-index')}>${session.index + 1}</b> / ${order.length}</span>
     ${source ? `<span>${e(source)}</span>` : ''}
@@ -932,11 +936,11 @@ function openQuestion(scope, stats) {
     <p class="quiz-type"><span class="tag" data-quiz-type="open">${e(item.qtype || '练习')}</span>${reveal ? '' : mistakeMark(scope, false)}</p>
     <h2 tabindex="-1">${formatRich(item.stem)}</h2>
     ${variantBar(scope)}
-    ${reveal ? '' : '<div class="quiz-actions"><button class="button button--primary" data-action="quiz-reveal">查看解析</button></div>'}
+    ${answerToggle}
     ${reason}
     <div class="quiz-actions">
-      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''}>上一题</button>
-      <button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''}>下一题 ${icon('chevron-right')}</button>
+      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</button>
+      <button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">下一题 ${icon('chevron-right')}</button>
       ${last && (memorize || !stats.blank) ? '<strong>本组已完成</strong>' : ''}
     </div>
     ${quizSheet(scope, false, stats)}
@@ -991,9 +995,9 @@ function quizQuestion(scope, stats) {
     ${scope.mistake ? mistakeNote() : mistakeAdd()}
   </section>` : ''
   const next = memorize
-    ? `<button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''}>下一题 ${icon('chevron-right')}</button>`
+    ? `<button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">下一题 ${icon('chevron-right')}</button>`
     : last && (session.finished || stats.blank <= (pick ? 0 : 1)) ? '' :
-    `<button class="button button--primary" data-action="quiz-next">${last ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`
+    `<button class="button button--primary" data-action="quiz-next" aria-keyshortcuts="ArrowRight" title="快捷键 →">${last ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`
   const confirm = multi && !exam && !reveal
     ? `<button class="button button--primary" data-action="quiz-answer" data-value="submit" ${draft ? '' : 'disabled'}>确认答案</button>`
     : ''
@@ -1014,7 +1018,7 @@ function quizQuestion(scope, stats) {
     ${multi && !exam && !reveal ? `<p class="quiz-note">多选题，全部选对才算对。选好后点确认答案。</p>` : ''}
     ${reason}
     <div class="quiz-actions">
-      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''}>上一题</button>
+      <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</button>
       ${next}
       ${memorize && last ? '<strong>已到本组最后一题</strong>' : last && !session.mode && !stats.blank ? '<strong>本组已完成</strong>' : ''}
       ${exam ? `<button class="button ${next ? 'button--secondary' : 'button--primary'}" data-action="quiz-finish">交卷</button>` : ''}
@@ -1049,11 +1053,11 @@ function flashcardView({ deck, item, ids, missed, count, done }, flipped) {
       <span class="flash-hint">${icon('refresh')}${flipped ? '翻回题面' : '想好后，点卡片看答案'}</span>
     </button>
     <div class="quiz-actions">
-      <button data-action="card-prev" ${index === 0 ? 'disabled' : ''}>上一张</button>
+      <button data-action="card-prev" ${index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一张</button>
       ${flipped ? `<button class="button button--secondary" data-action="card-grade" data-value="missed">再练</button>
         <button class="button button--primary" data-action="card-grade" data-value="known">记住了</button>` :
         `<button class="button button--primary" data-action="card-flip">查看答案</button>`}
-      <button data-action="card-next" ${index === order.length - 1 ? 'disabled' : ''}>下一张</button>
+      <button data-action="card-next" ${index === order.length - 1 ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">下一张</button>
     </div>
   </section>`
 }

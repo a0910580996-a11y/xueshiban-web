@@ -1,17 +1,18 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-16'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-16'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-16'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-16'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints, variantsOf } from './quiz.js?v=20261231-16'
-import { icon } from './icons.js?v=20261231-16'
-import { renderAdmin } from './admin.js?v=20261231-16'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-16'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-17'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-17'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-17'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-17'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints, variantsOf } from './quiz.js?v=20261231-17'
+import { icon } from './icons.js?v=20261231-17'
+import { renderAdmin } from './admin.js?v=20261231-17'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-17'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-16'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-16'
-import { createSidebarController } from './sidebar.js?v=20261231-16'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-16'
-import { checkFreshness } from './freshness.js?v=20261231-16'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-17'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-17'
+import { createSidebarController } from './sidebar.js?v=20261231-17'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-17'
+import { checkFreshness } from './freshness.js?v=20261231-17'
+import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20261231-17'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -490,7 +491,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-16', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-17', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -501,6 +502,7 @@ async function loadQuiz() {
       return
     }
     if (!quiz.practice || !quiz.mistakes) quiz = initialQuiz()
+    quiz.hiddenOpen ??= {}
   }
   if (section !== 'quiz') return
   flipped = false
@@ -583,7 +585,7 @@ function markQuizMotion(action) {
   if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-review'].includes(action)) {
     app.querySelector('.quiz-question')?.classList.add('is-entering')
   }
-  if (action === 'quiz-answer') app.querySelector('.quiz-reason')?.classList.add('is-entering')
+  if (action === 'quiz-answer' || action === 'quiz-reveal') app.querySelector('.quiz-reason')?.classList.add('is-entering')
   if (action === 'quiz-answer' && app.querySelector('.quiz-block-result')) app.querySelector('.quiz-block-result')?.classList.add('is-entering')
   if (action === 'quiz-add' || action === 'quiz-remove') {
     app.querySelector('.quiz-mark, .quiz-mistake button')?.classList.add('is-success')
@@ -614,6 +616,10 @@ function saveQuiz(action) {
     if (reason.getBoundingClientRect().bottom > innerHeight - 110) {
       reason.scrollIntoView({ block: reason.offsetHeight > innerHeight - 150 ? 'start' : 'center' })
     }
+  } else if (action === 'quiz-hide') {
+    const reveal = app.querySelector('[data-action="quiz-reveal"]')
+    if (reveal) reveal.focus({ preventScroll: true })
+    else focusByKey(app, focus)
   } else if (['quiz-jump', 'quiz-prev', 'quiz-next', 'quiz-start', 'quiz-retry', 'quiz-block-retry', 'quiz-reset', 'quiz-reset-file', 'quiz-memorize-restart', 'quiz-review'].includes(action)) {
     const bar = app.querySelector('.quiz-block-bar')
     if (bar) {
@@ -834,6 +840,7 @@ function quizAction(action, value) {
     quiz.run = action === 'quiz-retry' ? beginRun(scope, 'retry') : beginRun(scope, 'exam', Number(value))
     examSetup = false
   } else if (action === 'quiz-reveal') revealOpen(quiz, scope)
+  else if (action === 'quiz-hide') hideOpen(quiz, scope)
   else if (action === 'quiz-answer') answerQuestion(quiz, scope, value)
   else if (action === 'quiz-paper-answer') {
     const [id, letter] = String(value).split(':')
@@ -1008,7 +1015,21 @@ addEventListener('keydown', event => {
     if (event.key === 'Tab') closeMenus()
   }
   const active = document.activeElement
-  const typing = active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)
+  const typing = quizTypingTarget(active) || quizTypingTarget(event.target)
+  const navSelector = quizNavSelector(event)
+  if (navSelector && !quizNavBlocked(event, {
+    section,
+    dialogOpen: Boolean(document.querySelector('dialog[open]')),
+    menuOpen: Boolean(document.querySelector('.menu-select.is-open')),
+    typing
+  })) {
+    const button = app.querySelector(navSelector)
+    if (button) {
+      event.preventDefault()
+      if (!event.repeat) button.click()
+      return
+    }
+  }
   if (!typing && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 's' && app.querySelector('[data-action="toggle-sidebar"]')) {
     event.preventDefault()
     if (!event.repeat) sidebar.toggle()

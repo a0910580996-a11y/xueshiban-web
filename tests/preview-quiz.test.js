@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { quizCoursesForView, resolveQuizCourse } from '../archive.js'
-import { initialQuiz, quizScope, revealOpen, outlineIds, isOpen, allQuestions, assemblePaper, beginRun, finishRun, setPaperScore, paperScore, answerPaperQuestion } from '../quiz.js'
+import { initialQuiz, quizScope, revealOpen, hideOpen, outlineIds, isOpen, allQuestions, assemblePaper, beginRun, finishRun, setPaperScore, paperScore, answerPaperQuestion, summarize, markMistake, moveTo } from '../quiz.js'
 import { quizView, formatAnnotated } from '../student-view.js'
 import { formatRich } from '../math.js'
 
@@ -213,4 +213,86 @@ test('概率论与数学分析按卷面结构组卷，交卷后可自评主观�
   assert.match(html, /一半/)
   assert.match(html, /加入错题本|本题答对|参考答案/)
   assert.doesNotMatch(html, /\sstyle=/)
+})
+
+test('开放题展开后可收起答案，收起不改已看解析、错题本和模拟考试结果', () => {
+  const cases = [
+    { course: 'probability', id: 'fill-11', qtype: '填空' },
+    { course: 'probability', id: 'calc-5', qtype: '计算' },
+    { course: 'probability', id: 'calc-13', qtype: '应用' },
+    { course: 'analysis', id: 'lag-1', qtype: '解答' },
+    { course: 'analysis', id: 'diff-4', qtype: '证明' }
+  ]
+  for (const item of cases) {
+    const state = { ...initialQuiz(), course: item.course, file: 'must' }
+    const start = quizScope(catalog, state)
+    const index = start.order.indexOf(item.id)
+    assert.notEqual(index, -1, item.id)
+    moveTo(state, start, index)
+    const before = quizScope(catalog, state)
+    assert.equal(before.id, item.id, item.id)
+    const hiddenHtml = quizView(catalog, before, false)
+    assert.match(hiddenHtml, /data-action="quiz-reveal">查看解析/)
+    assert.doesNotMatch(hiddenHtml, /收起答案|参考答案/)
+    revealOpen(state, before)
+    const shown = quizScope(catalog, state)
+    const shownHtml = quizView(catalog, shown, false)
+    assert.equal(shown.session.answers[item.id], 'revealed')
+    assert.equal(summarize(shown).answered, 1)
+    assert.match(shownHtml, /data-action="quiz-hide">收起答案/)
+    assert.match(shownHtml, /参考答案/)
+    assert.doesNotMatch(shownHtml, /data-action="quiz-reveal"/)
+    assert.match(shownHtml, /已看解析 <span[^>]*>1<\/span> 题/)
+    markMistake(state, shown.course, item.id)
+    const mistakes = JSON.stringify(state.mistakes)
+    hideOpen(state, quizScope(catalog, state))
+    const folded = quizScope(catalog, state)
+    const foldedHtml = quizView(catalog, folded, false)
+    assert.equal(folded.session.answers[item.id], 'revealed')
+    assert.equal(summarize(folded).answered, 1)
+    assert.equal(summarize(folded).blank, folded.order.length - 1)
+    assert.equal(JSON.stringify(state.mistakes), mistakes)
+    assert.match(foldedHtml, /data-action="quiz-reveal">查看解析/)
+    assert.doesNotMatch(foldedHtml, /收起答案|参考答案|quiz-reason/)
+    assert.match(foldedHtml, /已看解析 <span[^>]*>1<\/span> 题/)
+    revealOpen(state, folded)
+    const again = quizScope(catalog, state)
+    assert.equal(again.session.answers[item.id], 'revealed')
+    assert.equal(summarize(again).answered, 1)
+    assert.match(quizView(catalog, again, false), /收起答案/)
+    assert.match(quizView(catalog, again, false), /参考答案/)
+  }
+
+  const choice = { ...initialQuiz(), course: 'probability', file: 'must', qtype: '选择' }
+  const choiceHtml = quizView(catalog, quizScope(catalog, choice), false)
+  assert.match(choiceHtml, /quiz-option/)
+  assert.doesNotMatch(choiceHtml, /收起答案|quiz-hide/)
+
+  const memorize = { ...initialQuiz(), course: 'probability', file: 'must', qtype: '填空', memorize: true }
+  const memoScope = quizScope(catalog, memorize)
+  const memoHtml = quizView(catalog, memoScope, false)
+  assert.match(memoHtml, /背题 · 不计入答题成绩/)
+  assert.match(memoHtml, /参考答案/)
+  assert.match(memoHtml, /data-action="quiz-hide">收起答案/)
+  hideOpen(memorize, memoScope)
+  const memoFolded = quizView(catalog, quizScope(catalog, memorize), false)
+  assert.match(memoFolded, /data-action="quiz-reveal">查看解析/)
+  assert.doesNotMatch(memoFolded, /参考答案|收起答案/)
+  assert.deepEqual(memorize.practice, {})
+  revealOpen(memorize, quizScope(catalog, memorize))
+  assert.match(quizView(catalog, quizScope(catalog, memorize), false), /参考答案/)
+  assert.deepEqual(memorize.practice, {})
+
+  const paper = { ...initialQuiz(), course: 'probability', file: 'must' }
+  paper.run = beginRun(quizScope(catalog, paper), 'exam', 120)
+  finishRun(paper, quizScope(catalog, paper))
+  const openId = paper.run.sections.find(section => section.qtype === '计算').ids[0]
+  assert.equal(setPaperScore(paper.run, openId, 5), true)
+  const paperBefore = JSON.stringify({ answers: paper.run.answers, scores: paper.run.scores, finished: paper.run.finished })
+  hideOpen(paper, quizScope(catalog, paper))
+  const paperHtml = quizView(catalog, quizScope(catalog, paper), false)
+  assert.equal(JSON.stringify({ answers: paper.run.answers, scores: paper.run.scores, finished: paper.run.finished }), paperBefore)
+  assert.match(paperHtml, /当前总分/)
+  assert.match(paperHtml, /参考答案/)
+  assert.doesNotMatch(paperHtml, /收起答案|quiz-hide/)
 })
