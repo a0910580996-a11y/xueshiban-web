@@ -196,11 +196,14 @@ main:focus { outline: none; }
 
 .app-header {
   position: sticky; top: 0; z-index: 20;
+  border-bottom: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+.app-header::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: var(--glass-bar);
   -webkit-backdrop-filter: saturate(1.45) blur(var(--blur));
   backdrop-filter: saturate(1.45) blur(var(--blur));
-  border-bottom: 1px solid var(--glass-line);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 .app-header-inner { display: flex; align-items: center; gap: 12px; height: var(--header-h); }
 .brand { display: inline-flex; align-items: center; gap: 10px; flex: none; border-radius: 10px; }
