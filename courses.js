@@ -16,10 +16,18 @@ export function courseRank(value = '') {
   const index = [...CURRENT_COURSES, ...OTHER_COURSES].indexOf(normalizeCourse(value))
   return index === -1 ? CURRENT_COURSES.length + OTHER_COURSES.length : index
 }
+const COURSE_TONES = {
+  数学分析三: 0, 概率论与数理统计: 0, 常微分方程: 0, 近世代数: 0, 数学建模: 0,
+  Python语言程序设计: 1,
+  中国近现代史纲要: 2,
+  习近平新时代中国特色社会主义思想概论: 3, 习近平总书记关于教育的重要论述: 3,
+  走在前列的广东实践: 3, 形势与政策: 3, 毛泽东思想和中国特色社会主义理论体系概论: 3,
+  大学英语三: 5, 心理学: 5, 教育学: 5, 发展与教育心理学: 5,
+  大学语文: 6
+}
 export function courseTone(value = '') {
   const name = normalizeCourse(value)
-  const index = [...CURRENT_COURSES, ...OTHER_COURSES].indexOf(name)
-  if (index !== -1) return index % TONE_COUNT
+  if (Object.hasOwn(COURSE_TONES, name)) return COURSE_TONES[name]
   let hash = 0
   for (const char of name) hash = (hash * 31 + char.codePointAt(0)) >>> 0
   return hash % TONE_COUNT
