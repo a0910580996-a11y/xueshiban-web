@@ -1,17 +1,17 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-12'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-12'
-import { archiveMode, previewMode, pageHref, resolveQuizCourse, isPreviewQuizCourse } from './archive.js?v=20261231-12'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-12'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20261231-12'
-import { icon } from './icons.js?v=20261231-12'
-import { renderAdmin } from './admin.js?v=20261231-12'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-12'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-13'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-13'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-13'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-13'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20261231-13'
+import { icon } from './icons.js?v=20261231-13'
+import { renderAdmin } from './admin.js?v=20261231-13'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-13'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-12'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-12'
-import { createSidebarController } from './sidebar.js?v=20261231-12'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-12'
-import { checkFreshness } from './freshness.js?v=20261231-12'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-13'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-13'
+import { createSidebarController } from './sidebar.js?v=20261231-13'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-13'
+import { checkFreshness } from './freshness.js?v=20261231-13'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -33,7 +33,7 @@ const storage = {
   write(key, value) { try { localStorage.setItem('xueshiban:' + key, JSON.stringify(value)); return true } catch { toast('浏览器未允许保存，本次操作在关闭页面后可能丢失。'); return false } }
 }
 const sidebar = createSidebarController(app, storage)
-const state = { data: null, error: '', classId: storage.read('class', 'all'), done: storage.read('done', []), read: storage.read('read', []), sort: 'deadline-asc', archive: archiveMode(location.search), preview: previewMode(location.search), ...FILTERS }
+const state = { data: null, error: '', classId: storage.read('class', 'all'), done: storage.read('done', []), read: storage.read('read', []), sort: 'deadline-asc', archive: archiveMode(location.search), ...FILTERS }
 if (!CLASSES.some(([id]) => id === state.classId)) state.classId = 'all'
 if (!Array.isArray(state.done)) state.done = []
 if (!Array.isArray(state.read)) state.read = []
@@ -233,9 +233,62 @@ function showMore() {
 
 function setClass(id) {
   state.classId = id
-  classSelect.value = id
+  renderClassMenu()
   storage.write('class', id)
   if (SECTIONS[section]) update({ limit: PAGE }); else updateBadges()
+}
+
+function renderClassMenu() {
+  const list = classSelect.querySelector('.menu-select-list')
+  const label = classSelect.querySelector('[data-class-label]')
+  const current = CLASSES.find(([id]) => id === state.classId) || CLASSES[0]
+  if (label) label.textContent = current[0] === 'all' ? '全部班级' : current[1]
+  if (list) list.innerHTML = CLASSES.map(([id, text]) => `<button type="button" class="menu-select-option" role="option" data-action="class-pick" data-value="${e(id)}" aria-selected="${id === state.classId}">${e(id === 'all' ? '全部班级' : text)}</button>`).join('')
+}
+
+function closeMenus(except) {
+  document.querySelectorAll('[data-menu]').forEach(menu => {
+    if (menu === except) return
+    const trigger = menu.querySelector('.menu-select-trigger')
+    const list = menu.querySelector('.menu-select-list')
+    if (!list || list.hidden) return
+    list.hidden = true
+    trigger?.setAttribute('aria-expanded', 'false')
+    menu.classList.remove('is-open')
+  })
+}
+
+function openMenu(menu) {
+  const trigger = menu.querySelector('.menu-select-trigger')
+  const list = menu.querySelector('.menu-select-list')
+  if (!trigger || !list) return
+  closeMenus(menu)
+  list.hidden = false
+  trigger.setAttribute('aria-expanded', 'true')
+  menu.classList.add('is-open')
+  const selected = list.querySelector('[aria-selected="true"]') || list.querySelector('[role="option"]')
+  selected?.focus({ preventScroll: true })
+}
+
+function toggleMenu(trigger) {
+  const menu = trigger.closest('[data-menu]')
+  const list = menu?.querySelector('.menu-select-list')
+  if (!menu || !list) return
+  if (list.hidden) openMenu(menu)
+  else {
+    closeMenus()
+    trigger.focus({ preventScroll: true })
+  }
+}
+
+function moveMenuFocus(menu, key) {
+  const options = [...menu.querySelectorAll('[role="option"]')]
+  if (!options.length) return
+  const index = options.indexOf(document.activeElement)
+  if (key === 'Home') options[0].focus({ preventScroll: true })
+  else if (key === 'End') options.at(-1).focus({ preventScroll: true })
+  else if (key === 'ArrowDown') options[Math.min(options.length - 1, Math.max(index, -1) + 1)].focus({ preventScroll: true })
+  else if (key === 'ArrowUp') options[Math.max(0, (index < 0 ? 0 : index) - 1)].focus({ preventScroll: true })
 }
 
 function toggleDone(id, { undo = false } = {}) {
@@ -418,15 +471,9 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-12', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-13', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
-      if (state.preview) {
-        const previewResponse = await fetch('./quiz-preview.json?v=20261231-12', { cache: 'no-cache' })
-        if (previewResponse.ok) quizCatalog = quizCatalog.concat(await previewResponse.json())
-      } else {
-        quizCatalog = quizCatalog.filter(course => !isPreviewQuizCourse(course.id))
-      }
     } catch {
       if (section === 'quiz') {
         app.innerHTML = '<div class="container">题库加载失败，请检查网络。 <button class="button button--secondary" data-action="quiz-load">重试</button></div>'
@@ -449,7 +496,7 @@ function applyDefaultQuizCourse() {
   const { id, file } = parseHash()
   const catalogIds = quizCatalog.map(course => course.id)
   const hashCourse = catalogIds.includes(id) ? id : ''
-  const next = resolveQuizCourse({ archive: state.archive, preview: state.preview, hashCourse, savedCourse: quiz.course, catalogIds })
+  const next = resolveQuizCourse({ archive: state.archive, hashCourse, savedCourse: quiz.course, catalogIds })
   if (quiz.course === next) return
   if (hashCourse && file) {
     quiz.course = next
@@ -489,10 +536,10 @@ function expireExam() {
 function renderQuiz() {
   clearInterval(examTimer)
   const current = quizCatalog.find(course => course.id === quiz.course)
-  if (current?.preview && !current.files.some(file => file.id === quiz.file)) quiz.file = current.files[0].id
+  if (current?.openPractice && current.files.length && !current.files.some(file => file.id === quiz.file)) quiz.file = current.files[0].id
   const scope = quizScope(quizCatalog, quiz)
   captureModeSlide(app)
-  app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview, { archive: state.archive, preview: state.preview })
+  app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview, { archive: state.archive })
   sidebar.sync()
   if (scope.session?.mode !== 'exam' && !examSetup) {
     const card = app.querySelector('.quiz-question')
@@ -825,6 +872,7 @@ app.addEventListener('click', event => {
   const target = event.target.closest('[data-action]')
   if (!target || !app.contains(target)) return
   const { action, value = '', id = '' } = target.dataset
+  if (action === 'menu-toggle') return
   if (action === 'toggle-sidebar') { sidebar.toggle(); return }
   if (section === 'translation') {
     if (target.tagName === 'BUTTON') translationAction(action, value)
@@ -839,6 +887,8 @@ app.addEventListener('click', event => {
     return
   }
   if (action === 'filter') update({ filter: value, limit: PAGE })
+  else if (action === 'sort') update({ sort: value, limit: PAGE })
+  else if (action === 'format') update({ format: value, limit: PAGE })
   else if (action === 'period') update({ period: value, limit: PAGE })
   else if (action === 'subject') { update({ subject: value, limit: PAGE }); revealSelectedFacet() }
   else if (action === 'reset') resetFilters()
@@ -881,8 +931,53 @@ app.addEventListener('change', event => {
 })
 function resetSearch() { const input = searchInput(); if (input) input.value = ''; update({ query: '', limit: PAGE }) }
 
+addEventListener('click', event => {
+  const toggle = event.target.closest('[data-action="menu-toggle"]')
+  if (toggle) {
+    event.preventDefault()
+    toggleMenu(toggle)
+    return
+  }
+  const classPick = event.target.closest('#class-switch [data-action="class-pick"]')
+  if (classPick) {
+    setClass(classPick.dataset.value)
+    closeMenus()
+    return
+  }
+  if (event.target.closest('[data-menu] .menu-select-option')) {
+    closeMenus()
+    return
+  }
+  if (!event.target.closest('[data-menu]')) closeMenus()
+})
+
 addEventListener('keydown', event => {
   if (event.isComposing || document.querySelector('dialog[open]')) return
+  const openMenuEl = document.querySelector('[data-menu].is-open')
+  if (event.key === 'Escape' && openMenuEl) {
+    event.preventDefault()
+    const trigger = openMenuEl.querySelector('.menu-select-trigger')
+    closeMenus()
+    trigger?.focus({ preventScroll: true })
+    return
+  }
+  const menu = event.target.closest?.('[data-menu]')
+  if (menu) {
+    const trigger = menu.querySelector('.menu-select-trigger')
+    const list = menu.querySelector('.menu-select-list')
+    if (event.target === trigger && ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+      event.preventDefault()
+      if (list.hidden) openMenu(menu)
+      else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') moveMenuFocus(menu, event.key)
+      return
+    }
+    if (!list.hidden && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault()
+      moveMenuFocus(menu, event.key)
+      return
+    }
+    if (event.key === 'Tab') closeMenus()
+  }
   const active = document.activeElement
   const typing = active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)
   if (!typing && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 's' && app.querySelector('[data-action="toggle-sidebar"]')) {
@@ -933,9 +1028,7 @@ async function load() {
 }
 
 document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon) })
-classSelect.innerHTML = CLASSES.map(([id, label]) => `<option value="${id}">${id === 'all' ? '全部班级' : label}</option>`).join('')
-classSelect.value = state.classId
-classSelect.addEventListener('change', () => setClass(classSelect.value))
+renderClassMenu()
 applyTheme(storage.read('theme', 'auto'))
 themeButton.addEventListener('click', () => {
   const order = Object.keys(THEMES)

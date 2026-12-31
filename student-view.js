@@ -1,12 +1,25 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-12'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-12'
-import { icon } from './icons.js?v=20261231-12'
-import { translationLink } from './translation.js?v=20261231-12'
-import { sidebarTitle } from './sidebar.js?v=20261231-12'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints } from './quiz.js?v=20261231-12'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-12'
-import { formatRich } from './math.js?v=20261231-12'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-12'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-13'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-13'
+import { icon } from './icons.js?v=20261231-13'
+import { translationLink } from './translation.js?v=20261231-13'
+import { sidebarTitle } from './sidebar.js?v=20261231-13'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints } from './quiz.js?v=20261231-13'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-13'
+import { formatRich } from './math.js?v=20261231-13'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-13'
+
+function menuSelect({ action, label, value, options, kind = '' }) {
+  const current = options.find(([id]) => String(id) === String(value)) || options[0] || ['', '']
+  const listId = `menu-${action}${kind ? '-' + kind : ''}`
+  return `<div class="menu-select${kind ? ' ' + kind : ''}" data-menu>
+    <button type="button" class="menu-select-trigger" data-action="menu-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="${e(listId)}" aria-label="${e(label)}">
+      <span>${e(current[1])}</span>${icon('chevron-down')}
+    </button>
+    <div class="menu-select-list" id="${e(listId)}" role="listbox" aria-label="${e(label)}" hidden>
+      ${options.map(([id, text]) => `<button type="button" class="menu-select-option" role="option" data-action="${e(action)}" data-value="${e(id)}" aria-selected="${String(id) === String(value)}">${e(text)}</button>`).join('')}
+    </div>
+  </div>`
+}
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -165,7 +178,7 @@ function resultsTools(kind, all, list, state) {
 }
 
 function selectChip(action, label, options, value) {
-  return `<label class="select-chip"><span class="visually-hidden">${label}</span><select data-action="${action}">${options.map(([id, text]) => `<option value="${e(id)}"${id === value ? ' selected' : ''}>${e(text)}</option>`).join('')}</select>${icon('chevron-down')}</label>`
+  return menuSelect({ action, label, value, options, kind: 'select-chip' })
 }
 
 function examListWhen(item, now) {
@@ -537,20 +550,17 @@ function blockReviewBar(scope, stats) {
   </section>`
 }
 
-function quizPicker(catalog, scope, archive = false, preview = false) {
+function quizPicker(catalog, scope, archive = false) {
   const { course, file, chapter, cards } = scope
-  const courses = quizCoursesForView(catalog, archive, preview)
-  const option = (id, label, selected) => `<option value="${e(id)}"${selected ? ' selected' : ''}>${e(label)}</option>`
-  const files = course.files.map(item => option(item.id, item.name + ' · ' + item.ids.length + ' 题', item === file))
-  if (course.files.length > 1) files.unshift(option('', (course.id === 'english' ? '全部题型 · ' : '全部文件 · 去重 ') + allQuestions(course).length + ' 题', !file && !cards))
+  const courses = quizCoursesForView(catalog, archive)
+  const files = course.files.map(item => [item.id, item.name + ' · ' + item.ids.length + ' 题'])
+  if (course.files.length > 1) files.unshift(['', (course.id === 'english' ? '全部题型 · ' : '全部文件 · 去重 ') + allQuestions(course).length + ' 题'])
   let chapters = ''
   if (course.flashcards) {
     const total = course.flashcards.reduce((n, group) => n + group.cards.length, 0)
-    files.push(option('cards', '复习资料 · 填空闪卡 ' + total + ' 张', !!cards))
-    chapters = cards ? `<label>闪卡主题<select data-action="card-chapter">
-      ${option('', '全部主题 · ' + total + ' 张', !cards.chapter)}
-      ${course.flashcards.map(({ title, cards: group }, i) => option(String(i + 1), title + ' · ' + group.length + ' 张', cards.chapter === String(i + 1))).join('')}
-    </select></label>` : `<button class="flash-link" data-action="quiz-file" data-value="cards">
+    files.push(['cards', '复习资料 · 填空闪卡 ' + total + ' 张'])
+    const cardOptions = [['', '全部主题 · ' + total + ' 张'], ...course.flashcards.map(({ title, cards: group }, i) => [String(i + 1), title + ' · ' + group.length + ' 张'])]
+    chapters = cards ? `<div class="quiz-picker-field"><span>闪卡主题</span>${menuSelect({ action: 'card-chapter', label: '闪卡主题', value: cards.chapter || '', options: cardOptions })}</div>` : `<button class="flash-link" data-action="quiz-file" data-value="cards">
       ${icon('library')}填空闪卡 <span>复习资料 · ${total} 张</span>${icon('chevron-right')}</button>`
   }
   const outline = courseOutline(course, file)
@@ -576,9 +586,7 @@ function quizPicker(catalog, scope, archive = false, preview = false) {
       return { id: group.id, name: group.title, ids: groupIds, types }
     }).filter(group => group.ids.length)
     const outlineLabel = course.id === 'probability' ? '章节与重点' : '章节与题型'
-    chapters = `<label class="quiz-select-chapter">${outlineLabel}<select data-action="quiz-chapter">
-      ${rows.map(row => option(row.id, row.name + '　' + progress(row), chapter === row.id)).join('')}
-    </select></label>
+    chapters = `<div class="quiz-picker-field quiz-select-chapter"><span>${outlineLabel}</span>${menuSelect({ action: 'quiz-chapter', label: outlineLabel, value: chapter, options: rows.map(row => [row.id, row.name + '　' + progress(row)]), kind: 'quiz-chapter-menu' })}</div>
     <div class="quiz-chapters quiz-outline" role="group" aria-label="${outlineLabel}">
       <p>${outlineLabel}<span>已看 / 总题数</span></p>
       <button data-action="quiz-chapter" data-value="" aria-pressed="${!chapter}">
@@ -606,9 +614,7 @@ function quizPicker(catalog, scope, archive = false, preview = false) {
       const done = ids.filter(key => (scope.practiceAnswers || scope.session.answers)[key]).length
       return { id, name, progress: `${done} / ${ids.length}`, count: ids.length }
     }).filter(row => !row.id || row.count)
-    chapters = `<label class="quiz-select-chapter">章节进度<select data-action="quiz-chapter">
-      ${rows.map(row => option(row.id, (row.id ? row.id + ' · ' : '') + row.name + '　' + row.progress, chapter === row.id)).join('')}
-    </select></label>
+    chapters = `<div class="quiz-picker-field quiz-select-chapter"><span>章节进度</span>${menuSelect({ action: 'quiz-chapter', label: '章节进度', value: chapter, options: rows.map(row => [row.id, (row.id ? row.id + ' · ' : '') + row.name + '　' + row.progress]), kind: 'quiz-chapter-menu' })}</div>
     <div class="quiz-chapters" role="group" aria-label="章节进度">
       <p>章节进度<span>已答 / 总题数</span></p>
       ${rows.map(row => `<button data-action="quiz-chapter" data-value="${row.id}" aria-pressed="${chapter === row.id}">
@@ -630,7 +636,7 @@ function quizPicker(catalog, scope, archive = false, preview = false) {
     <div class="quiz-subjects" role="group" aria-label="科目">
       ${courses.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" data-tone="${courseTone(item.subject)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
-    ${englishPicker || `<label>题目文件<select data-action="quiz-file">${files.join('')}</select></label>${chapters}`}
+    ${englishPicker || `<div class="quiz-picker-field"><span>题目文件</span>${menuSelect({ action: 'quiz-file', label: '题目文件', value: cards ? 'cards' : (file?.id || ''), options: files })}</div>${chapters}`}
     ${archive && course.id === 'english' ? translationLink : ''}
     ${archive && course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a><a class="flash-link" href="#code//memorize">${icon('library')}编程题背题 <span>直接看答案 · 35 题</span>${icon('chevron-right')}</a>` : ''}
   </aside>`
@@ -1038,7 +1044,7 @@ function quizBottom(scope, done) {
   return buttons.length ? `<div class="quiz-bottom">${buttons.join('')}</div>` : ''
 }
 
-export function quizView(catalog, scope, setup, flipped = false, review = '', { archive = false, preview = false } = {}) {
+export function quizView(catalog, scope, setup, flipped = false, review = '', { archive = false } = {}) {
   const { session = {}, course, wrong, file, chapter, cards, memorize } = scope
   const stats = cards ? null : summarize(scope)
   const paperRun = Boolean(session.paper)
@@ -1055,7 +1061,7 @@ export function quizView(catalog, scope, setup, flipped = false, review = '', { 
       ${session.mode ? `<p class="page-summary">${e(subtitle)}</p>` : ''}</div>
     </section>
     <div class="container quiz-layout${session.mode ? ' in-session' : ''}">
-      ${session.mode ? '' : quizPicker(catalog, scope, archive, preview)}
+      ${session.mode ? '' : quizPicker(catalog, scope, archive)}
       <div class="quiz-main">
         ${session.mode || cards ? '' : typeFilter(scope)}
         ${session.mode || cards ? '' : `<div class="quiz-modes">

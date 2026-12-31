@@ -6,10 +6,10 @@ import { quizView, materialCard, detailView, formatAnnotated } from '../student-
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
 const scope = state => quizScope(catalog, state)
-const view = state => quizView(catalog, scope(state), false)
+const view = state => quizView(catalog, scope(state), false, false, '', { archive: true })
 
 test('题库的选项、答案、考点、推理与记忆提示完整，文件题号唯一且覆盖全部题目', () => {
-  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 633, 613], ['english', 129, 129]])
+  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 633, 613], ['english', 129, 129], ['probability', 68, 68], ['analysis', 30, 30]])
   const psych = catalog.find(c => c.id === 'psychology')
   assert.equal(new Set(allQuestions(psych).map(id => psych.questions[id].stem)).size, 235)
   const gangyao = catalog.find(c => c.id === 'gangyao')
@@ -25,6 +25,7 @@ test('题库的选项、答案、考点、推理与记忆提示完整，文件�
     const refs = course.files.flatMap(file => file.ids)
     assert.deepEqual(new Set(refs), new Set(Object.keys(course.questions)))
     for (const file of course.files) assert.equal(new Set(file.ids).size, file.ids.length)
+    if (course.openPractice) continue
     for (const id of Object.keys(course.questions)) {
       const item = quizItem(course, id)
       if (item.sameAs) {
@@ -112,6 +113,7 @@ test('错题跨文件关联，反复答对仍保留，手动移出不影响原�
 
 test('所有科目旧版错题间隔超过一天后答对仍保留，覆盖练习、重练和模拟交卷', () => {
   for (const course of catalog) {
+    if (course.openPractice) continue
     for (const file of course.files) {
       const state = { ...initialQuiz(), course: course.id, file: file.id }
       const { id, canonicalId } = scope(state)
@@ -683,6 +685,8 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
   const picker = view(all)
   assert.match(picker, /近代史纲要/)
   assert.match(picker, /全部文件 · 去重 613 题/)
+  assert.doesNotMatch(picker, /<select/)
+  assert.match(picker, /data-action="menu-toggle"/)
   for (const file of gangyao.files) assert.match(picker, new RegExp(file.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   assert.match(picker, /1 · 反对外国侵略的斗争/)
   assert.match(picker, /11 · 中国特色社会主义进入新时代/)
@@ -836,6 +840,7 @@ test('心理学多段解析单独成段并高亮 tip，Python 分步解析仍转
 // Every original question and its aliases must retain the pre-existing emphasis.
 test('四科所有题目和别名均保留原解析高亮，不泄漏原始标记', () => {
   for (const course of catalog) {
+    if (course.openPractice) continue
     for (const id of Object.keys(course.questions)) {
       const item = quizItem(course, id)
       const html = formatAnnotated(item.why)
@@ -848,6 +853,7 @@ test('四科所有题目和别名均保留原解析高亮，不泄漏原始标�
 
 test('背题模式覆盖四科、单选多选判断与原彩色解析，不修改练习答案和错题状态', () => {
   for (const course of catalog) {
+    if (course.openPractice) continue
     const state = { ...initialQuiz(), course: course.id, memorize: true }
     const ids = allQuestions(course)
     const indexes = [0, ids.findIndex(id => isMulti(quizItem(course, id))), ids.findIndex(id => isJudge(quizItem(course, id))), ids.length - 1].filter(i => i >= 0)
@@ -1080,6 +1086,7 @@ test('闪卡中途重练，恢复原顺序、清空自评与翻卡位置，不�
 
 test('全部科目选择题未做完可重练，背题回到第一题而不覆盖顺序练习或模拟考试', () => {
   for (const course of catalog) {
+    if (course.openPractice) continue
     const state = {...initialQuiz(), course: course.id, file: course.files[0].id}
     assert.match(view(state), /aria-keyshortcuts="Shift\+R"[^>]*data-action="quiz-reset"/)
     const first = scope(state)

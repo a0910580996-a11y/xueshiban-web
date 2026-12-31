@@ -7,7 +7,7 @@ const SYMBOLS = {
   oint: '∮', oiint: '∯', sum: '∑', prod: '∏', lim: 'lim', ln: 'ln', sin: 'sin',
   cos: 'cos', tan: 'tan', exp: 'exp', max: 'max', min: 'min', pm: '±',
   cdots: '⋯', ldots: '…', in: '∈', subset: '⊂', cup: '∪', cap: '∩', empty: '∅',
-  sim: '∼', approx: '≈', propto: '∝', Omega: 'Ω', Phi: 'Φ', phi: 'φ', varphi: 'φ',
+  sim: '~', approx: '≈', propto: '∝', Omega: 'Ω', Phi: 'Φ', phi: 'φ', varphi: 'φ',
   varnothing: '∅', emptyset: '∅',
   xi: 'ξ', eta: 'η', nabla: '∇', mid: '|', equiv: '≡', leftrightarrow: '↔',
   left: '', right: '', bigl: '', bigr: '', Bigl: '', Bigr: '',

@@ -1,32 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { previewMode, quizCoursesForView, resolveQuizCourse, isPreviewQuizCourse } from '../archive.js'
+import { quizCoursesForView, resolveQuizCourse } from '../archive.js'
 import { initialQuiz, quizScope, revealOpen, outlineIds, isOpen, allQuestions, assemblePaper, beginRun, finishRun, setPaperScore, paperScore, answerPaperQuestion } from '../quiz.js'
 import { quizView, formatAnnotated } from '../student-view.js'
 import { formatRich } from '../math.js'
 
-const published = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
-const preview = JSON.parse(readFileSync(new URL('../quiz-preview.json', import.meta.url), 'utf8'))
-const catalog = published.concat(preview)
+const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
+const preview = catalog.filter(course => course.id === 'probability' || course.id === 'analysis')
 const probabilityIds = (courses, chapter) => {
   const course = courses.find(item => item.id === 'probability')
   const group = course.outlines.must.find(item => item.id === chapter)
   return group.types.flatMap(type => type.ids)
 }
 
-test('预览参数才打开概率论与数学分析，默认公开科目列表不含这两科', () => {
-  assert.equal(previewMode(''), false)
-  assert.equal(previewMode('?preview=scope'), true)
-  assert.equal(previewMode('preview=scope'), true)
-  assert.deepEqual(published.map(course => course.id), ['python', 'psychology', 'xigai', 'gangyao', 'english'])
+test('默认刷题页打开概率论与数学分析，已考科目仍只在归档里', () => {
+  assert.deepEqual(catalog.map(course => course.id), ['python', 'psychology', 'xigai', 'gangyao', 'english', 'probability', 'analysis'])
   assert.deepEqual(preview.map(course => course.id), ['probability', 'analysis'])
-  assert.deepEqual(quizCoursesForView(catalog, false, false).map(course => course.id), ['gangyao'])
-  assert.deepEqual(quizCoursesForView(catalog, true, false).map(course => course.id), published.map(course => course.id))
-  assert.deepEqual(quizCoursesForView(catalog, false, true).map(course => course.id), ['gangyao', 'probability', 'analysis'])
-  assert.equal(resolveQuizCourse({ preview: false, hashCourse: 'probability', catalogIds: catalog.map(course => course.id) }), 'gangyao')
-  assert.equal(resolveQuizCourse({ preview: true, hashCourse: 'analysis', catalogIds: catalog.map(course => course.id) }), 'analysis')
-  assert.equal(isPreviewQuizCourse('probability'), true)
+  assert.deepEqual(quizCoursesForView(catalog, false).map(course => course.id), ['gangyao', 'probability', 'analysis'])
+  assert.deepEqual(quizCoursesForView(catalog, true).map(course => course.id), catalog.map(course => course.id))
+  assert.equal(resolveQuizCourse({ hashCourse: 'probability', catalogIds: catalog.map(course => course.id) }), 'probability')
+  assert.equal(resolveQuizCourse({ hashCourse: 'analysis', catalogIds: catalog.map(course => course.id) }), 'analysis')
+  assert.equal(preview.every(course => course.preview !== true), true)
 })
 
 test('预览题库按章节和题型划分，答案与解析完整，且不含明确不考的主题', () => {
@@ -90,6 +85,10 @@ test('预览题库按章节和题型划分，答案与解析完整，且不含�
   assert.match(analysis.questions['dbl-3'].stem, /2R\^2/)
   assert.match(analysis.questions['dbl-3'].answer, /8\\pi R\^2/)
   assert.doesNotMatch(analysis.questions['dbl-3'].why, /不一致/)
+  const birth = probability.questions['hw-birth-1']
+  assert.equal(birth.qtype, '计算')
+  assert.equal(birth.kind, 'open')
+  assert.equal(birth.answer, '$\\dfrac{\\binom{365}{2}\\binom{20}{10}}{365^{20}}$')
 })
 
 test('预览练习可按章节筛选，查看解析后记入进度，公式能渲染', () => {
@@ -107,7 +106,7 @@ test('预览练习可按章节筛选，查看解析后记入进度，公式能�
   state.qtype = '选择'
   assert.equal(quizScope(catalog, state).selected.length, 16)
   state.qtype = ''
-  const html = quizView(catalog, quizScope(catalog, { ...state, chapter: 'ch23', expanded: ['ch1', 'ch23'] }), false, false, '', { preview: true })
+  const html = quizView(catalog, quizScope(catalog, { ...state, chapter: 'ch23', expanded: ['ch1', 'ch23'] }), false)
   assert.match(html, /data-action="quiz-course" data-value="probability"/)
   assert.match(html, /data-action="quiz-course" data-value="analysis"/)
   assert.match(html, /章节与重点/)
@@ -121,9 +120,15 @@ test('预览练习可按章节筛选，查看解析后记入进度，公式能�
   assert.match(html, /全部题型/)
   assert.doesNotMatch(html, /待确认/)
   assert.doesNotMatch(html, /\sstyle=/)
-  const closed = quizView(published, quizScope(published, { ...initialQuiz(), course: 'gangyao' }), false)
-  assert.doesNotMatch(closed, /data-value="probability"|data-value="analysis"/)
+  const open = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'gangyao' }), false)
+  assert.match(open, /data-value="probability"/)
+  assert.match(open, /data-value="analysis"/)
+  assert.doesNotMatch(open, /data-value="python"|data-value="english"|data-value="xigai"|data-value="psychology"/)
+  assert.doesNotMatch(html, /<select/)
+  assert.match(html, /data-action="menu-toggle"/)
   assert.match(formatRich('求 $x^2$'), /math-sup/)
+  assert.match(formatRich('$X\\sim N$'), /X~ N/)
+  assert.doesNotMatch(formatRich('$X\\sim N$'), /∼/)
   assert.match(formatRich('$\\bar{X}$'), /math-bar/)
   assert.match(formatRich('$\\hat{\\theta}$'), /math-hat/)
   assert.match(formatRich('$\\nabla F$'), /∇/)
@@ -178,7 +183,7 @@ test('概率论与数学分析按卷面结构组卷，交卷后可自评主观�
   const score = paperScore(probability, state.run)
   assert.equal(score.max, 100)
   assert.ok(score.total >= 5)
-  const html = quizView(catalog, quizScope(catalog, state), false, false, '', { preview: true })
+  const html = quizView(catalog, quizScope(catalog, state), false)
   assert.match(html, /当前总分/)
   assert.match(html, /一半/)
   assert.match(html, /加入错题本|本题答对|参考答案/)
