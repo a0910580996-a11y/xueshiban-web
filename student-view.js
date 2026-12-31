@@ -1,12 +1,12 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-11'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-11'
-import { icon } from './icons.js?v=20261231-11'
-import { translationLink } from './translation.js?v=20261231-11'
-import { sidebarTitle } from './sidebar.js?v=20261231-11'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints } from './quiz.js?v=20261231-11'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-11'
-import { formatRich } from './math.js?v=20261231-11'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-11'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-12'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-12'
+import { icon } from './icons.js?v=20261231-12'
+import { translationLink } from './translation.js?v=20261231-12'
+import { sidebarTitle } from './sidebar.js?v=20261231-12'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints } from './quiz.js?v=20261231-12'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-12'
+import { formatRich } from './math.js?v=20261231-12'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-12'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -575,11 +575,12 @@ function quizPicker(catalog, scope, archive = false, preview = false) {
       const types = group.types.map(type => ({ id: type.id, name: type.title, ids: type.ids.filter(id => scope.ids.includes(id)) })).filter(type => type.ids.length)
       return { id: group.id, name: group.title, ids: groupIds, types }
     }).filter(group => group.ids.length)
-    chapters = `<label class="quiz-select-chapter">章节与题型<select data-action="quiz-chapter">
+    const outlineLabel = course.id === 'probability' ? '章节与重点' : '章节与题型'
+    chapters = `<label class="quiz-select-chapter">${outlineLabel}<select data-action="quiz-chapter">
       ${rows.map(row => option(row.id, row.name + '　' + progress(row), chapter === row.id)).join('')}
     </select></label>
-    <div class="quiz-chapters quiz-outline" role="group" aria-label="章节与题型">
-      <p>章节与题型<span>已看 / 总题数</span></p>
+    <div class="quiz-chapters quiz-outline" role="group" aria-label="${outlineLabel}">
+      <p>${outlineLabel}<span>已看 / 总题数</span></p>
       <button data-action="quiz-chapter" data-value="" aria-pressed="${!chapter}">
         ${icon('library')}全部章节<small>${progress(rows[0])}</small>
       </button>

@@ -1,6 +1,6 @@
 // Silent cache-busting check. GitHub Pages keeps index.html for 10 minutes, so a new
 // deploy can leave phones on stale assets until this compares version.json and reloads once.
-export const APP_VERSION = '20261231-11'
+export const APP_VERSION = '20261231-12'
 export const FRESHNESS_KEY = 'xueshiban:freshness'
 export const VERSION_URL = './version.json'
 

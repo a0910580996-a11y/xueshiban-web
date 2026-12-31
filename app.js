@@ -1,17 +1,17 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-11'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-11'
-import { archiveMode, previewMode, pageHref, resolveQuizCourse, isPreviewQuizCourse } from './archive.js?v=20261231-11'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-11'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20261231-11'
-import { icon } from './icons.js?v=20261231-11'
-import { renderAdmin } from './admin.js?v=20261231-11'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-11'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-12'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-12'
+import { archiveMode, previewMode, pageHref, resolveQuizCourse, isPreviewQuizCourse } from './archive.js?v=20261231-12'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-12'
+import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20261231-12'
+import { icon } from './icons.js?v=20261231-12'
+import { renderAdmin } from './admin.js?v=20261231-12'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20261231-12'
 
-import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-11'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-11'
-import { createSidebarController } from './sidebar.js?v=20261231-11'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-11'
-import { checkFreshness } from './freshness.js?v=20261231-11'
+import { mountNotes, noteContextPython, noteContextQuiz } from './notes.js?v=20261231-12'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20261231-12'
+import { createSidebarController } from './sidebar.js?v=20261231-12'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20261231-12'
+import { checkFreshness } from './freshness.js?v=20261231-12'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -418,11 +418,11 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20261231-11', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20261231-12', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
       if (state.preview) {
-        const previewResponse = await fetch('./quiz-preview.json?v=20261231-11', { cache: 'no-cache' })
+        const previewResponse = await fetch('./quiz-preview.json?v=20261231-12', { cache: 'no-cache' })
         if (previewResponse.ok) quizCatalog = quizCatalog.concat(await previewResponse.json())
       } else {
         quizCatalog = quizCatalog.filter(course => !isPreviewQuizCourse(course.id))

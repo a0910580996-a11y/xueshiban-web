@@ -9,6 +9,11 @@ import { formatRich } from '../math.js'
 const published = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
 const preview = JSON.parse(readFileSync(new URL('../quiz-preview.json', import.meta.url), 'utf8'))
 const catalog = published.concat(preview)
+const probabilityIds = (courses, chapter) => {
+  const course = courses.find(item => item.id === 'probability')
+  const group = course.outlines.must.find(item => item.id === chapter)
+  return group.types.flatMap(type => type.ids)
+}
 
 test('预览参数才打开概率论与数学分析，默认公开科目列表不含这两科', () => {
   assert.equal(previewMode(''), false)
@@ -67,10 +72,18 @@ test('预览题库按章节和题型划分，答案与解析完整，且不含�
   assert.equal('choice-16' in probability.questions, false)
   assert.equal('sample-2' in probability.questions, false)
   assert.equal('sample-3' in probability.questions, false)
-  assert.equal(Object.keys(probability.questions).length, 62)
-  assert.equal(must.filter(id => probability.questions[id].qtype === '选择').length, 14)
-  assert.ok(probability.outlines.must.some(group => group.title === '随机事件与概率'))
-  assert.ok(probability.outlines.must.some(group => group.title === '一维随机变量及其分布'))
+  assert.equal(Object.keys(probability.questions).length, 68)
+  assert.equal(must.filter(id => probability.questions[id].qtype === '选择').length, 16)
+  assert.ok(probability.outlines.must.some(group => group.title === '第1章 随机事件与概率'))
+  assert.ok(probability.outlines.must.some(group => group.title === '第2、3章 随机变量及其分布'))
+  const keyPoints = probability.outlines.must.flatMap(group => group.types.map(type => type.title))
+  assert.ok(keyPoints.includes('古典方法（抽样模型、盒子模型）'))
+  assert.ok(keyPoints.includes('几何方法（会面问题）'))
+  assert.ok(keyPoints.includes('事件独立性'))
+  assert.ok(keyPoints.includes('二项分布与泊松分布'))
+  assert.ok(keyPoints.includes('一维连续型随机变量函数的密度'))
+  assert.equal(keyPoints.some(title => ['填空', '选择', '计算', '应用'].includes(title)), false)
+  assert.equal(probability.outlines.must.some(group => group.types.some(type => /卷积|增补变量|比丰投针/.test(type.title))), false)
   const analysis = preview.find(course => course.id === 'analysis')
   assert.equal(Object.keys(analysis.questions).length, 30)
   assert.match(analysis.questions['dbl-3'].stem, /\\int_0\^y/)
@@ -82,22 +95,24 @@ test('预览题库按章节和题型划分，答案与解析完整，且不含�
 test('预览练习可按章节筛选，查看解析后记入进度，公式能渲染', () => {
   const state = { ...initialQuiz(), course: 'probability', file: 'must' }
   const all = quizScope(catalog, state)
-  assert.equal(all.selected.length, 62)
-  state.chapter = 'joint'
-  assert.deepEqual(quizScope(catalog, state).selected, ['fill-11', 'choice-8', 'choice-9', 'choice-10', 'joint-1', 'joint-2', 'joint-3'])
-  state.chapter = 'joint-calc'
-  assert.equal(quizScope(catalog, state).selected.length, 3)
+  assert.equal(all.selected.length, 68)
+  state.chapter = 'ch23'
+  assert.deepEqual(quizScope(catalog, state).selected, probabilityIds(preview, 'ch23'))
+  state.chapter = 'ch23-joint'
+  assert.deepEqual(quizScope(catalog, state).selected, ['fill-11', 'joint-1', 'joint-2', 'joint-3'])
   const scope = quizScope(catalog, state)
   revealOpen(state, scope)
-  assert.equal(quizScope(catalog, state).session.answers['joint-1'], 'revealed')
+  assert.equal(quizScope(catalog, state).session.answers['fill-11'], 'revealed')
   state.chapter = ''
   state.qtype = '选择'
-  assert.equal(quizScope(catalog, state).selected.length, 14)
+  assert.equal(quizScope(catalog, state).selected.length, 16)
   state.qtype = ''
-  const html = quizView(catalog, quizScope(catalog, { ...state, chapter: 'joint' }), false, false, '', { preview: true })
+  const html = quizView(catalog, quizScope(catalog, { ...state, chapter: 'ch23', expanded: ['ch1', 'ch23'] }), false, false, '', { preview: true })
   assert.match(html, /data-action="quiz-course" data-value="probability"/)
   assert.match(html, /data-action="quiz-course" data-value="analysis"/)
-  assert.match(html, /二维随机变量/)
+  assert.match(html, /章节与重点/)
+  assert.match(html, /第2、3章 随机变量及其分布/)
+  assert.match(html, /几何方法（会面问题）/)
   assert.match(html, /查看解析|参考答案/)
   assert.match(html, /class="math"/)
   assert.match(html, /模拟考试/)
@@ -128,7 +143,7 @@ test('预览练习可按章节筛选，查看解析后记入进度，公式能�
       }
     }
   }
-  assert.deepEqual(outlineIds(preview[0], 'events-fill', preview[0].files[0]), ['event-1', 'fill-2', 'fill-3', 'classic-1'])
+  assert.deepEqual(outlineIds(preview[0], 'ch1-geom', preview[0].files[0]), ['hw-geom-1', 'hw-meet-1'])
 })
 
 test('概率论与数学分析按卷面结构组卷，交卷后可自评主观题', () => {

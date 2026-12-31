@@ -36,51 +36,57 @@
     "files": [
       {
         "id": "must",
-        "name": "本学期习题",
-        "label": "本学期习题",
+        "name": "本学期习题与作业",
+        "label": "本学期习题与作业",
         "ids": [
           "event-1",
-          "fill-2",
-          "fill-3",
-          "classic-1",
           "choice-1",
           "choice-2",
-          "choice-3",
-          "choice-4",
-          "classic-2",
           "add-1",
+          "choice-4",
+          "classic-1",
+          "classic-2",
+          "choice-3",
+          "hw-box-1",
+          "hw-birth-1",
+          "hw-geom-1",
+          "hw-meet-1",
+          "fill-2",
           "bayes-fill-1",
           "bayes-calc-1",
           "bayes-calc-2",
-          "fill-6",
-          "fill-7",
-          "fill-8",
+          "fill-3",
           "fill-9",
-          "fill-10",
-          "choice-6",
+          "fill-6",
           "choice-7",
           "calc-5",
-          "calc-6",
+          "fill-7",
           "calc-9",
+          "hw-bin-1",
+          "hw-poi-1",
+          "choice-11",
+          "choice-12",
+          "choice-14",
+          "fill-8",
+          "fill-10",
+          "choice-6",
+          "calc-6",
           "calc-8",
+          "mom-3",
           "func-1",
           "func-2",
           "fill-11",
-          "choice-8",
-          "choice-9",
-          "choice-10",
           "joint-1",
           "joint-2",
           "joint-3",
+          "choice-8",
+          "choice-9",
+          "choice-10",
           "mom-1",
           "mom-2",
-          "mom-3",
           "mom-4",
           "mom-5",
-          "choice-11",
-          "choice-12",
           "choice-13",
-          "choice-14",
           "choice-15",
           "clt-1",
           "calc-13",
@@ -106,129 +112,130 @@
     ],
     "outline": [
       {
-        "id": "events",
-        "title": "随机事件与概率",
+        "id": "ch1",
+        "title": "第1章 随机事件与概率",
         "types": [
           {
-            "id": "events-fill",
-            "title": "填空",
+            "id": "ch1-events",
+            "title": "样本空间与事件关系运算",
             "ids": [
               "event-1",
-              "fill-2",
-              "fill-3",
-              "classic-1"
+              "choice-1",
+              "choice-2"
             ]
           },
           {
-            "id": "events-choice",
-            "title": "选择",
+            "id": "ch1-prob",
+            "title": "概率的定义与运算性质",
             "ids": [
-              "choice-1",
-              "choice-2",
-              "choice-3",
+              "add-1",
               "choice-4"
             ]
           },
           {
-            "id": "events-calc",
-            "title": "计算",
+            "id": "ch1-classic",
+            "title": "古典方法（抽样模型、盒子模型）",
             "ids": [
+              "classic-1",
               "classic-2",
-              "add-1"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "bayes",
-        "title": "条件概率与全概率",
-        "types": [
-          {
-            "id": "bayes-fill",
-            "title": "填空",
-            "ids": [
-              "bayes-fill-1"
+              "choice-3",
+              "hw-box-1",
+              "hw-birth-1"
             ]
           },
           {
-            "id": "bayes-calc",
-            "title": "计算",
+            "id": "ch1-geom",
+            "title": "几何方法（会面问题）",
             "ids": [
+              "hw-geom-1",
+              "hw-meet-1"
+            ]
+          },
+          {
+            "id": "ch1-cond",
+            "title": "条件概率、乘法公式、全概率与贝叶斯",
+            "ids": [
+              "fill-2",
+              "bayes-fill-1",
               "bayes-calc-1",
               "bayes-calc-2"
             ]
+          },
+          {
+            "id": "ch1-indep",
+            "title": "事件独立性",
+            "ids": [
+              "fill-3",
+              "fill-9"
+            ]
           }
         ]
       },
       {
-        "id": "rv",
-        "title": "一维随机变量及其分布",
+        "id": "ch23",
+        "title": "第2、3章 随机变量及其分布",
         "types": [
           {
-            "id": "rv-fill",
-            "title": "填空",
+            "id": "ch23-discrete",
+            "title": "离散型分布列与分布函数",
             "ids": [
               "fill-6",
+              "choice-7",
+              "calc-5"
+            ]
+          },
+          {
+            "id": "ch23-cont",
+            "title": "连续型密度函数与分布函数",
+            "ids": [
               "fill-7",
-              "fill-8",
-              "fill-9",
-              "fill-10"
-            ]
-          },
-          {
-            "id": "rv-choice",
-            "title": "选择",
-            "ids": [
-              "choice-6",
-              "choice-7"
-            ]
-          },
-          {
-            "id": "rv-calc",
-            "title": "计算",
-            "ids": [
-              "calc-5",
-              "calc-6",
               "calc-9"
             ]
           },
           {
-            "id": "rv-app",
-            "title": "应用",
+            "id": "ch23-disc-dist",
+            "title": "二项分布与泊松分布",
             "ids": [
-              "calc-8"
+              "hw-bin-1",
+              "hw-poi-1",
+              "choice-11",
+              "choice-12",
+              "choice-14"
             ]
-          }
-        ]
-      },
-      {
-        "id": "func",
-        "title": "随机变量函数的分布",
-        "types": [
+          },
           {
-            "id": "func-calc",
-            "title": "计算",
+            "id": "ch23-cont-dist",
+            "title": "均匀分布、指数分布与正态分布",
+            "ids": [
+              "fill-8",
+              "fill-10",
+              "choice-6",
+              "calc-6",
+              "calc-8",
+              "mom-3"
+            ]
+          },
+          {
+            "id": "ch23-func",
+            "title": "一维连续型随机变量函数的密度",
             "ids": [
               "func-1",
               "func-2"
             ]
-          }
-        ]
-      },
-      {
-        "id": "joint",
-        "title": "二维随机变量",
-        "types": [
+          },
           {
-            "id": "joint-fill",
-            "title": "填空",
+            "id": "ch23-joint",
+            "title": "二维联合分布与边际分布",
             "ids": [
-              "fill-11"
+              "fill-11",
+              "joint-1",
+              "joint-2",
+              "joint-3"
             ]
           },
           {
-            "id": "joint-choice",
-            "title": "选择",
+            "id": "ch23-rv-indep",
+            "title": "随机变量的独立性",
             "ids": [
               "choice-8",
               "choice-9",
@@ -236,59 +243,28 @@
             ]
           },
           {
-            "id": "joint-calc",
-            "title": "计算",
-            "ids": [
-              "joint-1",
-              "joint-2",
-              "joint-3"
-            ]
-          }
-        ]
-      },
-      {
-        "id": "moments",
-        "title": "数字特征",
-        "types": [
-          {
-            "id": "moments-fill",
-            "title": "填空",
+            "id": "ch23-moments",
+            "title": "数学期望、方差、协方差与相关系数",
             "ids": [
               "mom-1",
               "mom-2",
-              "mom-3",
               "mom-4",
-              "mom-5"
-            ]
-          },
-          {
-            "id": "moments-choice",
-            "title": "选择",
-            "ids": [
-              "choice-11",
-              "choice-12",
+              "mom-5",
               "choice-13",
-              "choice-14",
               "choice-15"
             ]
           }
         ]
       },
       {
-        "id": "clt",
-        "title": "中心极限定理",
+        "id": "ch4",
+        "title": "第4章 大数定律与中心极限定理",
         "types": [
           {
-            "id": "clt-fill",
-            "title": "填空",
+            "id": "ch4-clt",
+            "title": "中心极限定理",
             "ids": [
-              "clt-1"
-            ]
-          },
-          {
-            "id": "clt-app",
-            "title": "应用",
-            "ids": [
+              "clt-1",
               "calc-13",
               "clt-2"
             ]
@@ -296,12 +272,12 @@
         ]
       },
       {
-        "id": "sample",
-        "title": "抽样分布",
+        "id": "ch5",
+        "title": "第5章 数理统计的基本概念",
         "types": [
           {
-            "id": "sample-fill",
-            "title": "填空",
+            "id": "ch5-sample",
+            "title": "三大抽样分布与常用统计量",
             "ids": [
               "sample-1"
             ]
@@ -309,67 +285,43 @@
         ]
       },
       {
-        "id": "estimate",
-        "title": "参数估计",
+        "id": "ch6",
+        "title": "第6章 参数估计",
         "types": [
           {
-            "id": "estimate-fill",
-            "title": "填空",
+            "id": "ch6-est",
+            "title": "矩估计与最大似然估计",
             "ids": [
               "est-1",
               "est-2",
               "est-3",
-              "est-4"
-            ]
-          },
-          {
-            "id": "estimate-calc",
-            "title": "计算",
-            "ids": [
+              "est-4",
               "est-5",
               "est-6"
             ]
-          }
-        ]
-      },
-      {
-        "id": "interval",
-        "title": "区间估计",
-        "types": [
-          {
-            "id": "interval-fill",
-            "title": "填空",
-            "ids": [
-              "ci-1",
-              "ci-2"
-            ]
           },
           {
-            "id": "interval-calc",
-            "title": "计算",
+            "id": "ch6-ci",
+            "title": "单正态总体参数的置信区间",
             "ids": [
+              "ci-1",
+              "ci-2",
               "ci-3"
             ]
           }
         ]
       },
       {
-        "id": "testing",
-        "title": "假设检验",
+        "id": "ch7",
+        "title": "第7章 假设检验",
         "types": [
           {
-            "id": "testing-fill",
-            "title": "填空",
+            "id": "ch7-test",
+            "title": "单正态总体参数的假设检验",
             "ids": [
               "test-1",
               "test-6",
-              "test-2"
-            ]
-          },
-          {
-            "id": "testing-app",
-            "title": "应用",
-            "ids": [
+              "test-2",
               "test-3",
               "test-4",
               "test-5"
@@ -1068,134 +1020,205 @@
         "why": "均值未知、检验方差时，用卡方统计量。\n在 $H_0:\\sigma^2=1$ 下，$(n-1)S^2\\sim\\chi^2(n-1)$，等价地也可写 $\\sum(X_i-\\bar X)^2$。",
         "tip": "均值未知时离差平方和的中心是 ⟦样本均值⟧。这是双侧检验。",
         "ref": "本学期｜概率论与数理统计习题及答案 · 数理统计填空第 6 题"
+      },
+      "hw-box-1": {
+        "qtype": "选择",
+        "stem": "将甲、乙、丙三个人等可能地分配到三间房中（一个房间可住多个人），每个房间恰好有一个人的概率为______。",
+        "options": [
+          "$1/9$",
+          "$2/9$",
+          "$1/6$",
+          "$2/3$"
+        ],
+        "answer": "B",
+        "topic": "盒子模型",
+        "why": "每个人有 $3$ 间房可选，三人分配的总结果数是 $3^3=27$。\n每个房间恰好一人，相当于三人住进三间不同的房，有 $3!=6$ 种。\n概率为 $6/27=2/9$。",
+        "tip": "房间可住多人，总结果是 ⟦$3^3$⟧，不是 $3!$。恰好每房一人再按排列计数。",
+        "ref": "本学期｜概率论作业题目汇编 · 1.2(1) 古典概率模型计算第 4 题"
+      },
+      "hw-birth-1": {
+        "kind": "open",
+        "qtype": "计算",
+        "stem": "有 $20$ 个同学都是同一年出生的。求有 $10$ 个同学的生日在同一天，另 $10$ 个同学的生日都在另一天的概率。一年按 $365$ 天计，生日等可能。",
+        "answer": "$\\dfrac{\\binom{365}{2}\\binom{20}{10}}{365^{20}}$",
+        "topic": "盒子模型与生日问题",
+        "why": "每个同学的生日有 $365$ 种可能，总结果数为 $365^{20}$。\n先选出两个不同的生日，有 $\\binom{365}{2}$ 种。再从 $20$ 人中选出 $10$ 人过其中较早的那一天，其余 $10$ 人过另一天，有 $\\binom{20}{10}$ 种。\n这样每一对生日只计一次，不必再除以 $2$。若先指定哪一天来 $10$ 人，就要用 $365\\times 364\\times\\binom{20}{10}/2$。",
+        "tip": "两个生日必须⟦不同⟧。选定两天之后，再选 $10$ 人对应其中一天，不要把同一天选两次。",
+        "ref": "本学期｜概率论作业题目汇编 · 1.2(1) 古典概率模型计算第 3 题"
+      },
+      "hw-geom-1": {
+        "qtype": "选择",
+        "stem": "公交车站每隔 $10$ 分钟有一辆 $3$ 路车到达，乘客到达车站的时刻是任意的。一个乘客等候 $3$ 路车的时间不超过 $4$ 分钟的概率是______。",
+        "options": [
+          "$1/5$",
+          "$2/5$",
+          "$3/5$",
+          "$4/5$"
+        ],
+        "answer": "B",
+        "topic": "几何概型",
+        "why": "乘客到达时刻在一个发车间隔里等可能，样本空间长度是 $10$ 分钟。\n等候不超过 $4$ 分钟，对应间隔末尾的 $4$ 分钟。\n概率为长度比 $4/10=2/5$。",
+        "tip": "几何概型用⟦长度比⟧。有利时段是发车前的 $4$ 分钟，不是 $6$ 分钟。",
+        "ref": "本学期｜概率论作业题目汇编 · 1.2(2) 几何概率模型计算第 1 题"
+      },
+      "hw-meet-1": {
+        "kind": "open",
+        "qtype": "计算",
+        "stem": "甲、乙两人相约在 $7:00$ 到 $8:00$ 之间到图书馆会面，两人到达时刻相互独立，且各自在该时段内均匀分布。甲到达后至多等乙 $25$ 分钟，乙到达后至多等甲 $15$ 分钟，超时即离开。求两人能会面的概率。",
+        "answer": "$79/144$",
+        "topic": "会面问题",
+        "why": "以 $7:00$ 为起点，单位为分钟。设甲、乙到达时刻为 $x$、$y$，样本空间是边长 $60$ 的正方形，面积 $3600$。\n能会面当且仅当 $-15\\le x-y\\le 25$。\n甲先到且乙晚于 $25$ 分钟的面积是 $\\int_0^{35}(35-x)\\,dx=612.5$。乙先到且甲晚于 $15$ 分钟的面积是 $\\int_0^{45}(45-y)\\,dy=1012.5$。\n不能会面的面积为 $1625$，能会面的面积为 $1975$，概率为 $1975/3600=79/144$。",
+        "tip": "两人等待时间不同，区域⟦不是对称的 $|x-y|\\le t$⟧。甲等乙对应 $y-x\\le 25$，乙等甲对应 $x-y\\le 15$。",
+        "ref": "本学期｜概率论作业题目汇编 · 第一章作业第 1 题"
+      },
+      "hw-bin-1": {
+        "kind": "open",
+        "qtype": "计算",
+        "stem": "一批产品中有 $10\\%$ 的不合格品，现从中任取 $3$ 件。题目未给出这批产品的总量，按有放回抽样理解。求其中至多有一件不合格品的概率。",
+        "answer": "$0.972$",
+        "topic": "二项分布",
+        "why": "有放回抽取 $3$ 件，不合格品数 $X\\sim B(3,0.1)$。\n至多一件不合格：$P\\{X=0\\}+P\\{X=1\\}=0.9^3+\\binom{3}{1}0.1\\times 0.9^2=0.729+0.243=0.972$。",
+        "tip": "“至多一件”包含 ⟦零件和一件⟧。有放回时每次不合格的概率都是 $0.1$。",
+        "ref": "本学期｜概率论作业题目汇编 · 2.4节作业第 1 题"
+      },
+      "hw-poi-1": {
+        "kind": "open",
+        "qtype": "计算",
+        "stem": "设 $X$ 服从泊松分布，且 $P\\{X=1\\}=P\\{X=2\\}$，求 $P\\{X=4\\}$。",
+        "answer": "$\\dfrac{2}{3}e^{-2}$",
+        "topic": "泊松分布",
+        "why": "设 $X\\sim P(\\lambda)$。由 $P\\{X=1\\}=P\\{X=2\\}$ 得 $\\lambda e^{-\\lambda}=\\lambda^2 e^{-\\lambda}/2$。\n$\\lambda>0$，故 $\\lambda=2$。\n$P\\{X=4\\}=2^4 e^{-2}/4!=16e^{-2}/24=\\dfrac{2}{3}e^{-2}$。",
+        "tip": "先由两个概率相等求出 ⟦$\\lambda=2$⟧，再代入泊松分布列。$4!=24$。",
+        "ref": "本学期｜概率论作业题目汇编 · 2.4节作业第 2 题"
       }
     },
     "outlines": {
       "must": [
         {
-          "id": "events",
-          "title": "随机事件与概率",
+          "id": "ch1",
+          "title": "第1章 随机事件与概率",
           "types": [
             {
-              "id": "events-fill",
-              "title": "填空",
+              "id": "ch1-events",
+              "title": "样本空间与事件关系运算",
               "ids": [
                 "event-1",
-                "fill-2",
-                "fill-3",
-                "classic-1"
+                "choice-1",
+                "choice-2"
               ]
             },
             {
-              "id": "events-choice",
-              "title": "选择",
+              "id": "ch1-prob",
+              "title": "概率的定义与运算性质",
               "ids": [
-                "choice-1",
-                "choice-2",
-                "choice-3",
+                "add-1",
                 "choice-4"
               ]
             },
             {
-              "id": "events-calc",
-              "title": "计算",
+              "id": "ch1-classic",
+              "title": "古典方法（抽样模型、盒子模型）",
               "ids": [
+                "classic-1",
                 "classic-2",
-                "add-1"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "bayes",
-          "title": "条件概率与全概率",
-          "types": [
-            {
-              "id": "bayes-fill",
-              "title": "填空",
-              "ids": [
-                "bayes-fill-1"
+                "choice-3",
+                "hw-box-1",
+                "hw-birth-1"
               ]
             },
             {
-              "id": "bayes-calc",
-              "title": "计算",
+              "id": "ch1-geom",
+              "title": "几何方法（会面问题）",
               "ids": [
+                "hw-geom-1",
+                "hw-meet-1"
+              ]
+            },
+            {
+              "id": "ch1-cond",
+              "title": "条件概率、乘法公式、全概率与贝叶斯",
+              "ids": [
+                "fill-2",
+                "bayes-fill-1",
                 "bayes-calc-1",
                 "bayes-calc-2"
               ]
+            },
+            {
+              "id": "ch1-indep",
+              "title": "事件独立性",
+              "ids": [
+                "fill-3",
+                "fill-9"
+              ]
             }
           ]
         },
         {
-          "id": "rv",
-          "title": "一维随机变量及其分布",
+          "id": "ch23",
+          "title": "第2、3章 随机变量及其分布",
           "types": [
             {
-              "id": "rv-fill",
-              "title": "填空",
+              "id": "ch23-discrete",
+              "title": "离散型分布列与分布函数",
               "ids": [
                 "fill-6",
+                "choice-7",
+                "calc-5"
+              ]
+            },
+            {
+              "id": "ch23-cont",
+              "title": "连续型密度函数与分布函数",
+              "ids": [
                 "fill-7",
-                "fill-8",
-                "fill-9",
-                "fill-10"
-              ]
-            },
-            {
-              "id": "rv-choice",
-              "title": "选择",
-              "ids": [
-                "choice-6",
-                "choice-7"
-              ]
-            },
-            {
-              "id": "rv-calc",
-              "title": "计算",
-              "ids": [
-                "calc-5",
-                "calc-6",
                 "calc-9"
               ]
             },
             {
-              "id": "rv-app",
-              "title": "应用",
+              "id": "ch23-disc-dist",
+              "title": "二项分布与泊松分布",
               "ids": [
-                "calc-8"
+                "hw-bin-1",
+                "hw-poi-1",
+                "choice-11",
+                "choice-12",
+                "choice-14"
               ]
-            }
-          ]
-        },
-        {
-          "id": "func",
-          "title": "随机变量函数的分布",
-          "types": [
+            },
             {
-              "id": "func-calc",
-              "title": "计算",
+              "id": "ch23-cont-dist",
+              "title": "均匀分布、指数分布与正态分布",
+              "ids": [
+                "fill-8",
+                "fill-10",
+                "choice-6",
+                "calc-6",
+                "calc-8",
+                "mom-3"
+              ]
+            },
+            {
+              "id": "ch23-func",
+              "title": "一维连续型随机变量函数的密度",
               "ids": [
                 "func-1",
                 "func-2"
               ]
-            }
-          ]
-        },
-        {
-          "id": "joint",
-          "title": "二维随机变量",
-          "types": [
+            },
             {
-              "id": "joint-fill",
-              "title": "填空",
+              "id": "ch23-joint",
+              "title": "二维联合分布与边际分布",
               "ids": [
-                "fill-11"
+                "fill-11",
+                "joint-1",
+                "joint-2",
+                "joint-3"
               ]
             },
             {
-              "id": "joint-choice",
-              "title": "选择",
+              "id": "ch23-rv-indep",
+              "title": "随机变量的独立性",
               "ids": [
                 "choice-8",
                 "choice-9",
@@ -1203,59 +1226,28 @@
               ]
             },
             {
-              "id": "joint-calc",
-              "title": "计算",
-              "ids": [
-                "joint-1",
-                "joint-2",
-                "joint-3"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "moments",
-          "title": "数字特征",
-          "types": [
-            {
-              "id": "moments-fill",
-              "title": "填空",
+              "id": "ch23-moments",
+              "title": "数学期望、方差、协方差与相关系数",
               "ids": [
                 "mom-1",
                 "mom-2",
-                "mom-3",
                 "mom-4",
-                "mom-5"
-              ]
-            },
-            {
-              "id": "moments-choice",
-              "title": "选择",
-              "ids": [
-                "choice-11",
-                "choice-12",
+                "mom-5",
                 "choice-13",
-                "choice-14",
                 "choice-15"
               ]
             }
           ]
         },
         {
-          "id": "clt",
-          "title": "中心极限定理",
+          "id": "ch4",
+          "title": "第4章 大数定律与中心极限定理",
           "types": [
             {
-              "id": "clt-fill",
-              "title": "填空",
+              "id": "ch4-clt",
+              "title": "中心极限定理",
               "ids": [
-                "clt-1"
-              ]
-            },
-            {
-              "id": "clt-app",
-              "title": "应用",
-              "ids": [
+                "clt-1",
                 "calc-13",
                 "clt-2"
               ]
@@ -1263,12 +1255,12 @@
           ]
         },
         {
-          "id": "sample",
-          "title": "抽样分布",
+          "id": "ch5",
+          "title": "第5章 数理统计的基本概念",
           "types": [
             {
-              "id": "sample-fill",
-              "title": "填空",
+              "id": "ch5-sample",
+              "title": "三大抽样分布与常用统计量",
               "ids": [
                 "sample-1"
               ]
@@ -1276,67 +1268,43 @@
           ]
         },
         {
-          "id": "estimate",
-          "title": "参数估计",
+          "id": "ch6",
+          "title": "第6章 参数估计",
           "types": [
             {
-              "id": "estimate-fill",
-              "title": "填空",
+              "id": "ch6-est",
+              "title": "矩估计与最大似然估计",
               "ids": [
                 "est-1",
                 "est-2",
                 "est-3",
-                "est-4"
-              ]
-            },
-            {
-              "id": "estimate-calc",
-              "title": "计算",
-              "ids": [
+                "est-4",
                 "est-5",
                 "est-6"
               ]
-            }
-          ]
-        },
-        {
-          "id": "interval",
-          "title": "区间估计",
-          "types": [
-            {
-              "id": "interval-fill",
-              "title": "填空",
-              "ids": [
-                "ci-1",
-                "ci-2"
-              ]
             },
             {
-              "id": "interval-calc",
-              "title": "计算",
+              "id": "ch6-ci",
+              "title": "单正态总体参数的置信区间",
               "ids": [
+                "ci-1",
+                "ci-2",
                 "ci-3"
               ]
             }
           ]
         },
         {
-          "id": "testing",
-          "title": "假设检验",
+          "id": "ch7",
+          "title": "第7章 假设检验",
           "types": [
             {
-              "id": "testing-fill",
-              "title": "填空",
+              "id": "ch7-test",
+              "title": "单正态总体参数的假设检验",
               "ids": [
                 "test-1",
                 "test-6",
-                "test-2"
-              ]
-            },
-            {
-              "id": "testing-app",
-              "title": "应用",
-              "ids": [
+                "test-2",
                 "test-3",
                 "test-4",
                 "test-5"
