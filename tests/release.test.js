@@ -67,6 +67,17 @@ test('CSP 不放宽，页面不含内联脚本、内联样式或未定义图标'
   for (const [, name] of html.matchAll(/data-icon="([\w-]+)"/g)) assert.ok(ICON_NAMES.includes(name), `未定义的图标：${name}`)
 })
 
+test('亮色画布使用一眼可见的冰蓝与淡紫雾气，而不是隐形浅灰', () => {
+  const css = read('styles.css')
+  assert.match(css, /--paper:\s*#ffffff/)
+  assert.match(css, /#cfe4ff/)
+  assert.match(css, /#dcebff/)
+  assert.match(css, /#e6e2ff/)
+  assert.match(css, /#daf4f0/)
+  assert.match(css, /--card:\s*rgba\(255, 255, 255, 0\.92\)/)
+  assert.match(css, /\.exam-focus \{[^}]*#1d4ed8/)
+})
+
 test('手机端底栏相对视口固定，顶栏毛玻璃不创建 containing block', () => {
   const html = read('index.html')
   const css = read('styles.css')

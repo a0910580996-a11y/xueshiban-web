@@ -6,7 +6,7 @@
   "start_url": "./#homeworks",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fafcff",
-  "theme_color": "#fafcff",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [{ "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

@@ -4,14 +4,18 @@
 
 :root {
   color-scheme: light;
-  --paper: #fafcff;
+  --paper: #ffffff;
   --canvas:
-    radial-gradient(92% 68% at 50% -14%, #ffffff 0%, rgba(250, 252, 255, 0) 56%),
-    radial-gradient(74% 52% at 108% 6%, rgba(66, 133, 244, 0.08), transparent 62%),
-    radial-gradient(62% 46% at -10% 38%, rgba(103, 80, 164, 0.045), transparent 58%),
-    radial-gradient(56% 40% at 82% 108%, rgba(24, 128, 56, 0.03), transparent 56%),
-    linear-gradient(180deg, #fafcff 0%, #f5f8fd 48%, #eef3fa 100%);
+    radial-gradient(110% 62% at 50% -10%, #ffffff 0%, rgba(255, 255, 255, 0) 46%),
+    radial-gradient(78% 54% at 108% 16%, #cfe4ff 0%, rgba(207, 228, 255, 0) 58%),
+    radial-gradient(70% 50% at -8% 40%, #e6e2ff 0%, rgba(230, 226, 255, 0) 56%),
+    radial-gradient(62% 44% at 82% 104%, #daf4f0 0%, rgba(218, 244, 240, 0) 54%),
+    linear-gradient(180deg, #ffffff 0%, #f7fbff 26%, #dcebff 64%, #e6e2ff 100%);
   --iri: linear-gradient(120deg, #4285f4 0%, #34a853 34%, #fbbc04 68%, #ea4335 100%);
+  --active-wash: linear-gradient(135deg, rgba(232, 240, 254, 0.95), rgba(241, 235, 254, 0.85));
+  --card: rgba(255, 255, 255, 0.92);
+  --card-line: rgba(255, 255, 255, 0.78);
+  --card-shadow: 0 8px 28px rgba(26, 115, 232, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.86);
   --surface: #ffffff;
   --surface-2: #f0f4f9;
   --surface-3: #e6ecf4;
@@ -41,7 +45,7 @@
   --toast-action: #8ab4f8;
   --sk-1: rgba(15, 23, 42, .05);
   --sk-2: rgba(15, 23, 42, .1);
-  --art-opacity: .28;
+  --art-opacity: .14;
   --art-filter: saturate(.72);
   --shadow-1: 0 1px 2px rgba(15, 23, 42, .04), 0 10px 28px -18px rgba(26, 115, 232, .16);
   --shadow-2: 0 1px 2px rgba(15, 23, 42, .04), 0 14px 32px -12px rgba(15, 23, 42, .12);
@@ -82,7 +86,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0f141b; --canvas: radial-gradient(82% 54% at 50% -12%, rgba(66, 133, 244, 0.11), transparent 58%), radial-gradient(64% 46% at 104% 16%, rgba(103, 80, 164, 0.08), transparent 54%), linear-gradient(180deg, #121826 0%, #0f141b 54%, #0c1118 100%); --iri: linear-gradient(120deg, #8ab4f8 0%, #81c995 34%, #fdd663 68%, #f28b82 100%);
+  --paper: #0b1220; --canvas: radial-gradient(92% 58% at 50% -12%, rgba(56, 132, 255, 0.30), transparent 56%), radial-gradient(72% 50% at 104% 18%, rgba(139, 112, 246, 0.24), transparent 52%), radial-gradient(60% 42% at -6% 78%, rgba(45, 180, 190, 0.14), transparent 50%), linear-gradient(180deg, #121a2e 0%, #0b1220 52%, #0a1020 100%); --iri: linear-gradient(120deg, #8ab4f8 0%, #81c995 34%, #fdd663 68%, #f28b82 100%); --active-wash: linear-gradient(135deg, rgba(138, 180, 248, 0.22), rgba(196, 181, 253, 0.18)); --card: rgba(23, 30, 40, 0.88); --card-line: rgba(255, 255, 255, 0.08); --card-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --surface: #171e28; --surface-2: #1e2733; --surface-3: #263140;
   --ink: #e8eef6; --ink-2: #b7c2d0; --ink-3: #8b97a8; --ink-4: #667385;
   --line: rgba(232, 238, 246, .09); --line-2: rgba(232, 238, 246, .16);
@@ -111,7 +115,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --paper: #0f141b; --canvas: radial-gradient(82% 54% at 50% -12%, rgba(66, 133, 244, 0.11), transparent 58%), radial-gradient(64% 46% at 104% 16%, rgba(103, 80, 164, 0.08), transparent 54%), linear-gradient(180deg, #121826 0%, #0f141b 54%, #0c1118 100%); --iri: linear-gradient(120deg, #8ab4f8 0%, #81c995 34%, #fdd663 68%, #f28b82 100%);
+    --paper: #0b1220; --canvas: radial-gradient(92% 58% at 50% -12%, rgba(56, 132, 255, 0.30), transparent 56%), radial-gradient(72% 50% at 104% 18%, rgba(139, 112, 246, 0.24), transparent 52%), radial-gradient(60% 42% at -6% 78%, rgba(45, 180, 190, 0.14), transparent 50%), linear-gradient(180deg, #121a2e 0%, #0b1220 52%, #0a1020 100%); --iri: linear-gradient(120deg, #8ab4f8 0%, #81c995 34%, #fdd663 68%, #f28b82 100%); --active-wash: linear-gradient(135deg, rgba(138, 180, 248, 0.22), rgba(196, 181, 253, 0.18)); --card: rgba(23, 30, 40, 0.88); --card-line: rgba(255, 255, 255, 0.08); --card-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     --surface: #171e28; --surface-2: #1e2733; --surface-3: #263140;
     --ink: #e8eef6; --ink-2: #b7c2d0; --ink-3: #8b97a8; --ink-4: #667385;
     --line: rgba(232, 238, 246, .09); --line-2: rgba(232, 238, 246, .16);
@@ -211,10 +215,10 @@ main:focus { outline: none; }
   display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
   border: 1.5px solid transparent; color: var(--brand-ink);
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--brand) 78%, #fff) 0%, var(--brand) 58%, var(--brand-strong) 100%) padding-box,
+    linear-gradient(145deg, #3b82f6 0%, #06b6d4 48%, #8b5cf6 100%) padding-box,
     var(--iri) border-box;
   font: 700 18px/1 var(--font-serif);
-  box-shadow: 0 0 16px rgba(66, 133, 244, .18), 0 1px 2px rgba(15, 23, 42, .12);
+  box-shadow: 0 0 18px rgba(59, 130, 246, .30), 0 4px 14px rgba(139, 92, 246, .18);
 }
 .wordmark { display: flex; flex-direction: column; font: 600 18px/1.1 var(--font-serif); letter-spacing: .08em; }
 .wordmark small { display: none; margin-top: 5px; font: 400 11px/1.2 var(--font-sans); letter-spacing: .06em; color: var(--ink-3); }
@@ -269,7 +273,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .tab.is-active .tab-icon {
   border: 1.5px solid transparent;
   background:
-    linear-gradient(var(--brand-soft), var(--brand-soft)) padding-box,
+    var(--active-wash) padding-box,
     var(--iri) border-box;
 }
 .tab:active .tab-icon { background: var(--press); }
@@ -285,7 +289,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .page-head { position: relative; isolation: isolate; margin-top: calc(-1 * var(--header-h)); padding: calc(var(--header-h) + 12px) 0 20px; overflow: hidden; }
 .page-head::after {
   content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--paper) 22%, transparent));
+  background: linear-gradient(180deg, transparent, transparent);
 }
 .page-head--plain { padding-bottom: 28px; }
 .page-art {
@@ -425,7 +429,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .group[data-group="today"] .group-head { color: var(--danger); }
 .group[data-group="tomorrow"] .group-head { color: var(--accent); }
 
-.rows { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-2); overflow: hidden; }
+.rows { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius-l); box-shadow: var(--card-shadow); overflow: hidden; }
 .row { position: relative; display: flex; align-items: stretch; }
 .row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: var(--row-inset, 16px); border-top: 1px solid var(--line); pointer-events: none; }
 .row-main {
@@ -567,7 +571,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz-modes [aria-pressed="true"] {
   border: 1.5px solid transparent; color: var(--brand); box-shadow: var(--shadow-1);
   background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--active-wash) padding-box,
     var(--iri) border-box;
 }
 .quiz-modes :disabled { color: var(--ink-3); }
@@ -577,7 +581,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .quiz-modes button:enabled span { color: var(--brand); }
 .quiz-card {
   min-width: 0; padding: clamp(14px, 3vw, 28px); border-radius: var(--radius-l);
-  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-2);
+  background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
   overflow-wrap: anywhere; scroll-margin-top: 14px;
 }
 .quiz-card h2 { font-size: clamp(17px, 2vw, 20px); line-height: 1.6; white-space: pre-wrap; }
@@ -896,7 +900,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 .sk-title { width: 96px; height: 34px; margin-top: 14px; }
 .sk-line { width: min(320px, 80%); height: 16px; margin-top: 14px; }
 .sk-search { max-width: 560px; height: 48px; margin-top: 22px; border-radius: 14px; }
-.sk-rows { margin-top: 28px; padding: 4px 0; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); }
+.sk-rows { margin-top: 28px; padding: 4px 0; border: 1px solid var(--card-line); border-radius: var(--radius-l); background: var(--card); box-shadow: var(--card-shadow); }
 .sk-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
 .sk-dot { width: 22px; height: 22px; border-radius: 50%; flex: none; }
 .sk-row-text { flex: 1; }
@@ -906,7 +910,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
 /* ---------- Admin ---------- */
 
 .admin { display: grid; gap: 16px; max-width: 880px; padding-bottom: 48px; margin-left: auto; margin-right: auto; }
-.panel { padding: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-2); }
+.panel { padding: 22px; background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius-l); box-shadow: var(--card-shadow); }
 .panel-title { display: flex; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 650; }
 .panel-title span { font-size: 13px; font-weight: 400; color: var(--ink-3); }
 .callout { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: var(--radius-m); background: var(--brand-soft); font-size: 14px; line-height: 1.7; color: var(--ink-2); }
@@ -1043,7 +1047,7 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
   .tab.is-active {
     border: 1.5px solid transparent; color: var(--ink); box-shadow: var(--shadow-1);
     background:
-      linear-gradient(var(--surface), var(--surface)) padding-box,
+      var(--active-wash) padding-box,
       var(--iri) border-box;
   }
   .tab.is-active .tab-icon { color: var(--brand); background: none; }
@@ -1100,11 +1104,11 @@ body[data-section="admin"] .class-switch, body[data-section="quiz"] .class-switc
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: start;
   padding: 22px 22px 0; border-radius: 22px; color: #f4f7fb;
   background:
-    radial-gradient(90% 80% at 100% 0%, rgba(138, 180, 248, .34), transparent 46%),
-    radial-gradient(70% 64% at 0% 110%, rgba(217, 48, 37, .18), transparent 52%),
-    radial-gradient(54% 48% at 72% 88%, rgba(103, 80, 164, .24), transparent 58%),
-    linear-gradient(148deg, #0d2748 0%, #163a68 48%, #0b1d36 100%);
-  box-shadow: 0 18px 40px -22px rgba(13, 39, 72, .62), inset 0 1px 0 rgba(255, 255, 255, .16);
+    radial-gradient(78% 68% at 100% 0%, rgba(125, 211, 252, .46), transparent 48%),
+    radial-gradient(68% 58% at 0% 108%, rgba(167, 139, 250, .40), transparent 54%),
+    radial-gradient(52% 46% at 64% 42%, rgba(96, 165, 250, .30), transparent 60%),
+    linear-gradient(145deg, #1d4ed8 0%, #2563eb 36%, #4f46e5 70%, #6366f1 100%);
+  box-shadow: 0 18px 40px -20px rgba(37, 99, 235, .42), inset 0 1px 0 rgba(255, 255, 255, .22);
 }
 .exam-focus::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -1197,8 +1201,8 @@ button.exam-day:hover { transform: translateY(-1px); }
 button.exam-day:active { transform: scale(.97); }
 .exam-list {
   list-style: none; margin: 18px 0 0; padding: 4px 0;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l);
-  box-shadow: var(--shadow-2);
+  background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius-l);
+  box-shadow: var(--card-shadow);
 }
 .exam-item {
   position: relative;
@@ -1349,7 +1353,7 @@ button.exam-day:active { transform: scale(.97); }
 .py-nav-item:hover { background: var(--hover); }
 .py-nav-item.is-current { background: var(--surface); box-shadow: var(--shadow-1), 0 0 0 1px var(--line); }
 .py-nav-item.is-pass span { color: var(--tone-green); }
-.py-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-2); padding: 16px; }
+.py-card { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius-l); box-shadow: var(--card-shadow); padding: 16px; }
 .py-card h2 { font-size: 18px; margin-bottom: 10px; }
 .py-stem { white-space: pre-wrap; line-height: 1.75; }
 .py-formula { margin-top: 10px; font-weight: 650; }
