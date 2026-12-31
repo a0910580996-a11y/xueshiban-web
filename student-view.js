@@ -1,11 +1,11 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-8'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-8'
-import { icon } from './icons.js?v=20261231-8'
-import { translationLink } from './translation.js?v=20261231-8'
-import { sidebarTitle } from './sidebar.js?v=20261231-8'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-8'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-8'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-8'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-9'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-9'
+import { icon } from './icons.js?v=20261231-9'
+import { translationLink } from './translation.js?v=20261231-9'
+import { sidebarTitle } from './sidebar.js?v=20261231-9'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds } from './quiz.js?v=20261231-9'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-9'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-9'
 
 export const SECTIONS = {
   homeworks: { label: '作业', noun: '作业', unit: '项', all: '全部作业', search: '搜索作业、课程或说明' },
@@ -183,7 +183,7 @@ function examFocus(item, now, remainingCount) {
   const count = !iso ? '' : phase === 'live' || phase === 'today'
     ? `<strong class="exam-focus-count" data-phase="${phase}">${phase === 'live' ? '进行中' : '今天'}</strong>`
     : `<strong class="exam-focus-count"><span ${flow(days, 'exam-next-days')}>${days}</span></strong><span class="exam-focus-unit">天后</span>`
-  return `<div class="exam-focus" data-phase="${phase}">
+  return `<div class="exam-focus" data-phase="${phase}" data-exam-tone="${examTone(item.subject)}">
     <div class="exam-focus-main">
       <p class="exam-focus-kicker">下一场考试 · ${e(item.date || '')} ${e(weekday)}</p>
       <h3 class="exam-focus-subject">${e(item.subject || '')}</h3>

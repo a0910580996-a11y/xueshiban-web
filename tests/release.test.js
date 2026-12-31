@@ -12,6 +12,10 @@ test('所有静态资源使用同一个缓存版本号，避免新旧模块混�
   const tokens = new Set()
   for (const name of ['index.html', ...modules]) for (const [, token] of read(name).matchAll(/\?v=([\w-]+)/g)) tokens.add(token)
   assert.equal(tokens.size, 1, `发现多个版本号：${[...tokens].join(', ')}。请运行 npm run version:bump`)
+  const version = JSON.parse(read('version.json')).version
+  const appVersion = read('freshness.js').match(/export const APP_VERSION = '([\w-]+)'/)[1]
+  assert.equal(version, [...tokens][0], 'version.json 必须与静态资源版本号一致')
+  assert.equal(appVersion, version, 'APP_VERSION 必须与 version.json 一致')
 })
 
 test('页面、模块与样式引用的本地文件都存在', () => {
@@ -61,6 +65,36 @@ test('CSP 不放宽，页面不含内联脚本、内联样式或未定义图标'
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/)
   assert.doesNotMatch(html, /\sstyle=/)
   for (const [, name] of html.matchAll(/data-icon="([\w-]+)"/g)) assert.ok(ICON_NAMES.includes(name), `未定义的图标：${name}`)
+})
+
+test('亮色画布使用一眼可见的冰蓝与淡紫雾气，而不是隐形浅灰', () => {
+  const css = read('styles.css')
+  assert.match(css, /--paper:\s*#ffffff/)
+  assert.match(css, /#cfe4ff/)
+  assert.match(css, /#dcebff/)
+  assert.match(css, /#e6e2ff/)
+  assert.match(css, /#daf4f0/)
+  assert.match(css, /--card:\s*rgba\(255, 255, 255, 0\.92\)/)
+  assert.match(css, /\.exam-focus\[data-exam-tone="coral"\] \{[^}]*--exam:\s*var\(--hue-coral\)/)
+  assert.match(css, /\.exam-focus\[data-exam-tone="coral"\] \{[^}]*#fff7f5/)
+  assert.match(css, /\.exam-focus\[data-exam-tone="coral"\] \{[^}]*#ffeae5/)
+  assert.doesNotMatch(css, /\.exam-focus \{[^}]*#1d4ed8/)
+})
+
+test('手机端底栏相对视口固定，顶栏毛玻璃不创建 containing block', () => {
+  const html = read('index.html')
+  const css = read('styles.css')
+  assert.match(html, /<header class="app-header">[\s\S]*<nav class="tabs"/)
+  const headerRule = css.match(/\.app-header \{[^}]+\}/)[0]
+  const headerGlass = css.match(/\.app-header::before \{[^}]+\}/)[0]
+  const tabsRule = css.match(/\.tabs \{[^}]+\}/)[0]
+  assert.match(headerRule, /position:\s*sticky/)
+  assert.doesNotMatch(headerRule, /backdrop-filter|transform:|filter:|perspective:|will-change:/)
+  assert.match(headerGlass, /position:\s*absolute/)
+  assert.match(headerGlass, /backdrop-filter:\s*saturate\(1\.45\) blur\(var\(--blur\)\)/)
+  assert.match(tabsRule, /position:\s*fixed/)
+  assert.match(tabsRule, /bottom:\s*0/)
+  assert.match(css, /@media \(min-width: 760px\) \{[\s\S]*?\.tabs \{[\s\S]*?position:\s*static/)
 })
 
 test('51.LA 统计用同源脚本初始化，CSP 只放行 SDK 与上报主机', () => {
