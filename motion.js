@@ -157,12 +157,19 @@ function ensureFlowView(el, suffix) {
     view.setAttribute('aria-hidden', 'true')
     el.replaceChildren(sr, view, ...keep)
   }
-  if (suffix && !el.querySelector(':scope > small') && !view.querySelector('.flow-suffix')) {
-    const mark = el.ownerDocument.createElement('span')
+  // The suffix is a sibling of flow-view, not a child. Painting repeatedly
+  // must reuse that one node, including when the rolling digits change width.
+  const small = el.querySelector(':scope > small')
+  const marks = [...el.querySelectorAll(':scope > .flow-suffix')]
+  if (suffix && !small) {
+    const mark = marks.shift() || el.ownerDocument.createElement('span')
     mark.className = 'flow-suffix'
+    mark.setAttribute('aria-hidden', 'true')
     mark.textContent = suffix
-    view.after(mark)
+    if (!mark.parentNode) view.after(mark)
   }
+  for (const mark of marks) mark.remove()
+  if (small && suffix) small.setAttribute('aria-hidden', 'true')
   return view
 }
 
@@ -172,6 +179,7 @@ function paintDigits(el, value, spec, reduced) {
     el.classList?.add('flow')
     const small = el.querySelector?.(':scope > small')
     if (small && el.ownerDocument) {
+      small.removeAttribute('aria-hidden')
       el.replaceChildren(el.ownerDocument.createTextNode(formatFlowValue(value, { ...spec, suffix: '' })), small)
     } else el.textContent = label
     return

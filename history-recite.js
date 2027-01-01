@@ -1,8 +1,8 @@
-import { escapeHtml as e } from './domain.js?v=20270101-15'
-import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-15'
-import { icon } from './icons.js?v=20270101-15'
-import { timeLeft } from './quiz.js?v=20270101-15'
-import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-15'
+import { escapeHtml as e } from './domain.js?v=20270101-16'
+import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-16'
+import { icon } from './icons.js?v=20270101-16'
+import { timeLeft } from './quiz.js?v=20270101-16'
+import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-16'
 export { HISTORY_CHAPTERS, HISTORY_QUESTIONS }
 export const HISTORY_SOURCE = 'files/c4c2a22500cff5760b4faf4908a571d4bb12f0a327b6d70c9fc1785d0591cbb5.pdf'
 export const HISTORY_LINK = '<a class="flash-link history-recite-link" href="#history-recite">大题背诵 <span>本学期 · 25 题</span></a>'
