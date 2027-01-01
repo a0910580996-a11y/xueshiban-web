@@ -1,13 +1,13 @@
-import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-7'
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-7'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-7'
-import { icon } from './icons.js?v=20270101-7'
-import { translationLink } from './translation.js?v=20270101-7'
-import { sidebarTitle } from './sidebar.js?v=20270101-7'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, historyChapterOf, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-7'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-7'
-import { formatRich } from './math.js?v=20270101-7'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-7'
+import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-8'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-8'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-8'
+import { icon } from './icons.js?v=20270101-8'
+import { translationLink } from './translation.js?v=20270101-8'
+import { sidebarTitle } from './sidebar.js?v=20270101-8'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, historyChapterOf, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, mainlineOnly } from './quiz.js?v=20270101-8'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-8'
+import { formatRich } from './math.js?v=20270101-8'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-8'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
@@ -897,16 +897,6 @@ function restartShortcut(action, label, keyboard = true) {
   return `<button type="button" class="button button--ghost button--small quiz-restart" ${keyboard ? 'aria-keyshortcuts="Shift+R" title="快捷键 Shift+R" ' : ''}data-action="${action}">${icon('refresh')}${label}</button>`
 }
 
-function variantBar(scope) {
-  if (!scope.course.openPractice || scope.session?.mode) return ''
-  if (scope.variants) {
-    return `<div class="quiz-variant-bar"><span>变式题目</span><button type="button" class="button button--secondary button--small" data-action="quiz-variants-back">返回主线</button></div>`
-  }
-  const list = variantsOf(scope.course, scope.id)
-  if (!list.length) return ''
-  return `<div class="quiz-variant-bar"><button type="button" class="button button--secondary button--small" data-action="quiz-variants" data-value="${e(scope.id)}">变式题目 · ${list.length}</button></div>`
-}
-
 function openQuestion(scope, stats) {
   const { course, file, session, id, order, memorize } = scope
   const item = quizItem(course, id)
@@ -937,7 +927,6 @@ function openQuestion(scope, stats) {
     ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已看解析')}
     <p class="quiz-type"><span class="tag" data-quiz-type="open">${e(item.qtype || '练习')}</span>${reveal ? '' : mistakeMark(scope, false)}</p>
     <h2 tabindex="-1">${formatRich(item.stem)}</h2>
-    ${variantBar(scope)}
     ${answerToggle}
     ${reason}
     <div class="quiz-actions">
@@ -1016,7 +1005,6 @@ function quizQuestion(scope, stats) {
     ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已答题数')}
     <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${formatRich(item.stem)}</h2>
-    ${variantBar(scope)}
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
     ${listening ? '<p class="english-audio-note">原音频：<a href="files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip" download>下载课程资料包</a></p>' : (contextPanel + (!reveal ? passageView : ''))}
     <div class="quiz-options${item.questionType === 'cloze' || item.questionType === 'matching' ? ' quiz-options--bank' : ''}" role="group" aria-label="${typeLabel}">${options}</div>

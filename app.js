@@ -1,18 +1,18 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-7'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-7'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-7'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-7'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints, variantsOf } from './quiz.js?v=20270101-7'
-import { icon } from './icons.js?v=20270101-7'
-import { renderAdmin } from './admin.js?v=20270101-7'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-7'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-8'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-8'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-8'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-8'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-8'
+import { icon } from './icons.js?v=20270101-8'
+import { renderAdmin } from './admin.js?v=20270101-8'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-8'
 
-import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-7'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-7'
-import { createSidebarController } from './sidebar.js?v=20270101-7'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-7'
-import { checkFreshness } from './freshness.js?v=20270101-7'
-import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-7'
+import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-8'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-8'
+import { createSidebarController } from './sidebar.js?v=20270101-8'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-8'
+import { checkFreshness } from './freshness.js?v=20270101-8'
+import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-8'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -491,7 +491,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20270101-7', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20270101-8', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -506,7 +506,8 @@ async function loadQuiz() {
     const historyMigrated = migrateHistoryQuiz(quizCatalog, quiz)
     const chapterMigrated = migrateHistoryChapters(quizCatalog, quiz)
     const orderMigrated = migrateHistoryReviewOrder(quizCatalog, quiz)
-    if (historyMigrated || chapterMigrated || orderMigrated) storage.write('quiz-v1', quiz)
+    const mathMerged = migrateMathMerged(quizCatalog, quiz)
+    if (historyMigrated || chapterMigrated || orderMigrated || mathMerged) storage.write('quiz-v1', quiz)
     migrateHistoryNotes(quizCatalog.find(course => course.id === 'gangyao'))
   }
   if (section !== 'quiz') return
@@ -757,13 +758,6 @@ function quizAction(action, value) {
     quiz.variants = ''
     const parent = parentChapterId(course, scope.file, value)
     quiz.expanded = parent ? [parent] : []
-    blockReview = ''
-  } else if (action === 'quiz-variants' && variantsOf(course, value).length) {
-    quiz.variants = value
-    quiz.memorize = false
-    blockReview = ''
-  } else if (action === 'quiz-variants-back') {
-    quiz.variants = ''
     blockReview = ''
   } else if (action === 'quiz-fold') {
     const open = new Set(Array.isArray(quiz.expanded) ? quiz.expanded : scope.expanded || [])
