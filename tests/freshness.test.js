@@ -21,7 +21,7 @@ test('version.json 与 index.html、APP_VERSION 使用同一个发版号', () =>
   assert.equal(new Set(tokens).size, 1)
   assert.equal(versionFile.version, tokens[0])
   assert.equal(APP_VERSION, tokens[0])
-  assert.equal(APP_VERSION, '20270101-13')
+  assert.equal(APP_VERSION, '20270101-14')
 })
 
 test('线上版本与当前运行版本一致时不跳转', async () => {
