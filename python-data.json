@@ -651,7 +651,7 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "dicBoys = {\"江苏\":8, \"浙江\":5, \"山东\":5, \"安徽\":4, \"福建\":2}\ndicGirls = {\"江苏\":4, \"浙江\":2, \"吉林\":1}\n\ndic = dicBoys.copy()\nfor k, v in dicGirls.items():\n    dic[k] = dic.get(k, 0) + v\n\nprint(dic)",
+      "reference": "dicBoys = {\"江苏\": 8, \"浙江\": 5, \"山东\": 5, \"安徽\": 4, \"福建\": 2}\ndicGirls = {\"江苏\": 4, \"浙江\": 2, \"吉林\": 1}\n\ndic = dicBoys.copy()\nfor k, v in dicGirls.items():\n    dic[k] = dic.get(k, 0) + v\n\nprint(dic)",
       "newPoints": "字典、get、合并计数",
       "teach": [
         "⟦字典⟧ 用键找值。省份是键，人数是值。",
@@ -721,7 +721,7 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "dicStus = {\"张三\":(\"男\", 18), \"李四\":(\"女\", 19), \"王二\":(\"女\", 20), \"赵六\":(\"男\", 18), \"丁克\":(\"女\", 19), \"程一\":(\"女\", 17)}\n\ncnts = {}\nnames = []\n\nfor k, v in dicStus.items():\n    cnts[v[0]] = cnts.get(v[0], 0) + 1\n    if v[1] > 18:\n        names.append(k)\n\nprint(f\"女生共有{cnts['女']}名，男生共有{cnts['男']}名\")\nprint(\"其中年龄超过18岁的学生有：\")\nprint(names)",
+      "reference": "dicStus = {\"张三\": (\"男\", 18), \"李四\": (\"女\", 19), \"王二\": (\"女\", 20), \"赵六\": (\"男\", 18), \"丁克\": (\"女\", 19), \"程一\": (\"女\", 17)}\n\ncnts = {}\nnames = []\n\nfor k, v in dicStus.items():\n    cnts[v[0]] = cnts.get(v[0], 0) + 1\n    if v[1] > 18:\n        names.append(k)\n\nprint(f\"女生共有{cnts['女']}名，男生共有{cnts['男']}名\")\nprint(\"其中年龄超过18岁的学生有：\")\nprint(names)",
       "newPoints": "字典嵌套元组、按条件收集名单",
       "teach": [
         "字典的值可以是 ⟦元组⟧，例如 (\"女\", 19)。姓名是键。",
@@ -744,7 +744,7 @@
       "sampleInputs": [
         "hello"
       ],
-      "reference": "s = input(\"请任意输入若干个字符：\")\nd = {}\nfor ch in s:\n    d[ch] = d.get(ch, 0) + 1\nprint(\"字符串中每个字符出现的次数：\")\nd_order = sorted(d.items(), key=lambda x:x[1], reverse=True)\nfor ch, n in d_order:\n    print('\"', ch, '\"', \":\", n)",
+      "reference": "s = input(\"请任意输入若干个字符：\")\nd = {}\nfor ch in s:\n    d[ch] = d.get(ch, 0) + 1\nprint(\"字符串中每个字符出现的次数：\")\nd_order = sorted(d.items(), key=lambda x: x[1], reverse=True)\nfor ch, n in d_order:\n    print('\"', ch, '\"', \":\", n)",
       "newPoints": "字典计数、按值排序",
       "teach": [
         "⟦用字典统计次数⟧，并且题目明确要求使用字典。",
@@ -902,7 +902,7 @@
         }
       ],
       "sampleInputs": [],
-      "reference": "from string import punctuation\ndef gettext():\n    with open(r\"D:\\ihad.txt\", \"r\") as f:\n        txt = f.read()\n    for ch in punctuation:\n        txt = txt.replace(ch, \" \")\n    return txt\n\nihadtxt = gettext()\nwords = ihadtxt.split()\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\nexcludes = {\"the\", \"of\", \"to\", \"and\", \"a\", \"be\"}\nfor word in excludes:\n    del(counts[word])\nres = sorted(counts.items(), key=lambda x:x[1], reverse=True)\nfor i in range(10):\n    word, count = res[i]\n    print(f\"{word:<10}{count:>5}\")",
+      "reference": "from string import punctuation\ndef gettext():\n    with open(r\"D:\\ihad.txt\", \"r\") as f:\n        txt = f.read()\n    for ch in punctuation:\n        txt = txt.replace(ch, \" \")\n    return txt\n\nihadtxt = gettext()\nwords = ihadtxt.split()\ncounts = {}\nfor word in words:\n    counts[word] = counts.get(word, 0) + 1\nexcludes = {\"the\", \"of\", \"to\", \"and\", \"a\", \"be\"}\nfor word in excludes:\n    del(counts[word])\nres = sorted(counts.items(), key=lambda x: x[1], reverse=True)\nfor i in range(10):\n    word, count = res[i]\n    print(f\"{word:<10}{count:>5}\")",
       "newPoints": "读文件、去掉标点、字典计数后排序",
       "teach": [
         "⟦open 读文件⟧。路径继续写 D:\\ihad.txt。模拟卷 P 中对应文件是 D:\\P\\ihad.txt，练习环境里这两个路径都能读到同一份文本。",
@@ -951,7 +951,7 @@
       "stem": "文本文件D:\\file1.txt 中有 n 行，每行为一个整数，编写程序读取 file1.txt中的数据，按照从小到大的顺序排列后保存到D:\\file2.txt文本文件中。",
       "needOpen": true,
       "sampleInputs": [],
-      "reference": "with open(r'D:\\file1.txt', 'r') as f:\n    list1 = f.readlines()\nlist2 = sorted(list(map(lambda x:int(x.strip()), list1)))\nlist3 = list(map(lambda x:str(x) + '\\n', list2))\nwith open(r'D:\\file2.txt', 'w') as f:\n    for s in list3:\n        f.write(s)",
+      "reference": "with open(r'D:\\file1.txt', 'r') as f:\n    list1 = f.readlines()\nlist2 = sorted(list(map(lambda x: int(x.strip()), list1)))\nlist3 = list(map(lambda x: str(x) + '\\n', list2))\nwith open(r'D:\\file2.txt', 'w') as f:\n    for s in list3:\n        f.write(s)",
       "newPoints": "readlines、写文件、排序",
       "teach": [
         "⟦读文件和写文件⟧。file1.txt 每行一个整数，读进来时还是文字，要先变成 int 才能按数值排序。",
