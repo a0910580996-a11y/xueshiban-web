@@ -1,12 +1,14 @@
-import { escapeHtml as e } from './domain.js?v=20270101-12'
-import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-12'
-import { icon } from './icons.js?v=20270101-12'
-import { timeLeft } from './quiz.js?v=20270101-12'
-import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-12'
+import { escapeHtml as e } from './domain.js?v=20270101-13'
+import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-13'
+import { icon } from './icons.js?v=20270101-13'
+import { timeLeft } from './quiz.js?v=20270101-13'
+import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-13'
 export { HISTORY_CHAPTERS, HISTORY_QUESTIONS }
 export const HISTORY_SOURCE = 'files/c4c2a22500cff5760b4faf4908a571d4bb12f0a327b6d70c9fc1785d0591cbb5.pdf'
 export const HISTORY_LINK = '<a class="flash-link history-recite-link" href="#history-recite">大题背诵 <span>本学期 · 25 题</span></a>'
 export const RATINGS = { mastered:'已掌握', unsure:'不熟悉', missed:'没记住' }
+const RATING_FILTERS = { all:'全部熟悉度', retry:'待巩固', missed:RATINGS.missed, unsure:RATINGS.unsure, mastered:RATINGS.mastered, unrated:'未自评' }
+const exactRating = filter => ['missed','unsure','mastered','unrated'].includes(filter)
 const byId = id => HISTORY_QUESTIONS.find(q => q.id === id)
 const points = q => q.sections.flatMap(s=>s.points)
 const bounded = (n,min,max,fallback) => Number.isFinite(Number(n)) ? Math.max(min,Math.min(max,Math.round(Number(n)))) : fallback
@@ -17,13 +19,13 @@ export function historyState(saved) {
   const cursors = Object.fromEntries(Object.entries(saved?.cursors || {}).filter(([key,id])=>typeof key==='string'&&byId(id)))
   const exam = saved?.exam
   const ids = Array.isArray(exam?.ids) ? [...new Set(exam.ids.filter(id=>byId(id)))] : []
-  return { mode, chapter, filter: saved?.filter==='retry'?'retry':'all', ratings,cursors,cues:Boolean(saved?.cues),retryIds:Array.isArray(saved?.retryIds)?saved.retryIds.filter(id=>byId(id)):[],
+  return { mode, chapter, filter: Object.hasOwn(RATING_FILTERS,saved?.filter)?saved.filter:'all', ratings,cursors,cues:Boolean(saved?.cues),retryIds:Array.isArray(saved?.retryIds)?saved.retryIds.filter(id=>byId(id)):[],
     exam: ids.length && Number.isFinite(exam.deadline) ? {ids, deadline:exam.deadline, finished:Boolean(exam.finished),
       index:bounded(exam.index,0,ids.length-1,0), answers:Object.fromEntries(ids.map(id=>[id,typeof exam.answers?.[id]==='string'?exam.answers[id]:''])),
       checks:Object.fromEntries(ids.map(id=>[id,Array.from({length:points(byId(id)).length},(_,i)=>Boolean(exam.checks?.[id]?.[i]))]))} : null }
 }
 export function historyScope(s) {
-  return HISTORY_QUESTIONS.filter(q=>(!s.chapter || q.chapter===s.chapter)&&(s.filter!=='retry'||s.retryIds.includes(q.id)))
+  return HISTORY_QUESTIONS.filter(q=>(!s.chapter || q.chapter===s.chapter)&&(s.filter==='retry'?s.retryIds.includes(q.id):s.filter==='unrated'?!s.ratings[q.id]:exactRating(s.filter)?s.ratings[q.id]===s.filter:true))
 }
 const cursorKey = s => s.mode+':'+s.chapter+':'+s.filter
 export function historyQuestion(s) {
@@ -41,10 +43,31 @@ export function historyMove(s,step) {
   const i=list.indexOf(historyQuestion(s)?.id)
   if(list.length) historySelect(s,list[Math.max(0,Math.min(list.length-1,i+step))])
 }
+export function historyAnswerVisible(s,view={}) {
+  return s.mode!=='exam' && (view.expanded ?? (s.mode==='memorize'))
+}
+export function historyRetryIds(s) {
+  return HISTORY_QUESTIONS.filter(q=>(!s.chapter||q.chapter===s.chapter)&&['unsure','missed'].includes(s.ratings[q.id])).map(q=>q.id)
+}
+export function historySetFilter(s,filter) {
+  s.filter=Object.hasOwn(RATING_FILTERS,filter)?filter:'all'
+  s.retryIds=s.filter==='retry'?historyRetryIds(s):[]
+}
+export function historyRatingCount(s,filter) {
+  const qs=HISTORY_QUESTIONS.filter(q=>!s.chapter||q.chapter===s.chapter)
+  if(filter==='all')return qs.length
+  if(filter==='retry')return historyRetryIds(s).length
+  return qs.filter(q=>filter==='unrated'?!s.ratings[q.id]:s.ratings[q.id]===filter).length
+}
 export function historyRate(s,rating) {
   const q=historyQuestion(s)
-  if(!q || s.mode!=='practice' || !Object.hasOwn(RATINGS,rating)) return false
+  if(!q || s.mode==='exam' || !Object.hasOwn(RATINGS,rating)) return false
+  const index=historyScope(s).findIndex(x=>x.id===q.id)
   s.ratings[q.id]=rating
+  if(exactRating(s.filter)&&!historyScope(s).some(x=>x.id===q.id)){
+    const remaining=historyScope(s)
+    if(remaining.length)historySelect(s,remaining[Math.min(index,remaining.length-1)].id)
+  }
   return true
 }
 export function historyRestart(s) {
@@ -78,9 +101,10 @@ function modes(s){return `<div class="quiz-modes history-modes" role="group" ari
 function chapterPicker(s){
   const chapterName=s.chapter?HISTORY_CHAPTERS[s.chapter-1]:'全部章节'
   const body=[0,1,2,3,4,5,6,7].map(i=>{const [a,b]=progress(s,i);return filterOption({action:'history-chapter',value:i,label:i?HISTORY_CHAPTERS[i-1]:'全部章节',count:a+'/'+b,selected:s.chapter===i,symbol:i?'layers':'library'})}).join('')
-  const groups=filterGroup({label:'按章节分类',symbol:'layers',current:chapterName,body})
+  const ratingGroup=s.mode==='exam'?'':filterGroup({label:'按熟悉度分类',symbol:'check',current:RATING_FILTERS[s.filter],body:Object.entries(RATING_FILTERS).map(([key,label])=>filterOption({action:'history-filter',value:key,label,count:historyRatingCount(s,key)+' 题',selected:s.filter===key,extra:'data-rating-filter="'+key+'"'})).join('')})
+  const groups=filterGroup({label:'按章节分类',symbol:'layers',current:chapterName,body})+ratingGroup
   const count=(s.mode==='exam'?HISTORY_QUESTIONS.filter(q=>!s.chapter||q.chapter===s.chapter):historyScope(s)).length
-  return studyFilter({chips:['近代史纲要',chapterName,'大题'],count:count+' 题',groups,resetAction:'history-clear-filters',shortcuts:`<a class="study-filter-shortcut" href="${HISTORY_SOURCE}" target="_blank" rel="noopener">${icon('file')}原版 PDF</a>`})
+  return studyFilter({chips:['近代史纲要',chapterName,'大题',s.mode==='exam'?'':RATING_FILTERS[s.filter]],count:count+' 题',groups,resetAction:'history-clear-filters',shortcuts:`<a class="study-filter-shortcut" href="${HISTORY_SOURCE}" target="_blank" rel="noopener">${icon('file')}原版 PDF</a>`})
 }
 function navigation(s,qs,q){
   const i=qs.findIndex(x=>x.id===q.id)
@@ -90,14 +114,14 @@ function navigation(s,qs,q){
 export function historyView(s,view={}) {
   const q=historyQuestion(s), exam=s.mode==='exam', run=s.exam, qs=exam&&run?run.ids.map(byId):historyScope(s)
   const [mastered,total]=progress(s,s.chapter)
-  const retry=HISTORY_QUESTIONS.filter(x=>(!s.chapter||x.chapter===s.chapter)&&['unsure','missed'].includes(s.ratings[x.id])).length
-  const controls=!exam?`<div class="history-controls"><span>${mastered} / ${total} 已掌握 · ${retry} 待巩固</span><div>${btn('filter',s.filter==='retry'?'查看全部':'只练不熟悉 '+retry,s.filter==='retry'?'all':'retry',s.filter==='all'&&!retry?'disabled':'')}${btn('restart','从头重练')}</div></div>`:''
+  const retry=historyRetryIds(s).length
+  const controls=!exam?`<div class="history-controls"><span>${mastered} / ${total} 已掌握 · ${retry} 待巩固</span><div>${btn('filter',s.filter==='retry'?'查看全部':'只练不熟悉 '+retry,s.filter==='retry'?'all':'retry',s.filter!=='retry'&&!retry?'disabled':'')}${btn('restart','从头重练')}</div></div>`:''
   let body=''
   if(exam&&!run){
     const len=HISTORY_QUESTIONS.filter(x=>!s.chapter||x.chapter===s.chapter).length
     body=`<form class="quiz-card quiz-setup history-exam-setup" id="history-exam-setup"><h2>大题随机模拟</h2><p>从当前章节范围随机抽题，不重复。限时键盘作答，交卷后对照原参考答案逐点自评，不按字数或关键词自动判分。</p><label>抽取题数 <input type="number" name="count" min="1" max="${len}" value="${Math.min(3,len)}" required> 道</label><label>考试限时 <input type="number" name="minutes" min="1" max="180" value="30" required> 分钟</label><button class="button button--primary" type="submit">开始模拟考试 ${icon('chevron-right')}</button></form>`
   }else if(!q){
-    body=`<section class="quiz-card"><h2>${s.filter==='retry'?'本范围没有待巩固题':'本范围暂无题目'}</h2><p class="quiz-note">继续复习可返回全部题目。</p>${btn('filter','返回全部题目','all')}</section>`
+    body=`<section class="quiz-card"><h2>${s.filter==='retry'?'本范围没有待巩固题':exactRating(s.filter)?'本范围暂无「'+RATING_FILTERS[s.filter]+'」题目':'本范围暂无题目'}</h2><p class="quiz-note">继续复习可返回全部题目。</p>${btn('filter','返回全部题目','all')}</section>`
   }else{
     const rated=s.ratings[q.id]
     const head=`<div class="history-question-header"><span class="quiz-note">第 ${q.chapter} 章 · 第 ${q.number} 题 ${!exam&&rated?' · '+RATINGS[rated]:''}</span>${!exam?`<a class="link history-source-link" href="${HISTORY_SOURCE}#page=${q.page}" target="_blank" rel="noopener">原资料第 ${q.page} 页</a>`:''}</div><h2 class="history-question-title">${e(q.question)}</h2>`
@@ -109,11 +133,11 @@ export function historyView(s,view={}) {
       content=run.finished?`<div class="history-exam-summary"><strong>已交卷 · ${answered} / ${run.ids.length} 道已作答</strong><span id="history-check-count">已自评覆盖 ${checked} / ${pointTotal} 个参考要点（非考试分数）</span>${btn('new-exam','再模拟一次')}</div><section class="history-your-answer"><h3>你的答案</h3><p>${e(run.answers[q.id]||'（未作答）')}</p></section><div class="history-reference-head"><h3>参考答案 · 自评要点</h3><p class="quiz-note">表述可不同，意思正确、要点完整即可。</p></div>${reference(q,{checks:run.checks[q.id],exam:true})}`:
         `<div class="history-exam-summary"><strong id="history-timer">${timeLeft(run.deadline)}</strong><span id="history-answered">已作答 ${answered} / ${run.ids.length} 道</span>${primary('finish','交卷')}</div><label class="history-answer-label" for="history-answer">你的答案（自动保存）</label><textarea id="history-answer" rows="9" placeholder="输入你回忆出的答案…">${e(run.answers[q.id])}</textarea><p class="quiz-note">交卷后才显示参考答案与自评要点。离开页面仍计时。</p>`
     }else{
-      const show=view.expanded ?? (s.mode==='memorize')
+      const show=historyAnswerVisible(s,view)
       const actionLabel=show?'收起答案':'展开答案'
       content=`<div class="history-reference-head"><div><h3>参考答案</h3>${show?'<p class="quiz-note">黄色高亮＝关键词</p>':''}</div>${btn('toggle',actionLabel,'',`aria-expanded="${show}"`)}</div>
       ${show?reference(q):''}
-      ${show&&s.mode==='practice'?`<div class="history-rating"><p>这道题你掌握了多少？</p><div>${Object.entries(RATINGS).map(([k,label])=>`<button type="button" class="button button--secondary" data-action="history-rate" data-value="${k}" data-rating="${k}" aria-pressed="${rated===k}">${label}</button>`).join('')}</div></div>`:''}`
+      ${show?`<div class="history-rating" role="group" aria-label="熟悉度自评"><p>这道题掌握得怎么样？</p><div>${['missed','unsure','mastered'].map(k=>`<button type="button" class="button button--secondary" data-action="history-rate" data-value="${k}" data-rating="${k}" aria-pressed="${rated===k}"><span class="history-rating-dot" aria-hidden="true"></span>${RATINGS[k]}</button>`).join('')}</div></div>`:''}`
     }
     body=`<article class="quiz-card quiz-question history-question">${head}${content}${navigation(s,qs,q)}</article>`
   }
