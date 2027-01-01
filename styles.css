@@ -2067,34 +2067,42 @@ body[data-section="translation"] .class-switch { display: none; }
 .history-dots { display:flex; flex-wrap:wrap; gap:7px; }
 /* The same palette tokens as the rest of the study board. Keep all hit targets square
    and use grid centering rather than inheriting the left-aligned button reset. */
+/* Question tiles use one calm blue gradient instead of chapter-by-chapter rainbow. */
 .history-dot {
-  --dot-bg: color-mix(in srgb, var(--tone, var(--brand)) 10%, var(--surface));
-  --dot-ink: color-mix(in srgb, var(--tone, var(--brand)) 75%, var(--ink));
-  --dot-border: color-mix(in srgb, var(--tone, var(--brand)) 30%, var(--line));
+  --dot-bg: color-mix(in srgb, var(--hue-blue) 9%, var(--surface));
+  --dot-ink: var(--brand-strong);
+  --dot-border: color-mix(in srgb, var(--hue-blue) 36%, var(--line));
   display: grid; place-items: center; text-align: center; padding: 0;
   width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex: 0 0 44px;
   line-height: 1; font: 600 14px/1 var(--font-sans, sans-serif); font-variant-numeric: tabular-nums;
-  border: 1px solid var(--dot-border); border-radius: 10px;
-  background: var(--dot-bg); color: var(--dot-ink); cursor: pointer;
+  border: 1px solid var(--dot-border); border-radius: 10px; position:relative;
+  background: linear-gradient(145deg,color-mix(in srgb,var(--hue-blue) 17%,var(--surface)),var(--dot-bg));
+  color: var(--dot-ink); cursor: pointer;
+}
+.history-dot[aria-pressed=true] {
+  background: linear-gradient(145deg,var(--brand),color-mix(in srgb,var(--brand) 82%,#084aa1));
+  border-color:var(--brand);color:var(--brand-ink);font-weight:700;box-shadow:var(--shadow-1);
 }
 :root[data-palette="classic"] .history-dot {
   --dot-bg: var(--surface); --dot-ink: var(--ink); --dot-border: var(--line-2);
-  font-weight: 500;
+  background:var(--dot-bg);color:var(--dot-ink);font-weight:500;
 }
-.history-recite .history-dot[data-rating=mastered] { --dot-bg: var(--tone-green-soft); --dot-ink: var(--tone-green); --dot-border: color-mix(in srgb, var(--tone-green) 45%, var(--line)); }
-.history-recite .history-dot[data-rating=unsure] { --dot-bg: var(--hue-amber-soft); --dot-ink: var(--hue-amber); --dot-border: color-mix(in srgb, var(--hue-amber) 45%, var(--line)); }
-.history-recite .history-dot[data-rating=missed] { --dot-bg: var(--hue-coral-soft); --dot-ink: var(--danger); --dot-border: color-mix(in srgb, var(--danger) 45%, var(--line)); }
-.history-recite .history-dot[data-rating=answered] { --dot-bg: var(--brand-soft); --dot-ink: var(--brand-strong); --dot-border: var(--brand); }
+:root[data-palette="classic"] .history-dot[aria-pressed=true] {
+  background:var(--brand-soft);border-color:var(--brand);color:var(--brand-strong);
+  outline:1px solid var(--brand);outline-offset:2px;font-weight:700;
+}
+/* Small status marks, rather than conflicting background colors, keep the blue family intact. */
+.history-dot[data-rating]:not([data-rating=""])::after {
+  content:"";position:absolute;right:4px;top:4px;width:6px;height:6px;border-radius:50%;
+  background:var(--brand);box-shadow:0 0 0 1px var(--surface);
+}
+.history-dot[data-rating=mastered]::after { background:var(--tone-green); }
+.history-dot[data-rating=unsure]::after { background:var(--hue-amber); }
+.history-dot[data-rating=missed]::after { background:var(--danger); }
+.history-dot[data-rating=answered]::after { background:var(--brand); }
 .history-rating [data-rating=mastered][aria-pressed=true] { color: var(--tone-green); background: var(--tone-green-soft); border-color: var(--tone-green); }
 .history-rating [data-rating=unsure][aria-pressed=true] { color: var(--hue-amber); background: var(--hue-amber-soft); border-color: var(--hue-amber); }
 .history-rating [data-rating=missed][aria-pressed=true] { color: var(--danger); background: var(--hue-coral-soft); border-color: var(--danger); }
-.history-dot[aria-pressed=true] {
-  border: 2px solid transparent; background: linear-gradient(var(--dot-bg),var(--dot-bg)) padding-box,var(--iri) border-box;
-  font-weight: 700; outline: 0; box-shadow: var(--shadow-1);
-}
-:root[data-palette="classic"] .history-dot[aria-pressed=true] {
-  background: var(--dot-bg); border-color: var(--brand); outline: 1px solid var(--brand); outline-offset: 2px;
-}
 .history-dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media (hover:hover) { .history-dot:hover { box-shadow: inset 0 0 0 1px var(--dot-border); } }
 .history-rating,.history-your-answer,.history-exam-summary { padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); }
