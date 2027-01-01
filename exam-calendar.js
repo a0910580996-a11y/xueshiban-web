@@ -1,4 +1,4 @@
-import { shanghaiDate } from './domain.js?v=20270101-11'
+import { shanghaiDate } from './domain.js?v=20270101-12'
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 const EXAM_SHORT = {

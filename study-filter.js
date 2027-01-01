@@ -1,5 +1,5 @@
-import { escapeHtml as e } from './domain.js?v=20270101-11'
-import { icon } from './icons.js?v=20270101-11'
+import { escapeHtml as e } from './domain.js?v=20270101-12'
+import { icon } from './icons.js?v=20270101-12'
 
 // A real, temporarily opened menu. The list is never in the document flow;
 // the same disclosure works with tap, mouse and native keyboard activation.

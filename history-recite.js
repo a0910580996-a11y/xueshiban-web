@@ -1,8 +1,8 @@
-import { escapeHtml as e } from './domain.js?v=20270101-11'
-import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-11'
-import { icon } from './icons.js?v=20270101-11'
-import { timeLeft } from './quiz.js?v=20270101-11'
-import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-11'
+import { escapeHtml as e } from './domain.js?v=20270101-12'
+import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-12'
+import { icon } from './icons.js?v=20270101-12'
+import { timeLeft } from './quiz.js?v=20270101-12'
+import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-12'
 export { HISTORY_CHAPTERS, HISTORY_QUESTIONS }
 export const HISTORY_SOURCE = 'files/c4c2a22500cff5760b4faf4908a571d4bb12f0a327b6d70c9fc1785d0591cbb5.pdf'
 export const HISTORY_LINK = '<a class="flash-link history-recite-link" href="#history-recite">大题背诵 <span>本学期 · 25 题</span></a>'
@@ -68,7 +68,7 @@ function textRuns(p){return p.runs.map(([t,k])=>k==='yellow'?'<mark class="histo
 function progress(s,chapter=0){const qs=HISTORY_QUESTIONS.filter(q=>!chapter||q.chapter===chapter);return [qs.filter(q=>s.ratings[q.id]==='mastered').length,qs.length]}
 function reference(q,{checks,exam=false}={}){
   let n=0
-  return `<div class="history-reference" id="history-reference">${q.sections.map(section=>`<section class="history-group">${section.label?`<h3>${e(section.label)}</h3>`:''}
+  return `<div class="history-reference" id="history-reference">${q.sections.map(section=>`<section class="history-group">${section.label?`<h3><mark class="history-keyword">${e(section.label)}</mark></h3>`:''}
   ${section.points.map(p=>{
     const idx=n++
     return `<div class="history-point"><p class="history-full">${textRuns(p)}</p>${exam?`<label class="history-check"><input type="checkbox" data-history-check="${idx}" ${checks?.[idx]?'checked':''}> 我的答案覆盖此要点</label>`:''}</div>`
@@ -85,7 +85,7 @@ function chapterPicker(s){
 function navigation(s,qs,q){
   const i=qs.findIndex(x=>x.id===q.id)
   return `<div class="history-navigation"><div class="history-nav-row">${btn('prev','上一题','',(i<=0?'disabled ':'')+'aria-keyshortcuts="ArrowLeft" title="快捷键 ←"' )}<span class="quiz-note">${i+1} / ${qs.length}</span>${btn('next','下一题','',(i===qs.length-1?'disabled ':'')+'aria-keyshortcuts="ArrowRight" title="快捷键 →"' )}</div>
-  <div class="history-dots" role="group" aria-label="题号">${qs.map((x,j)=>`<button type="button" class="history-dot" data-tone="${x.chapter-1}" title="${e(x.question)}" data-action="history-jump" data-value="${x.id}" data-rating="${s.mode==='exam'?(s.exam.answers[x.id]?.trim()?'answered':''):s.ratings[x.id]||''}" aria-pressed="${x.id===q.id}" aria-label="第${j+1}题${s.mode!=='exam'&&s.ratings[x.id]?' '+RATINGS[s.ratings[x.id]]:''}">${j+1}</button>`).join('')}</div></div>`
+  <div class="history-dots" role="group" aria-label="题号">${qs.map((x,j)=>`<button type="button" class="history-dot" title="${e(x.question)}" data-action="history-jump" data-value="${x.id}" data-rating="${s.mode==='exam'?(s.exam.answers[x.id]?.trim()?'answered':''):s.ratings[x.id]||''}" aria-pressed="${x.id===q.id}" aria-label="第${j+1}题${s.mode!=='exam'&&s.ratings[x.id]?' '+RATINGS[s.ratings[x.id]]:''}">${j+1}</button>`).join('')}</div></div>`
 }
 export function historyView(s,view={}) {
   const q=historyQuestion(s), exam=s.mode==='exam', run=s.exam, qs=exam&&run?run.ids.map(byId):historyScope(s)
