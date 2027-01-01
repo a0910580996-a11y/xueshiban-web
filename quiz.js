@@ -117,6 +117,46 @@ function historyChapterSource(course, file) {
   return stable
 }
 
+// Order by question type first, then chapter and the editorially curated learning sequence.
+// The sequence ranks canonical questions, so preserving an answered alias never changes its
+// substantive position within the same chapter.
+function historyReviewSort(course, ids) {
+  if (!course.historyReviewOrder) return ids
+  const ranks = new Map(course.historyReviewOrder.map((id,index)=>[id,index]))
+  const type = id => isJudge(quizItem(course,id)) ? 2 : isMulti(quizItem(course,id)) ? 1 : 0
+  return [...ids].sort((a,b)=>type(a)-type(b) ||
+    Number(historyChapterOf(course,a))-Number(historyChapterOf(course,b)) ||
+    (ranks.get(questionId(course,a))??Infinity)-(ranks.get(questionId(course,b))??Infinity))
+}
+
+export function migrateHistoryReviewOrder(catalog,state) {
+  const course=catalog.find(c=>c.id==='gangyao')
+  if(!course?.historyReviewOrder || state.historyReviewOrderVersion===1) return false
+  function translate(fileId,chapter,at,answers,drafts) {
+    const file=course.files.find(f=>f.id===fileId)
+    const raw=historyChapterSource(course,file)
+    const old=historyDistinct(course,chapter?raw.filter(id=>historyChapterOf(course,id)===chapter):raw,answers,drafts)
+    const id=old[Math.max(0,Math.min(Number.isInteger(at)?at:0,old.length-1))]
+    const next=historyReviewSort(course,old)
+    return Math.max(0,next.indexOf(id))
+  }
+  for(const [key,record] of Object.entries(state.practice||{})) {
+    if(!key.startsWith('gangyao/')) continue
+    const fileId=key.split('/')[1]
+    for(const [posKey,value] of Object.entries(record.positions||{})) {
+      record.positions[posKey]=translate(fileId,posKey.split('|')[0],value,record.answers,record.drafts)
+    }
+  }
+  for(const [key,value] of Object.entries(state.memorizePositions||{})) {
+    if(!key.startsWith('gangyao/')) continue
+    const [,fileId,chapter]=key.split('/')
+    const record=state.practice?.['gangyao/'+fileId]
+    state.memorizePositions[key]=translate(fileId,chapter,value,record?.answers,record?.drafts)
+  }
+  state.historyReviewOrderVersion=1
+  return true
+}
+
 // Remap existing chapter/all-file cursors once when a question changes chapter, while
 // retaining the original slot answers, drafts, notes, mistakes and any active exam.
 export function migrateHistoryChapters(catalog, state) {
@@ -344,11 +384,11 @@ export function quizScope(catalog, state) {
   const chapter = file?.paper ? '' : state.chapter
   const qtype = course.openPractice ? (state.qtype || '') : ''
   const key = [course.id, file?.id || 'all'].join('/')
-  if (course.id === 'gangyao') { migrateHistoryQuiz(catalog, state); migrateHistoryChapters(catalog, state) }
+  if (course.id === 'gangyao') { migrateHistoryQuiz(catalog, state); migrateHistoryChapters(catalog, state); migrateHistoryReviewOrder(catalog,state) }
   const saved = state.practice[key]
   const history = course.id === 'gangyao'
   const source = history ? historyChapterSource(course, file) : file ? file.ids : allQuestions(course)
-  const reduce = raw => history ? historyDistinct(course, raw, saved?.answers, saved?.drafts) : raw
+  const reduce = raw => history ? historyReviewSort(course,historyDistinct(course, raw, saved?.answers, saved?.drafts)) : raw
   const ids = reduce(source)
   const scoped = outlineIds(course, chapter, file)
   const chapterIds = reduce(scoped ? source.filter(id => scoped.includes(id)) : chapter ? source.filter(id => history ? historyChapterOf(course,id) === chapter : id.startsWith(chapter + '-')) : source)

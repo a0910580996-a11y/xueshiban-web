@@ -2,7 +2,7 @@ import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=2027010
 import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-6'
 import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-6'
 import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-6'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints, variantsOf } from './quiz.js?v=20270101-6'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints, variantsOf } from './quiz.js?v=20270101-6'
 import { icon } from './icons.js?v=20270101-6'
 import { renderAdmin } from './admin.js?v=20270101-6'
 import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-6'
@@ -505,7 +505,8 @@ async function loadQuiz() {
     quiz.hiddenOpen ??= {}
     const historyMigrated = migrateHistoryQuiz(quizCatalog, quiz)
     const chapterMigrated = migrateHistoryChapters(quizCatalog, quiz)
-    if (historyMigrated || chapterMigrated) storage.write('quiz-v1', quiz)
+    const orderMigrated = migrateHistoryReviewOrder(quizCatalog, quiz)
+    if (historyMigrated || chapterMigrated || orderMigrated) storage.write('quiz-v1', quiz)
     migrateHistoryNotes(quizCatalog.find(course => course.id === 'gangyao'))
   }
   if (section !== 'quiz') return

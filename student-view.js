@@ -968,7 +968,7 @@ function quizQuestion(scope, stats) {
   const origin = file || course.files.find(group => group.ids.includes(id))
   const source = course.openPractice ? '' : course.id === 'english' || file?.paper || !course.chapters
     ? course.questions[id].ref || `${origin.label} · 第 ${origin.ids.indexOf(id) + 1} 题`
-    : course.id === 'gangyao' && historyChapterOf(course,id) !== chapter
+    : course.id === 'gangyao'
       ? `第 ${historyChapterOf(course,id)} 章 · 原资料题号 ${id}`
       : `第 ${chapter} ${course.id === 'xigai' ? '讲' : '章'} · 第 ${String(number).replace(/^m/, '')} 题`
   const options = item.options.map((value, index) => {
