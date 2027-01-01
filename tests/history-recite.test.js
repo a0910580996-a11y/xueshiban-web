@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {HISTORY_CHAPTERS,HISTORY_QUESTIONS,historyState,historyQuestion,historyScope,historyMove,historySelect,historyRate,historyRestart,historyView,historyStartExam,historyExpire} from '../history-recite.js'
+import {HISTORY_CHAPTERS,HISTORY_QUESTIONS,historyState,historyQuestion,historyScope,historyMove,historySelect,historyRate,historyAnswerVisible,historyRetryIds,historyRestart,historyView,historyStartExam,historyExpire} from '../history-recite.js'
 test('all 25 original questions across seven chapters and all structured point labels are present',()=>{
   assert.equal(HISTORY_CHAPTERS.length,7)
   assert.equal(HISTORY_QUESTIONS.length,25)
@@ -9,7 +9,7 @@ test('all 25 original questions across seven chapters and all structured point l
   const pts=HISTORY_QUESTIONS.flatMap(q=>q.sections.flatMap(s=>s.points))
   assert.equal(pts.length,111)
   assert.ok(pts.every(p=>p.label&&p.runs.length&&p.runs.every(x=>['','yellow','blue'].includes(x[1]))))
-  assert.deepEqual(HISTORY_QUESTIONS[0].sections[0].points.map(p=>p.label),['社会性质','社会主要矛盾','革命任务','社会经济与阶级结构'])
+  assert.deepEqual(HISTORY_QUESTIONS[0].sections[0].points.map(p=>p.label),['社会性质','社会主要矛盾','革命任务','自然经济与阶级变化'])
   assert.ok(pts.some(p=>p.runs.some(([t,k])=>k==='yellow'&&t.includes('半殖民地半封建'))))
 })
 test('practice hides all answers initially and toggles the whole reference without auto-jumping',()=>{
@@ -71,7 +71,7 @@ test('first question omits the requested extra sentence, retaining the two main 
  assert.match(q,/帝国主义和中华民族的矛盾（最主要矛盾）、封建主义和人民大众的矛盾。$/)
 })
 
-test('全部25题逐点具备原句中的结构性黄色标记，首题四个维度完整',()=>{
+test('全部25题逐点具备原句中的结构性黄色标记，首题前三个维度及第四点核心关键词完整',()=>{
  let count=0
  for(const q of HISTORY_QUESTIONS)for(const section of q.sections)for(const point of section.points){
    assert.ok(point.structureKeywords?.length,q.id)
@@ -86,6 +86,59 @@ test('全部25题逐点具备原句中的结构性黄色标记，首题四个维
  assert.equal(count,111)
  const s=historyState(null)
  const html=historyView(s)
- for(const term of ['社会性质','社会主要矛盾','革命任务','社会经济与阶级结构'])assert.match(html,new RegExp('<mark class="history-keyword">'+term+'</mark>'))
- assert.doesNotMatch(html,/记忆骨架|history-keyline/)
+ for(const term of ['社会性质','社会主要矛盾','革命任务','自然经济逐步解体','无产阶级','资产阶级'])assert.match(html,new RegExp('<mark class="history-keyword">'+term+'</mark>'))
+ assert.doesNotMatch(html,/记忆骨架|history-keyline|社会经济与阶级结构开始变动/)
+})
+
+test('默认背题和顺序练习共用三级自评，隐藏答案及模拟考不显示评级',()=>{
+ const s=historyState(null)
+ assert.equal(s.mode,'memorize')
+ assert.equal(historyAnswerVisible(s),true)
+ let html=historyView(s)
+ assert.match(html,/aria-label="熟悉度自评"/)
+ assert.deepEqual([...html.matchAll(/data-action="history-rate" data-value="([^"]+)"/g)].map(m=>m[1]),['missed','unsure','mastered'])
+ for(const v of ['missed','unsure','mastered']){
+   assert.equal(historyRate(s,v),true)
+   assert.equal(historyQuestion(s).id,'1-1')
+   assert.match(historyView(s),new RegExp('data-rating="'+v+'" aria-pressed="true"'))
+ }
+ assert.doesNotMatch(historyView(s,{expanded:false}),/data-action="history-rate"/)
+ assert.equal(historyAnswerVisible(s,{expanded:false}),false)
+ s.mode='practice'
+ assert.equal(historyAnswerVisible(s),false)
+ assert.doesNotMatch(historyView(s),/data-action="history-rate"/)
+ assert.match(historyView(s,{expanded:true}),/data-action="history-rate"/)
+ assert.equal(s.ratings['1-1'],'mastered')
+ s.mode='exam'
+ assert.equal(historyRate(s,'missed'),false)
+ assert.equal(historyAnswerVisible(s,{expanded:true}),false)
+ assert.doesNotMatch(historyView(s),/data-action="history-rate"/)
+})
+test('背题评级保留到刷新，待巩固筛选同一章节的两种等级并可继续复习',()=>{
+ let s=historyState({chapter:1,ratings:{'2-1':'unsure'}})
+ assert.equal(historyRetryIds(s).length,0)
+ historyRate(s,'missed')
+ historyMove(s,1);historyRate(s,'unsure')
+ historyMove(s,1);historyRate(s,'mastered')
+ assert.deepEqual(historyRetryIds(s),['1-1','1-2'])
+ assert.match(historyView(s),/只练不熟悉 2/)
+ s=historyState(JSON.parse(JSON.stringify(s)))
+ assert.deepEqual(s.ratings,{'1-1':'missed','1-2':'unsure','1-3':'mastered','2-1':'unsure'})
+ s.filter='retry';s.retryIds=historyRetryIds(s)
+ assert.equal(historyScope(s).length,2)
+ historyRate(s,'mastered')
+ assert.equal(historyQuestion(s).id,'1-1') // 不自动跳转，便于纠正自评
+ assert.deepEqual(historyRetryIds(s),['1-2'])
+ assert.equal(s.ratings['2-1'],'unsure')
+})
+test('首题第四点只删除指定总括语，保留两项实际变化',()=>{
+ const q=HISTORY_QUESTIONS[0].sections[0].points[3]
+ assert.equal(q.runs.map(x=>x[0]).join(''),'(4) 自给自足的自然经济逐步解体，近代无产阶级和资产阶级随后产生。')
+})
+test('点击入口和渲染共用可见性判定，不会因背题默认展开而丢失评级',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8')
+ assert.match(app,/action==='history-rate' && historyAnswerVisible\(s,historyReveal\) && q/)
+ assert.match(app,/if\(!historyRate\(s,value\)\)return/)
+ assert.match(app,/s\.retryIds=s\.filter==='retry'\?historyRetryIds\(s\):\[\]/)
 })
