@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-24T03:09:18.766659Z",
+  "updatedAt": "2027-01-01T06:54:00.000Z",
   "homeworks": [
     {
       "id": "4971ee73-4eac-402e-ba16-1b696a30a82e",
@@ -80,6 +80,26 @@
   ],
   "notices": [],
   "materials": [
+    {
+      "id": "material-c4c2a22500cff576",
+      "title": "本学期｜中国近现代史纲要大题背诵版（25题）",
+      "subject": "中国近现代史纲要",
+      "category": "review",
+      "period": "current",
+      "description": "2023年版教材第一至七章课后学习思考题，共25题，12页。蓝色底线为关键句，黄色高亮为关键词，供本学期背诵参考。",
+      "targetClasses": [
+        "all"
+      ],
+      "status": "published",
+      "attachments": [
+        {
+          "name": "中国近现代史纲要大题背诵版（2023版25题大字高亮）.pdf",
+          "url": "files/c4c2a22500cff5760b4faf4908a571d4bb12f0a327b6d70c9fc1785d0591cbb5.pdf",
+          "size": 1159382
+        }
+      ],
+      "updatedAt": "2027-01-01T06:54:00.000Z"
+    },
     {
       "id": "material-2614f71bf5123009",
       "title": "本学期｜概率论与数理统计习题及答案",
