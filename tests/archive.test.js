@@ -33,7 +33,7 @@ test('默认模式显示未考三科并选中 gangyao，不出现空白科目栏
   assert.match(html, /data-action="quiz-course" data-value="gangyao"/)
   assert.match(html, /data-action="quiz-course" data-value="probability"/)
   assert.match(html, /data-action="quiz-course" data-value="analysis"/)
-  assert.match(html, /aria-pressed="true">近代史纲要</)
+  assert.match(html, /data-value="gangyao" aria-pressed="true"/)
   assert.deepEqual(archivedButtons(html), [])
   assert.doesNotMatch(html, /<select/)
   assert.match(html, /aria-label="题目文件"/)

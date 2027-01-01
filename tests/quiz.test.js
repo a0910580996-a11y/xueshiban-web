@@ -697,8 +697,8 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
   for (const file of gangyao.files) assert.match(picker, new RegExp(file.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   assert.match(picker, /反对外国侵略的斗争/)
   assert.match(picker, /中国特色社会主义进入新时代/)
-  assert.match(picker, /<span>01<\/span><span class="quiz-chapter-name">反对外国侵略的斗争<\/span>/)
-  assert.match(picker, /<span>11<\/span><span class="quiz-chapter-name">中国特色社会主义进入新时代<\/span>/)
+  assert.match(picker, /第1章 · 反对外国侵略的斗争/)
+  assert.match(picker, /第11章 · 中国特色社会主义进入新时代/)
 
   const chapter = { ...initialQuiz(), course: 'gangyao', file: 'class-single', chapter: '1' }
   const chapterHtml = view(chapter)
