@@ -1,19 +1,19 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-9'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-9'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-9'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-9'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-9'
-import { icon } from './icons.js?v=20270101-9'
-import { renderAdmin } from './admin.js?v=20270101-9'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-9'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-10'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-10'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-10'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-10'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-10'
+import { icon } from './icons.js?v=20270101-10'
+import { renderAdmin } from './admin.js?v=20270101-10'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-10'
 
-import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-9'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-9'
-import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-9'
-import { createSidebarController } from './sidebar.js?v=20270101-9'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-9'
-import { checkFreshness } from './freshness.js?v=20270101-9'
-import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-9'
+import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-10'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-10'
+import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-10'
+import { createSidebarController } from './sidebar.js?v=20270101-10'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-10'
+import { checkFreshness } from './freshness.js?v=20270101-10'
+import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-10'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -456,7 +456,7 @@ let flipped = false
 let examTimer
 
 let historyStudy = historyState(storage.read('history-recite-v1', null))
-let historyReveal = {reveal:0,hints:0}
+let historyReveal = {}
 let historyRevealId = ''
 function saveHistory(){ storage.write('history-recite-v1',historyStudy) }
 function renderHistory(){
@@ -464,7 +464,7 @@ function renderHistory(){
   if(historyExpire(historyStudy)) saveHistory()
   const q=historyQuestion(historyStudy)
   const id=historyStudy.mode+':'+(q?.id||'')
-  if(id!==historyRevealId){historyReveal={reveal:0,hints:0};historyRevealId=id}
+  if(id!==historyRevealId){historyReveal={};historyRevealId=id}
   captureModeSlide(app)
   app.innerHTML=historyView(historyStudy,historyReveal)
   const card=app.querySelector('.history-question')
@@ -479,28 +479,25 @@ function renderHistory(){
   },500)
 }
 function historyAction(action,value){
-  const s=historyStudy, q=historyQuestion(s), total=q?.sections.flatMap(x=>x.points).length||0
+  const s=historyStudy, q=historyQuestion(s)
   if(action==='history-mode' && ['memorize','practice','exam'].includes(value)){
     if(s.mode===value)return
-    s.mode=value;historyReveal={reveal:0,hints:0}
+    s.mode=value;historyReveal={}
   }else if(action==='history-chapter'){
     if(s.mode==='exam'&&s.exam&&!s.exam.finished) return
-    s.chapter=Number(value);s.filter='all';historyReveal={reveal:0,hints:0}
+    s.chapter=Number(value);s.filter='all';historyReveal={}
   }else if(action==='history-filter'){
     s.filter=value==='retry'?'retry':'all';
     s.retryIds=s.filter==='retry'?Object.keys(s.ratings).filter(id=>['unsure','missed'].includes(s.ratings[id])):[];
-    historyReveal={reveal:0,hints:0}
+    historyReveal={}
   }else if(action==='history-restart'){
     if(!confirm('清空当前练习范围的掌握情况并从头开始？笔记和其他章节不受影响。'))return
-    historyRestart(s);historyReveal={reveal:0,hints:0}
-  }else if(action==='history-cues') s.cues=!s.cues
+    historyRestart(s);historyReveal={}
+  }else if(action==='history-toggle' && s.mode!=='exam') historyReveal.expanded=!(historyReveal.expanded ?? (s.mode==='memorize'))
   else if(action==='history-prev'||action==='history-next'||action==='history-jump'){
     if(action==='history-jump')historySelect(s,value)
     else historyMove(s,action==='history-prev'?-1:1)
-  }else if(action==='history-hint' && s.mode==='practice')historyReveal.hints=Math.min(total,Math.max(historyReveal.hints,historyReveal.reveal)+1)
-  else if(action==='history-reveal' && s.mode==='practice')historyReveal.reveal=Math.min(total,historyReveal.reveal+1)
-  else if(action==='history-all' && s.mode==='practice')historyReveal.reveal=total
-  else if(action==='history-rate' && historyReveal.reveal>=total && q){
+  }else if(action==='history-rate' && s.mode==='practice' && historyReveal.expanded && q){
     historyRate(s,value)
   }else if(action==='history-finish'&&s.exam&&!s.exam.finished){
     if(!confirm('确定交卷？交卷后可以逐点对照参考答案自评。'))return
@@ -565,7 +562,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20270101-9', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20270101-10', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {

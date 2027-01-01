@@ -1,6 +1,6 @@
-import { escapeHtml as e } from './domain.js?v=20270101-9'
-import { icon } from './icons.js?v=20270101-9'
-import { timeLeft } from './quiz.js?v=20270101-9'
+import { escapeHtml as e } from './domain.js?v=20270101-10'
+import { icon } from './icons.js?v=20270101-10'
+import { timeLeft } from './quiz.js?v=20270101-10'
 
 // 本学期老师原始《翻译.pdf》：两题，保留原参考译文，中文只补齐明显缺失的句末标点。
 export const TRANSLATION_SOURCE = 'files/c3923dfa180bb1815e0aca4186de2b4825729a084d491b5c2af18ed30f0010bf.pdf'
