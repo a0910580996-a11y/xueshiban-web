@@ -67,7 +67,7 @@ test('预览题库按章节和题型划分，答案与解析完整，且不含�
   assert.equal('choice-16' in probability.questions, false)
   assert.equal('sample-2' in probability.questions, false)
   assert.equal('sample-3' in probability.questions, false)
-  assert.equal(Object.keys(probability.questions).length, 68)
+  assert.equal(Object.keys(probability.questions).length, 79)
   assert.equal(must.filter(id => probability.questions[id].qtype === '选择').length, 16)
   assert.ok(probability.outlines.must.some(group => group.title === '第1章 随机事件与概率'))
   assert.ok(probability.outlines.must.some(group => group.title === '第2、3章 随机变量及其分布'))
@@ -94,7 +94,7 @@ test('预览题库按章节和题型划分，答案与解析完整，且不含�
 test('预览练习可按章节筛选，查看解析后记入进度，公式能渲染', () => {
   const state = { ...initialQuiz(), course: 'probability', file: 'must' }
   const all = quizScope(catalog, state)
-  assert.equal(all.selected.length, 52)
+  assert.equal(all.selected.length, 64)
   assert.equal(all.selected.includes('classic-1'), false)
   assert.equal(all.selected.includes('joint-3'), false)
   state.chapter = 'ch23'
@@ -295,4 +295,39 @@ test('开放题展开后可收起答案，收起不改已看解析、错题本�
   assert.match(paperHtml, /当前总分/)
   assert.match(paperHtml, /参考答案/)
   assert.doesNotMatch(paperHtml, /收起答案|quiz-hide/)
+})
+
+test('概率论第4–7章新增11道补编题均在主线，单侧卡方检验不再是隐藏变式', () => {
+  const p = preview.find(c => c.id === 'probability')
+  const state = { ...initialQuiz(), course: 'probability', file: 'must' }
+  const main = quizScope(catalog, state).selected
+  const expected = {
+    ch4: ['supp-clt-iid'],
+    ch5: ['sample-1','supp-sample-coeff','supp-sample-chi','supp-sample-mean','supp-sample-t','supp-sample-f'],
+    ch6: ['supp-ci-t','supp-ci-variance','supp-est-unbiased','supp-est-efficient'],
+    ch7: ['test-3','test-4','test-5','supp-test-t'],
+  }
+  for (const [chapter, ids] of Object.entries(expected)) {
+    const chapterScope = quizScope(catalog, {...state, chapter})
+    for (const id of ids) {
+      assert.ok(main.includes(id), id)
+      assert.ok(chapterScope.selected.includes(id), id)
+    }
+  }
+  assert.equal(p.variants['test-3'],undefined)
+  assert.equal(Object.values(p.questions).filter(q=>q.supplemental).length,11)
+  for(const id of main.filter(i=>p.questions[i].supplemental)) {
+    const q=p.questions[id]
+    assert.equal(q.kind,'open')
+    assert.match(q.ref,/根据老师复习重点补编练习（非原题）/)
+  }
+  const ch5State={...state, chapter:'ch5'}
+  let scope=quizScope(catalog,ch5State)
+  moveTo(ch5State,scope,scope.order.indexOf('supp-sample-coeff'))
+  scope=quizScope(catalog,ch5State)
+  assert.match(quizView(catalog,scope,false),/根据老师复习重点补编练习/)
+  assert.doesNotMatch(quizView(catalog,scope,false),/逐空推导/)
+  revealOpen(ch5State,scope)
+  assert.match(quizView(catalog,quizScope(catalog,ch5State),false),/逐空推导/)
+  assert.equal(quizScope(catalog,ch5State).session.answers['supp-sample-coeff'],'revealed')
 })

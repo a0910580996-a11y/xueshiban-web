@@ -1,13 +1,13 @@
-import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-3'
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-3'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-3'
-import { icon } from './icons.js?v=20270101-3'
-import { translationLink } from './translation.js?v=20270101-3'
-import { sidebarTitle } from './sidebar.js?v=20270101-3'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-3'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-3'
-import { formatRich } from './math.js?v=20270101-3'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-3'
+import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-4'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-4'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-4'
+import { icon } from './icons.js?v=20270101-4'
+import { translationLink } from './translation.js?v=20270101-4'
+import { sidebarTitle } from './sidebar.js?v=20270101-4'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-4'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-4'
+import { formatRich } from './math.js?v=20270101-4'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-4'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
@@ -747,7 +747,7 @@ function paperQuestion(scope, section, id, number) {
     ${canAdd ? `<button type="button" class="button button--ghost button--small" data-action="quiz-paper-add" data-value="${e(id)}">加入错题本</button>` : ''}
   </section>` : ''
   return `<article class="quiz-paper-item">
-    <p class="quiz-type"><span class="tag">${e(item.qtype || section.qtype)}</span><span>第 ${number} 题 · ${section.points} 分</span></p>
+    <p class="quiz-type"><span class="tag">${e(item.qtype || section.qtype)}</span><span>第 ${number} 题 · ${section.points} 分</span>${item.supplemental ? '<span>根据老师复习重点补编练习</span>' : ''}</p>
     <h3>${formatRich(item.stem)}</h3>
     ${options}
     ${review}
@@ -914,7 +914,7 @@ function openQuestion(scope, stats) {
   const reveal = revealed && !scope.hiddenOpen
   const last = session.index === order.length - 1
   const origin = file || course.files.find(group => group.ids.includes(id))
-  const source = course.openPractice ? '' : item.ref || `${origin?.label || course.subject} · 第 ${((origin?.ids || []).indexOf(id) + 1) || session.index + 1} 题`
+  const source = item.supplemental ? '根据老师复习重点补编练习' : course.openPractice ? '' : item.ref || `${origin?.label || course.subject} · 第 ${((origin?.ids || []).indexOf(id) + 1) || session.index + 1} 题`
   const steps = String(item.why || '').split('\n').filter(Boolean)
   const mathStudy = mathStudyFor(course,id)
   const reason = reveal ? `<section class="quiz-reason is-right" tabindex="-1" aria-label="答案解析">
