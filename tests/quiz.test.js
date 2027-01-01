@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, historyChapterOf, practiceFileCount, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, historyChapterOf, practiceFileCount, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
 import { quizView, materialCard, detailView, formatAnnotated } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -699,7 +699,7 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
 
   const chapter = { ...initialQuiz(), course: 'gangyao', file: 'class-single', chapter: '1' }
   const chapterHtml = view(chapter)
-  assert.match(chapterHtml, /第 1 章 · 第 1 题/)
+  assert.match(chapterHtml, /第 1 章 · 原资料题号 1-7/)
   assert.match(chapterHtml, /data-quiz-type="single">单选题/)
   assert.doesNotMatch(chapterHtml, /data-quiz-type="judge"|data-quiz-type="multi"/)
   const chapterIds = scope(chapter).selected
@@ -1272,6 +1272,7 @@ test('章节变更后已答状态、错题和背题当前位置按原题ID安全
  const g=catalog.find(c=>c.id==='gangyao')
  const allOld={...structuredClone(g)}
  for(const q of Object.values(allOld.questions)) delete q.reviewChapter
+ delete allOld.historyReviewOrder
  const oldCatalog=catalog.map(c=>c.id==='gangyao'?allOld:c)
  const state={...initialQuiz(),course:'gangyao',historyDedupeVersion:1,practice:{'gangyao/all':{answers:{'2-24':'B','2-37':'A','2-51':'B','2-25':'B'},drafts:{},positions:{}}},mistakes:{gangyao:{'2-24':true}},memorizePositions:{}}
  const oldAll=quizScope(oldCatalog,state).order
@@ -1293,4 +1294,61 @@ test('章节变更后已答状态、错题和背题当前位置按原题ID安全
  assert.deepEqual(state.mistakes,{gangyao:{'2-24':true}})
  assert.ok(scope({...state,chapter:'1'}).wrong.includes('2-24'))
  assert.equal(migrateHistoryChapters(catalog,state),false)
+})
+
+test('近代史全部500题按题型、章节、知识点顺序排列，各文件共享同一学习脉络',()=>{
+ const g=catalog.find(c=>c.id==='gangyao')
+ assert.equal(g.historyReviewOrder.length,500)
+ assert.deepEqual(new Set(g.historyReviewOrder),new Set(allQuestions(g)))
+ const type=id=>isJudge(quizItem(g,id))?2:isMulti(quizItem(g,id))?1:0
+ for(const file of ['',...g.files.map(f=>f.id)]) for(const chapter of ['',...g.chapters.map((_,i)=>String(i+1))]) {
+  const s=scope({...initialQuiz(),course:'gangyao',file,chapter})
+  for(let i=1;i<s.order.length;i++) {
+   const a=s.order[i-1],b=s.order[i]
+   assert.ok(type(a)<=type(b),[file,chapter,a,b].join('/'))
+   if(type(a)===type(b)) assert.ok(Number(historyChapterOf(g,a))<=Number(historyChapterOf(g,b)))
+  }
+ }
+ const one=scope({...initialQuiz(),course:'gangyao',chapter:'1'}).order
+ assert.ok(one.indexOf('1-15')<one.indexOf('2-24'))
+ assert.equal(one.indexOf('2-37'),one.indexOf('2-24')+1)
+ const two=scope({...initialQuiz(),course:'gangyao',chapter:'2'}).order
+ assert.ok(two.indexOf('2-2')<two.indexOf('2-5'))
+ assert.ok(two.indexOf('2-5')<two.indexOf('2-11'))
+ assert.ok(two.indexOf('2-11')<two.indexOf('2-17'))
+ assert.ok(two.indexOf('2-m1')>two.indexOf('2-21'))
+})
+
+test('旧版历史顺序迁移保持正在学习的题目、答题记录、草稿、错题、考试和其他科目',()=>{
+ const g=catalog.find(c=>c.id==='gangyao'),oldG=structuredClone(g)
+ delete oldG.historyReviewOrder
+ const oldCatalog=catalog.map(c=>c.id==='gangyao'?oldG:c)
+ const state={...initialQuiz(),course:'gangyao',historyDedupeVersion:1,historyChapterVersion:1,practice:{
+  'gangyao/all':{positions:{},answers:{'1-43':'D','2-38':'A'},drafts:{'1-m1':'AB'}},
+  'gangyao/review-single':{positions:{},answers:{'2-38':'A'}},
+  'psychology/all':{positions:{'||':3},answers:{'1-1':'A'}}
+ },memorizePositions:{},mistakes:{gangyao:{'1-15':true}}}
+ const old=quizScope(oldCatalog,state).order
+ const oldChapter=quizScope(oldCatalog,{...state,chapter:'1'}).order
+ state.practice['gangyao/all'].positions['||']=old.indexOf('1-43')
+ state.practice['gangyao/all'].positions['1||']=oldChapter.indexOf('1-43')
+ state.memorizePositions['gangyao/all/1/']=oldChapter.indexOf('1-43')
+ const rev=quizScope(oldCatalog,{...state,file:'review-single',chapter:'1'}).order
+ state.practice['gangyao/review-single'].positions['1||']=rev.indexOf('2-38')
+ state.run={mode:'exam',ids:['1-43','2-24'],index:0,answers:{'1-43':'A'}}
+ const before=structuredClone(state)
+ assert.equal(migrateHistoryReviewOrder(catalog,state),true)
+ assert.deepEqual(state.run,before.run)
+ for(const k of Object.keys(before.practice)) {
+  assert.deepEqual(state.practice[k].answers,before.practice[k].answers)
+  assert.deepEqual(state.practice[k].drafts,before.practice[k].drafts)
+ }
+ assert.deepEqual(state.practice['psychology/all'],before.practice['psychology/all'])
+ assert.deepEqual(state.mistakes,before.mistakes)
+ state.run=null
+ assert.equal(scope(state).id,'1-43')
+ assert.equal(scope({...state,chapter:'1'}).id,'1-43')
+ assert.equal(scope({...state,chapter:'1',memorize:true}).id,'1-43')
+ assert.equal(scope({...state,file:'review-single',chapter:'1'}).id,'2-38')
+ assert.equal(migrateHistoryReviewOrder(catalog,state),false)
 })
