@@ -1,0 +1,39 @@
+/* Math explanations: use the site's existing theme tokens and annotation marks. */
+.math-study { display: grid; gap: 14px; margin: 14px 0; }
+.math-study-module { min-width: 0; }
+.math-study-module h4 { margin: 0 0 7px; font-size: 15px; font-weight: 700; color: var(--ink); display: flex; gap: 8px; align-items: center; }
+.math-study-module h4::before { content: ''; display: inline-block; width: 4px; height: 15px; border-radius: 4px; background: var(--brand); }
+.math-study-module p { margin: 0.35em 0; line-height: 1.8; }
+.math-study-module .math { overflow-wrap: anywhere; white-space: normal; }
+.math-study-paper { border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--line-2); padding: 16px; color: var(--ink); }
+.math-study-paper h4::before { background: var(--tone-green); }
+.math-study-caption { color: var(--ink-3); font-size: 13px; }
+.math-study-solution { min-width: 0; }
+.math-study-subpart { margin-top: 16px !important; font-weight: 650; }
+.math-study-formula { display: block; max-width: 100%; text-align: center; padding: 3px 0; line-height: 1.95; overflow-wrap: anywhere; font-size: 1.15em; }
+.math-study-formula .math { white-space: normal; }
+.math-study-formula .math-frac, .math-study-formula .math-binom { line-height: 1.15; }
+.math-study-result { display: inline-block; padding: 0 5px; border: 1px solid currentColor; border-radius: 2px; line-height: 1.45; }
+.math-study-caution { border-top: 1px solid var(--line-2); padding-top: 12px; }
+.math-study-caution h4::before { background: var(--accent); }
+@media (max-width: 580px) {
+  .math-study-paper { padding: 11px; }
+  .math-study-formula { font-size: 1.06em; line-height: 1.85; }
+  .math-study { gap: 12px; }
+}
+
+/* Choice rows read in order, with restrained semantic color only on labels. */
+.math-option-list { display: grid; gap: 10px; margin-top: 7px; }
+.math-option-explanation { display: grid; grid-template-columns: 76px minmax(0,1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--ink); }
+.math-option-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
+.math-option-heading b { font-size: 16px; }
+.math-option-heading span { font-size: 12px; font-weight: 650; }
+.math-option-right .math-option-heading { color: var(--tone-green); }
+.math-option-wrong .math-option-heading { color: var(--danger); }
+.math-option-ambiguous .math-option-heading { color: var(--accent); }
+.math-option-body { min-width: 0; }
+.math-option-body p { margin: 0 0 .2em; }
+.math-option-body .math-study-formula { font-size: 1.05em; }
+@media(max-width:580px) { .math-option-explanation { grid-template-columns:46px minmax(0,1fr); padding:9px; gap:8px; } }
+
+.math-study-ambiguity { border-left: 3px solid var(--accent); padding: 7px 10px; color: var(--ink); background: var(--surface); border-radius: 4px; }

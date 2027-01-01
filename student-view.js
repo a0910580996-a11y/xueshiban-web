@@ -1,12 +1,13 @@
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20261231-17'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20261231-17'
-import { icon } from './icons.js?v=20261231-17'
-import { translationLink } from './translation.js?v=20261231-17'
-import { sidebarTitle } from './sidebar.js?v=20261231-17'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20261231-17'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20261231-17'
-import { formatRich } from './math.js?v=20261231-17'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20261231-17'
+import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-2'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-2'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-2'
+import { icon } from './icons.js?v=20270101-2'
+import { translationLink } from './translation.js?v=20270101-2'
+import { sidebarTitle } from './sidebar.js?v=20270101-2'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-2'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-2'
+import { formatRich } from './math.js?v=20270101-2'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-2'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
@@ -734,12 +735,13 @@ function paperQuestion(scope, section, id, number) {
   const full = scored === section.points
   const inBook = Boolean(scope.mistakeIds?.[id])
   const steps = String(item.why || '').split('\n').filter(Boolean)
+  const mathStudy = mathStudyFor(course,id)
   const canAdd = finished && !inBook && ((open && scored != null && !full) || (!open && !sameAnswer(pick, item.answer)))
   const review = finished ? `<section class="quiz-reason is-right" aria-label="参考答案">
     <h3>参考答案</h3>
-    <p class="quiz-open-answer">${open ? formatRich(item.answer) : e(item.answer)}</p>
-    ${steps.map(step => `<p class="quiz-why-p">${formatRich(step)}</p>`).join('')}
-    ${item.tip ? '<p class="quiz-tip"><strong>容易错的地方</strong>　' + formatRich(item.tip) + '</p>' : ''}
+    <p class="quiz-open-answer">${open ? formatRich(mathStudy?.answer || item.answer) : e(item.answer)}</p>
+    ${mathStudy ? renderMathStudy(mathStudy) : steps.map(step => `<p class="quiz-why-p">${formatRich(step)}</p>`).join('')}
+    ${!mathStudy && item.tip ? '<p class="quiz-tip"><strong>容易错的地方</strong>　' + formatRich(item.tip) + '</p>' : ''}
     ${open ? paperScoreControls(session, id, course) : `<p class="quiz-note">${sameAnswer(pick, item.answer) ? '本题答对' : '本题未得满分'}，${section.points} 分。</p>`}
     ${inBook ? '<p class="quiz-note">已加入错题本</p>' : ''}
     ${canAdd ? `<button type="button" class="button button--ghost button--small" data-action="quiz-paper-add" data-value="${e(id)}">加入错题本</button>` : ''}
@@ -914,12 +916,12 @@ function openQuestion(scope, stats) {
   const origin = file || course.files.find(group => group.ids.includes(id))
   const source = course.openPractice ? '' : item.ref || `${origin?.label || course.subject} · 第 ${((origin?.ids || []).indexOf(id) + 1) || session.index + 1} 题`
   const steps = String(item.why || '').split('\n').filter(Boolean)
+  const mathStudy = mathStudyFor(course,id)
   const reason = reveal ? `<section class="quiz-reason is-right" tabindex="-1" aria-label="答案解析">
     <h3>${icon('quiz')}参考答案</h3>
-    <p class="quiz-open-answer">${formatRich(item.answer)}</p>
-    <p class="quiz-why-topic"><strong>${e(item.topic)}</strong></p>
-    ${steps.map(step => `<p class="quiz-why-p">${formatRich(step)}</p>`).join('')}
-    ${item.tip ? '<p class="quiz-tip"><strong>容易错的地方</strong>　' + formatRich(item.tip) + '</p>' : ''}
+    <p class="quiz-open-answer">${formatRich(mathStudy?.answer || item.answer)}</p>
+    ${mathStudy ? renderMathStudy(mathStudy) : `<p class="quiz-why-topic"><strong>${e(item.topic)}</strong></p>${steps.map(step => `<p class="quiz-why-p">${formatRich(step)}</p>`).join('')}`}
+    ${!mathStudy && item.tip ? '<p class="quiz-tip"><strong>容易错的地方</strong>　' + formatRich(item.tip) + '</p>' : ''}
     ${scope.mistake ? mistakeNote() : mistakeAdd()}
   </section>` : ''
   const answerToggle = reveal
@@ -986,11 +988,12 @@ function quizQuestion(scope, stats) {
   const passageView = passage && (!listening || reveal) ? renderEnglishPassage(passage, item, reveal, memorize) : ''
   const correct = sameAnswer(pick, item.answer)
   const wrong = Boolean(pick) && !correct
+  const mathStudy = mathStudyFor(course,id)
   const feedback = !pick ? `未作答 · 正确答案 ${item.answer}` : correct ? `答对了 · 正确答案 ${item.answer}` : `正确答案 ${item.answer}`
   const reason = reveal ? `<section class="quiz-reason${wrong || !pick ? ' is-wrong' : ' is-right'}" tabindex="-1" aria-label="答案解析">
     <h3>${icon(correct ? 'quiz' : 'alert')}${feedback}</h3>
-    ${item.study ? renderEnglishStudy(item, passage) : (item.why ? explanation(item) : '')}
-    ${!item.study && item.tip ? '<p class="quiz-tip"><strong>记忆要点</strong>　' + formatAnnotated(item.tip) + '</p>' : ''}
+    ${mathStudy ? renderMathStudy(mathStudy) : item.study ? renderEnglishStudy(item, passage) : (item.why ? explanation(item) : '')}
+    ${!mathStudy && !item.study && item.tip ? '<p class="quiz-tip"><strong>记忆要点</strong>　' + formatAnnotated(item.tip) + '</p>' : ''}
     ${item.study ? passageView : (listening ? passageView : '')}
     ${scope.mistake ? mistakeNote() : mistakeAdd()}
   </section>` : ''
