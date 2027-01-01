@@ -1,13 +1,14 @@
-import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-8'
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-8'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-8'
-import { icon } from './icons.js?v=20270101-8'
-import { translationLink } from './translation.js?v=20270101-8'
-import { sidebarTitle } from './sidebar.js?v=20270101-8'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, historyChapterOf, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, mainlineOnly } from './quiz.js?v=20270101-8'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-8'
-import { formatRich } from './math.js?v=20270101-8'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-8'
+import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-9'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-9'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-9'
+import { icon } from './icons.js?v=20270101-9'
+import { HISTORY_LINK } from './history-recite.js?v=20270101-9'
+import { translationLink } from './translation.js?v=20270101-9'
+import { sidebarTitle } from './sidebar.js?v=20270101-9'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, historyChapterOf, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, mainlineOnly } from './quiz.js?v=20270101-9'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-9'
+import { formatRich } from './math.js?v=20270101-9'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-9'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
@@ -414,6 +415,8 @@ function quizCourseName(path) {
 }
 
 function materialQuizLinks(id, archive = false) {
+  if (id === 'material-c4c2a22500cff576') return '<div class="material-quiz"><span>配套大题练习</span><a class="button button--small" href="#history-recite">去背诵</a></div>'
+
   const files = practiceLinks[id]
   if (!Array.isArray(files)) return ''
   const visible = archive ? files : files.filter(([path]) => !practicePathArchived(path))
@@ -650,6 +653,7 @@ function quizPicker(catalog, scope, archive = false) {
       ${courses.map(item => `<button type="button" data-action="quiz-course" data-value="${e(item.id)}" data-tone="${courseTone(item.subject)}" aria-pressed="${course === item}">${e(shortCourse(item.subject))}</button>`).join('')}
     </div>
     ${englishPicker || `${files.length > 1 ? choiceList('题目文件', 'quiz-file', cards ? 'cards' : (file?.id || ''), files, 'quiz-files') : ''}${chapters}`}
+    ${course.id === 'gangyao' ? HISTORY_LINK : ''}
     ${archive && course.id === 'english' ? translationLink : ''}
     ${archive && course.id === 'python' ? `<a class="flash-link" href="#code">${icon('quiz')}编程实操 <span>第2–7章 · 35 题</span>${icon('chevron-right')}</a><a class="flash-link" href="#code//memorize">${icon('library')}编程题背题 <span>直接看答案 · 35 题</span>${icon('chevron-right')}</a>` : ''}
   </aside>`
@@ -1088,6 +1092,7 @@ export function quizView(catalog, scope, setup, flipped = false, review = '', { 
     <div class="container quiz-layout${session.mode ? ' in-session' : ''}">
       ${session.mode ? '' : quizPicker(catalog, scope, archive)}
       <div class="quiz-main">
+         ${!session.mode && course.id === 'gangyao' ? '<div class="history-main-shortcut">'+HISTORY_LINK+'</div>' : ''}
         ${session.mode || cards ? '' : typeFilter(scope)}
         ${session.mode || cards ? '' : `<div class="quiz-modes">
           <span class="slide-pill slide-pill--mode" aria-hidden="true" hidden></span>

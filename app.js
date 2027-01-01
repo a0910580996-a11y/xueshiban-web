@@ -1,18 +1,19 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-8'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-8'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-8'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-8'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-8'
-import { icon } from './icons.js?v=20270101-8'
-import { renderAdmin } from './admin.js?v=20270101-8'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-8'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-9'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-9'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-9'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-9'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-9'
+import { icon } from './icons.js?v=20270101-9'
+import { renderAdmin } from './admin.js?v=20270101-9'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-9'
 
-import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-8'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-8'
-import { createSidebarController } from './sidebar.js?v=20270101-8'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-8'
-import { checkFreshness } from './freshness.js?v=20270101-8'
-import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-8'
+import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-9'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-9'
+import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-9'
+import { createSidebarController } from './sidebar.js?v=20270101-9'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-9'
+import { checkFreshness } from './freshness.js?v=20270101-9'
+import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-9'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -96,6 +97,19 @@ function route() {
     window.scrollTo(0, 0)
     return
   }
+  if (name === 'history-recite') {
+    if (dialog.open) closeDetail(true)
+    dismissGate()
+    section = name
+    setChrome()
+    if (id && historyStudy.mode !== 'exam') {
+      historyStudy.chapter = 0; historyStudy.filter = 'all'
+      historySelect(historyStudy,id); saveHistory()
+    }
+    renderHistory()
+    window.scrollTo(0,0)
+    return
+  }
   if (name === 'translation') {
     if (dialog.open) closeDetail(true)
     dismissGate()
@@ -154,11 +168,11 @@ function setChrome() {
   captureNavSlide()
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === section
-    const on = active || (['code', 'translation'].includes(section) && link.dataset.nav === 'quiz')
+    const on = active || (['code', 'translation', 'history-recite'].includes(section) && link.dataset.nav === 'quiz')
     link.classList.toggle('is-active', on)
     if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current')
   })
-  const label = section === 'admin' ? '管理' : section === 'quiz' ? '刷题' : section === 'code' ? '编程实操' : section === 'translation' ? '翻译模拟考试' : SECTIONS[section].label
+  const label = section === 'admin' ? '管理' : section === 'quiz' ? '刷题' : section === 'code' ? '编程实操' : section === 'translation' ? '翻译模拟考试' : section === 'history-recite' ? '纲要大题背诵' : SECTIONS[section].label
   document.title = `${label} · 学事板`
   updateBadges()
   mountNavSlide(document.querySelector('.tabs'), { reduced: motionOff() })
@@ -441,6 +455,66 @@ let examSetup = false
 let flipped = false
 let examTimer
 
+let historyStudy = historyState(storage.read('history-recite-v1', null))
+let historyReveal = {reveal:0,hints:0}
+let historyRevealId = ''
+function saveHistory(){ storage.write('history-recite-v1',historyStudy) }
+function renderHistory(){
+  clearInterval(examTimer)
+  if(historyExpire(historyStudy)) saveHistory()
+  const q=historyQuestion(historyStudy)
+  const id=historyStudy.mode+':'+(q?.id||'')
+  if(id!==historyRevealId){historyReveal={reveal:0,hints:0};historyRevealId=id}
+  captureModeSlide(app)
+  app.innerHTML=historyView(historyStudy,historyReveal)
+  const card=app.querySelector('.history-question')
+  if(card && q && historyStudy.mode!=='exam'){
+    mountNotes(card,{key:'history-recite:'+q.id,subject:'中国近现代史纲要 · 大题',title:q.question,href:'#history-recite/'+q.id},{question:true})
+  }
+  app.setAttribute('aria-busy','false'); mountMotion(app); mountModeSlide(app,{reduced:motionOff()})
+  const clock=app.querySelector('#history-timer')
+  if(clock) examTimer=setInterval(()=>{
+    if(historyExpire(historyStudy)){saveHistory();renderHistory();toast('时间到，已自动交卷。');return}
+    clock.textContent=timeLeft(historyStudy.exam.deadline)
+  },500)
+}
+function historyAction(action,value){
+  const s=historyStudy, q=historyQuestion(s), total=q?.sections.flatMap(x=>x.points).length||0
+  if(action==='history-mode' && ['memorize','practice','exam'].includes(value)){
+    if(s.mode===value)return
+    s.mode=value;historyReveal={reveal:0,hints:0}
+  }else if(action==='history-chapter'){
+    if(s.mode==='exam'&&s.exam&&!s.exam.finished) return
+    s.chapter=Number(value);s.filter='all';historyReveal={reveal:0,hints:0}
+  }else if(action==='history-filter'){
+    s.filter=value==='retry'?'retry':'all';
+    s.retryIds=s.filter==='retry'?Object.keys(s.ratings).filter(id=>['unsure','missed'].includes(s.ratings[id])):[];
+    historyReveal={reveal:0,hints:0}
+  }else if(action==='history-restart'){
+    if(!confirm('清空当前练习范围的掌握情况并从头开始？笔记和其他章节不受影响。'))return
+    historyRestart(s);historyReveal={reveal:0,hints:0}
+  }else if(action==='history-cues') s.cues=!s.cues
+  else if(action==='history-prev'||action==='history-next'||action==='history-jump'){
+    if(action==='history-jump')historySelect(s,value)
+    else historyMove(s,action==='history-prev'?-1:1)
+  }else if(action==='history-hint' && s.mode==='practice')historyReveal.hints=Math.min(total,Math.max(historyReveal.hints,historyReveal.reveal)+1)
+  else if(action==='history-reveal' && s.mode==='practice')historyReveal.reveal=Math.min(total,historyReveal.reveal+1)
+  else if(action==='history-all' && s.mode==='practice')historyReveal.reveal=total
+  else if(action==='history-rate' && historyReveal.reveal>=total && q){
+    historyRate(s,value)
+  }else if(action==='history-finish'&&s.exam&&!s.exam.finished){
+    if(!confirm('确定交卷？交卷后可以逐点对照参考答案自评。'))return
+    s.exam.finished=true
+  }else if(action==='history-new-exam'&&s.exam?.finished)s.exam=null
+  else return
+  const scrollTop=window.scrollY
+  saveHistory();renderHistory()
+  if(['history-prev','history-next','history-jump','history-mode','history-chapter','history-filter','history-restart','history-new-exam'].includes(action)){
+    const card=app.querySelector('.history-question')
+    if(card && ['history-prev','history-next','history-jump'].includes(action))card.scrollIntoView({block:'start'})
+    else window.scrollTo(0,0)
+  }else window.scrollTo(0,scrollTop)
+}
 let translation = validTranslation(storage.read('translation-v1', null))
 let translationStudy = validTranslationStudy(storage.read('translation-study-v1', null), translation)
 function saveTranslation() { storage.write('translation-v1', translation) }
@@ -491,7 +565,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20270101-8', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20270101-9', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -873,6 +947,11 @@ function quizAction(action, value) {
 }
 
 app.addEventListener('submit', event => {
+  if(section==='history-recite'&&event.target.id==='history-exam-setup'){
+    event.preventDefault();const fd=new FormData(event.target)
+    historyStartExam(historyStudy,fd.get('count'),fd.get('minutes'));saveHistory();renderHistory()
+    app.querySelector('#history-answer')?.focus({preventScroll:true});return
+  }
   if (section === 'translation' && event.target.id === 'translation-setup') {
     event.preventDefault()
     const choice = new FormData(event.target).get('translation-choice')
@@ -889,6 +968,21 @@ app.addEventListener('submit', event => {
   quizAction('quiz-start', app.querySelector('#quiz-minutes').value)
 })
 app.addEventListener('input', event => {
+  if(section==='history-recite'){
+    if(event.target.id==='history-answer'&&historyStudy.mode==='exam'&&historyStudy.exam&&!historyStudy.exam.finished){
+      if(historyExpire(historyStudy)){saveHistory();renderHistory();return}
+      historyStudy.exam.answers[historyQuestion(historyStudy).id]=event.target.value
+      const count=app.querySelector('#history-answered')
+      if(count)count.textContent='已作答 '+historyStudy.exam.ids.filter(id=>historyStudy.exam.answers[id]?.trim()).length+' / '+historyStudy.exam.ids.length+' 道'
+      saveHistory()
+    }else if(event.target.matches('[data-history-check]')&&historyStudy.exam?.finished){
+      historyStudy.exam.checks[historyQuestion(historyStudy).id][Number(event.target.dataset.historyCheck)]=event.target.checked
+      const count=app.querySelector('#history-check-count')
+      if(count)count.textContent='已自评覆盖 '+Object.values(historyStudy.exam.checks).flat().filter(Boolean).length+' / '+Object.values(historyStudy.exam.checks).flat().length+' 个参考要点（非考试分数）'
+      saveHistory()
+    }
+    return
+  }
   if (section !== 'translation' || event.target.id !== 'translation-answer') return
   const record = currentTranslationRecord()
   if (!record || record.finished) return
@@ -910,6 +1004,10 @@ app.addEventListener('click', event => {
   const { action, value = '', id = '' } = target.dataset
   if (action === 'menu-toggle') return
   if (action === 'toggle-sidebar') { sidebar.toggle(); return }
+  if (section === 'history-recite') {
+    if (target.tagName === 'BUTTON') historyAction(action,value)
+    return
+  }
   if (section === 'translation') {
     if (target.tagName === 'BUTTON') translationAction(action, value)
     return
@@ -1073,7 +1171,7 @@ async function load() {
   } catch (error) {
     state.error = error instanceof TypeError ? '网络连接不稳定，内容暂时无法加载。' : error.message
   }
-  if (['quiz', 'translation'].includes(section)) updateBadges()
+  if (['quiz', 'translation', 'history-recite'].includes(section)) updateBadges()
   else if (section !== 'admin') { section = null; route() }
 }
 
