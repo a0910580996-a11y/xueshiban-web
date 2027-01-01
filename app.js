@@ -9,7 +9,7 @@ import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, m
 
 import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-13'
 import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-13'
-import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyAnswerVisible, historyRetryIds, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-13'
+import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyAnswerVisible, historySetFilter, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-13'
 import { createSidebarController } from './sidebar.js?v=20270101-13'
 import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-13'
 import { checkFreshness } from './freshness.js?v=20270101-13'
@@ -485,13 +485,13 @@ function historyAction(action,value){
     s.mode=value;historyReveal={}
   }else if(action==='history-clear-filters'){
     if(s.mode==='exam'&&s.exam&&!s.exam.finished)return
-    s.chapter=0;s.filter='all';s.retryIds=[];historyReveal={}
+    s.chapter=0;historySetFilter(s,'all');historyReveal={}
   }else if(action==='history-chapter'){
     if(s.mode==='exam'&&s.exam&&!s.exam.finished) return
-    s.chapter=Number(value);s.filter='all';historyReveal={}
+    s.chapter=Number(value);historySetFilter(s,s.filter);historyReveal={}
   }else if(action==='history-filter'){
-    s.filter=value==='retry'?'retry':'all';
-    s.retryIds=s.filter==='retry'?historyRetryIds(s):[];
+    if(s.mode==='exam')return
+    historySetFilter(s,value);
     historyReveal={}
   }else if(action==='history-restart'){
     if(!confirm('清空当前练习范围的掌握情况并从头开始？笔记和其他章节不受影响。'))return
@@ -513,6 +513,8 @@ function historyAction(action,value){
     const card=app.querySelector('.history-question')
     if(card && ['history-prev','history-next','history-jump'].includes(action))card.scrollIntoView({block:'start'})
     else window.scrollTo(0,0)
+  }else if(action==='history-rate'&&q?.id!==historyQuestion(s)?.id){
+    const card=app.querySelector('.history-question');if(card)card.scrollIntoView({block:'start'});else window.scrollTo(0,0)
   }else window.scrollTo(0,scrollTop)
 }
 let translation = validTranslation(storage.read('translation-v1', null))
