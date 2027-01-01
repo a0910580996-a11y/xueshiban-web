@@ -492,7 +492,7 @@ export const mathStudy = {
   },
   "probability/classic-2": {
     "idea": "从 10 把钥匙中任取 2 把，不计顺序，用组合计数。 “能打开门”包括恰有一把能开和两把都能开，用⟦对立事件⟧更短。",
-    "method": "概率=1−两把都不能开的概率；不计抽取顺序，分子分母均用组合。",
+    "method": "概率=1−两把都不能开的概率；不计抽取顺序，分子分母均用组合。组合数 $\\binom nk$ 表示从 n 个不同对象中任选 k 个，不计顺序。",
     "writeup": [
       "设 A 为两把钥匙中至少有一把能开门。其对立事件为两把都不能开。",
       "$P(A)=1-\\frac{\\binom72}{\\binom{10}2}=1-\\frac{21}{45}=\\frac8{15}$"
@@ -2073,7 +2073,7 @@ export function mathStudyFor(course, id) {
   return mathStudy[course?.id + '/' + id] || null
 }
 
-import { formatRich } from './math.js?v=20270101-6'
+import { formatRich } from './math.js?v=20270101-7'
 
 function paragraph(text, cls = '') {
   return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + formatRich(text) + '</p>'
