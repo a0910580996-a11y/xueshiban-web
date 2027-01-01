@@ -100,6 +100,61 @@ function historySource(course, file) {
   return file ? file.ids : Object.keys(course.questions).filter(id => !course.questions[id].sameAs)
 }
 
+// Chapter placement follows the textbook, not the immutable source question ID.
+export const historyChapterOf = (course, id) => String(course.questions[id]?.reviewChapter || id.split('-')[0])
+
+function historyChapterSource(course, file) {
+  const source = historySource(course,file)
+  const moved = source.filter(id => historyChapterOf(course,id) !== id.split('-')[0])
+  const stable = source.filter(id => historyChapterOf(course,id) === id.split('-')[0])
+  // Move only reclassified slots. Preserve every other slot's relative order.
+  for(const chapter of new Set(moved.map(id=>historyChapterOf(course,id)))) {
+    const group=moved.filter(id=>historyChapterOf(course,id)===chapter)
+    const last=stable.findLastIndex(id=>historyChapterOf(course,id)===chapter)
+    const firstLater=stable.findIndex(id=>Number(historyChapterOf(course,id))>Number(chapter))
+    stable.splice(last>=0?last+1:firstLater>=0?firstLater:stable.length,0,...group)
+  }
+  return stable
+}
+
+// Remap existing chapter/all-file cursors once when a question changes chapter, while
+// retaining the original slot answers, drafts, notes, mistakes and any active exam.
+export function migrateHistoryChapters(catalog, state) {
+  const course = catalog.find(c => c.id === 'gangyao')
+  if (!course || state.historyChapterVersion === 1 || !Object.values(course.questions).some(q=>q.reviewChapter)) return false
+  function translate(fileId, chapter, at, answers, drafts) {
+    const file = course.files.find(f=>f.id===fileId)
+    const oldRaw = historySource(course,file)
+    const newRaw = historyChapterSource(course,file)
+    const old = historyDistinct(course,chapter?oldRaw.filter(id=>id.startsWith(chapter+'-')):oldRaw,answers,drafts)
+    const target = historyDistinct(course,chapter?newRaw.filter(id=>historyChapterOf(course,id)===chapter):newRaw,answers,drafts)
+    const index = Math.max(0,Math.min(Number.isInteger(at)?at:0,old.length-1))
+    // If the old current question moved out of this chapter, resume at the following
+    // surviving question, or the nearest prior one. In all-file review keep the same ID.
+    const dest = new Map(target.map((id,i)=>[questionId(course,id),i]))
+    for(const id of [...old.slice(index),...old.slice(0,index).reverse()]) {
+      const nextIndex=dest.get(questionId(course,id))
+      if(nextIndex!=null) return nextIndex
+    }
+    return 0
+  }
+  for(const [key,record] of Object.entries(state.practice||{})) {
+    if(!key.startsWith('gangyao/')) continue
+    const fileId=key.split('/')[1]
+    for(const [posKey,value] of Object.entries(record.positions||{})) {
+      record.positions[posKey]=translate(fileId,posKey.split('|')[0],value,record.answers,record.drafts)
+    }
+  }
+  for(const [key,value] of Object.entries(state.memorizePositions||{})) {
+    if(!key.startsWith('gangyao/')) continue
+    const [,fileId,chapter]=key.split('/')
+    const record=state.practice?.['gangyao/'+fileId]
+    state.memorizePositions[key]=translate(fileId,chapter,value,record?.answers,record?.drafts)
+  }
+  state.historyChapterVersion=1
+  return true
+}
+
 // On the first load after semantic deduplication, translate stored indices via their old
 // question IDs, and combine mistake flags without clearing the practice or run records.
 // The option-letter answers are not moved or overwritten, even if their alias is hidden.
@@ -289,15 +344,15 @@ export function quizScope(catalog, state) {
   const chapter = file?.paper ? '' : state.chapter
   const qtype = course.openPractice ? (state.qtype || '') : ''
   const key = [course.id, file?.id || 'all'].join('/')
-  if (course.id === 'gangyao') migrateHistoryQuiz(catalog, state)
+  if (course.id === 'gangyao') { migrateHistoryQuiz(catalog, state); migrateHistoryChapters(catalog, state) }
   const saved = state.practice[key]
   const history = course.id === 'gangyao'
-  const source = history ? historySource(course, file) : file ? file.ids : allQuestions(course)
+  const source = history ? historyChapterSource(course, file) : file ? file.ids : allQuestions(course)
   const reduce = raw => history ? historyDistinct(course, raw, saved?.answers, saved?.drafts) : raw
   const ids = reduce(source)
   const scoped = outlineIds(course, chapter, file)
-  const chapterIds = reduce(scoped ? source.filter(id => scoped.includes(id)) : chapter ? source.filter(id => id.startsWith(chapter + '-')) : source)
-  const historyChapterIds = history ? Object.fromEntries(course.chapters.map((_,i)=>[String(i+1),reduce(source.filter(id=>id.startsWith(String(i+1)+'-')))])) : null
+  const chapterIds = reduce(scoped ? source.filter(id => scoped.includes(id)) : chapter ? source.filter(id => history ? historyChapterOf(course,id) === chapter : id.startsWith(chapter + '-')) : source)
+  const historyChapterIds = history ? Object.fromEntries(course.chapters.map((_,i)=>[String(i+1),reduce(source.filter(id=>historyChapterOf(course,id)===String(i+1)))])) : null
   const variants = course.variants && state.variants && variantsOf(course, state.variants).length ? state.variants : ''
   const ranged = variants ? variantsOf(course, variants) : mainlineOnly(course, chapterIds)
   const selected = !variants && qtype ? ranged.filter(id => questionType(quizItem(course, id)) === qtype) : ranged

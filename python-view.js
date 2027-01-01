@@ -1,7 +1,7 @@
-import { escapeHtml as e } from './domain.js?v=20270101-5'
-import { formatAnnotated } from './student-view.js?v=20270101-5'
-import { icon } from './icons.js?v=20270101-5'
-import { sidebarTitle } from './sidebar.js?v=20270101-5'
+import { escapeHtml as e } from './domain.js?v=20270101-6'
+import { formatAnnotated } from './student-view.js?v=20270101-6'
+import { icon } from './icons.js?v=20270101-6'
+import { sidebarTitle } from './sidebar.js?v=20270101-6'
 
 const KEYS = [
   ['缩进', '    '], ['"', '"'], ["'", "'"], ['(', '('], [')', ')'], ['[', '['], [']', ']'],
