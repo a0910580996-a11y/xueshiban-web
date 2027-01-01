@@ -21,3 +21,19 @@
   .math-study-formula { font-size: 1.06em; line-height: 1.85; }
   .math-study { gap: 12px; }
 }
+
+/* Choice rows read in order, with restrained semantic color only on labels. */
+.math-option-list { display: grid; gap: 10px; margin-top: 7px; }
+.math-option-explanation { display: grid; grid-template-columns: 76px minmax(0,1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--ink); }
+.math-option-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
+.math-option-heading b { font-size: 16px; }
+.math-option-heading span { font-size: 12px; font-weight: 650; }
+.math-option-right .math-option-heading { color: var(--tone-green); }
+.math-option-wrong .math-option-heading { color: var(--danger); }
+.math-option-ambiguous .math-option-heading { color: var(--accent); }
+.math-option-body { min-width: 0; }
+.math-option-body p { margin: 0 0 .2em; }
+.math-option-body .math-study-formula { font-size: 1.05em; }
+@media(max-width:580px) { .math-option-explanation { grid-template-columns:46px minmax(0,1fr); padding:9px; gap:8px; } }
+
+.math-study-ambiguity { border-left: 3px solid var(--accent); padding: 7px 10px; color: var(--ink); background: var(--surface); border-radius: 4px; }
