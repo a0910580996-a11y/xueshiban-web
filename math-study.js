@@ -2073,7 +2073,7 @@ export function mathStudyFor(course, id) {
   return mathStudy[course?.id + '/' + id] || null
 }
 
-import { formatRich } from './math.js?v=20270101-12'
+import { formatRich } from './math.js?v=20270101-13'
 
 function paragraph(text, cls = '') {
   return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + formatRich(text) + '</p>'
