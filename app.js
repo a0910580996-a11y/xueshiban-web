@@ -1,19 +1,19 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-16'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-16'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-16'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-16'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-16'
-import { icon } from './icons.js?v=20270101-16'
-import { renderAdmin } from './admin.js?v=20270101-16'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-16'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-17'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-17'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-17'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-17'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, rateFill, fillRating, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-17'
+import { icon } from './icons.js?v=20270101-17'
+import { renderAdmin } from './admin.js?v=20270101-17'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-17'
 
-import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-16'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-16'
-import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyAnswerVisible, historySetFilter, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-16'
-import { createSidebarController } from './sidebar.js?v=20270101-16'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-16'
-import { checkFreshness } from './freshness.js?v=20270101-16'
-import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-16'
+import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-17'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-17'
+import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyAnswerVisible, historySetFilter, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-17'
+import { createSidebarController } from './sidebar.js?v=20270101-17'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-17'
+import { checkFreshness } from './freshness.js?v=20270101-17'
+import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-17'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -570,7 +570,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20270101-16', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20270101-17', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -639,13 +639,15 @@ function expireExam() {
   return true
 }
 
+let fillAnimation=null
 function renderQuiz() {
   clearInterval(examTimer)
   const current = quizCatalog.find(course => course.id === quiz.course)
   if (current?.openPractice && current.files.length && !current.files.some(file => file.id === quiz.file)) quiz.file = current.files[0].id
   const scope = quizScope(quizCatalog, quiz)
   captureModeSlide(app)
-  app.innerHTML = quizView(quizCatalog, scope, examSetup, flipped, blockReview, { archive: state.archive })
+  app.innerHTML = quizView(quizCatalog, {...scope,fillAnimation}, examSetup, flipped, blockReview, { archive: state.archive })
+  fillAnimation=null
   sidebar.sync()
   if (scope.session?.mode !== 'exam' && !examSetup) {
     const card = app.querySelector('.quiz-question')
@@ -678,7 +680,7 @@ function markQuizMotion(action) {
 }
 
 function saveQuiz(action) {
-  if (action === 'quiz-answer' || action === 'quiz-reveal') blockReview = reviewAfterPracticeAnswer(quizScope(quizCatalog, quiz), action, blockReview)
+  if (action === 'quiz-answer' || action === 'quiz-reveal' || action === 'quiz-fill-rate') blockReview = reviewAfterPracticeAnswer(quizScope(quizCatalog, quiz), action, blockReview)
   const focus = keyOf(document.activeElement)
   storage.write('quiz-v1', quiz)
   renderQuiz()
@@ -702,6 +704,8 @@ function saveQuiz(action) {
     if (reason.getBoundingClientRect().bottom > innerHeight - 110) {
       reason.scrollIntoView({ block: reason.offsetHeight > innerHeight - 150 ? 'start' : 'center' })
     }
+  } else if (action === 'quiz-fill-rate') {
+    app.querySelector('.fill-rating [aria-pressed=true]')?.focus({preventScroll:true})
   } else if (action === 'quiz-hide') {
     const reveal = app.querySelector('[data-action="quiz-reveal"]')
     if (reveal) reveal.focus({ preventScroll: true })
@@ -924,6 +928,11 @@ function quizAction(action, value) {
     quiz.run = action === 'quiz-retry' ? beginRun(scope, 'retry') : beginRun(scope, 'exam', Number(value))
     examSetup = false
   } else if (action === 'quiz-reveal') revealOpen(quiz, scope)
+  else if (action === 'quiz-fill-rate') {
+    const from=fillRating(scope.memorize?scope.memorizeFill?.[scope.id]:scope.session.answers[scope.id])||'unrated'
+    if(!rateFill(quiz,scope,value))return
+    if(from!==value&&!motionOff())fillAnimation={id:scope.id,from}
+  }
   else if (action === 'quiz-hide') hideOpen(quiz, scope)
   else if (action === 'quiz-answer') answerQuestion(quiz, scope, value)
   else if (action === 'quiz-paper-answer') {
