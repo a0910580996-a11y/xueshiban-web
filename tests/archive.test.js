@@ -70,8 +70,8 @@ test('默认模式资料库只保留待考三科，作业全量隐藏且角标�
   const state = { classId: 'all', query: '', filter: 'all', subject: 'all', sort: 'deadline-asc', format: 'all', period: 'all', limit: 24, done: [], read: [] }
   const keep = new Set(['中国近现代史纲要', '概率论与数理统计', '数学分析三'])
   const visibleMaterials = visibleItems(content, 'materials')
-  assert.equal(content.materials.length, 61)
-  assert.equal(visibleMaterials.length, 22)
+  assert.equal(content.materials.length, 62)
+  assert.equal(visibleMaterials.length, 23)
   assert.deepEqual([...new Set(visibleMaterials.map(item => item.subject))].sort(), [...keep].sort())
   assert.equal(visibleItems(content, 'homeworks').length, 0)
   assert.equal(content.homeworks.length, 5)
@@ -104,7 +104,7 @@ test('默认模式资料库只保留待考三科，作业全量隐藏且角标�
 test('archive=1 恢复全部资料、作业和通知列表', () => {
   const content = JSON.parse(readFileSync(new URL('../content.json', import.meta.url), 'utf8'))
   const state = { classId: 'all', query: '', filter: 'all', subject: 'all', sort: 'deadline-asc', format: 'all', period: 'all', limit: 48, done: [], read: [], archive: true }
-  assert.equal(visibleItems(content, 'materials', { archive: true }).length, 61)
+  assert.equal(visibleItems(content, 'materials', { archive: true }).length, 62)
   assert.equal(visibleItems(content, 'homeworks', { archive: true }).length, 5)
   const materialsHtml = studentView(content, state, 'materials')
   assert.match(materialsHtml, /本学期｜Python编程复习与参考程序/)
