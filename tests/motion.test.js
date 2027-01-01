@@ -156,3 +156,61 @@ test('减弱动态效果或位置未变时跳过胶囊滑动，正常切换调�
   assert.equal(calls[0][1].easing, 'cubic-bezier(0.22, 1, 0.36, 1)')
   assert.match(calls[0][0][0].transform, /translate3d\(-80px, 0px, 0\)/)
 })
+
+// Model the actual sibling layout used by the DOM renderer, not a text-only
+// placeholder: flow-suffix sits next to flow-view, while digits sit inside it.
+function flowDom(value, { small = false } = {}) {
+  const doc = { createElement: () => node(), createTextNode: text => ({ nodeType: 3, textContent: String(text) }) }
+  function node(tag = 'span') {
+    return {
+      tag, nodeType: 1, childNodes: [], parentNode: null, dataset: {}, attributes: {},
+      className: '', ownerDocument: doc,
+      classList: { add() {} },
+      matches(selector) { return selector === 'small' ? this.tag === 'small' : this.className.split(' ').includes(selector.slice(1)) },
+      setAttribute(key, val) { this.attributes[key] = val },
+      removeAttribute(key) { delete this.attributes[key] },
+      append(child) { child.parentNode = this; this.childNodes.push(child) },
+      replaceChildren(...children) { this.childNodes.forEach(x => x.parentNode = null); this.childNodes = []; children.forEach(c => this.append(c)) },
+      after(child) { const siblings = this.parentNode.childNodes; child.parentNode = this.parentNode; siblings.splice(siblings.indexOf(this) + 1, 0, child) },
+      remove() { const siblings = this.parentNode.childNodes; siblings.splice(siblings.indexOf(this), 1); this.parentNode = null },
+      querySelectorAll(selector) {
+        const direct = selector.startsWith(':scope > ')
+        const match = selector.replace(':scope > ', '')
+        const children = this.childNodes.filter(c => c.nodeType === 1)
+        return children.filter(c => c.matches(match)).concat(direct ? [] : children.flatMap(c => c.querySelectorAll(match)))
+      },
+      querySelector(selector) { return this.querySelectorAll(selector)[0] || null }
+    }
+  }
+  const root = node('strong')
+  root.dataset = { flow: String(value), flowFrom: '0', flowSuffix: '%' }
+  if (small) {
+    const mark = node('small')
+    mark.textContent = '%'
+    root.append(mark)
+  }
+  return root
+}
+
+test('正确率滚动连续绘制 0–100%，单位始终只出现一次，保留已有 small', () => {
+  for (const rate of [0, 75, 100]) for (const small of [false, true]) {
+    const el = flowDom(rate, { small })
+    const queue = []
+    const check = () => {
+      const marks = el.querySelectorAll(':scope > .flow-suffix')
+      const existing = el.querySelectorAll(':scope > small')
+      assert.equal(marks.length + existing.length, 1)
+      assert.equal((marks[0] || existing[0]).textContent, '%')
+    }
+    mountNumberFlows(fakeRoot([el]), {
+      clock: { now: () => 0, raf: cb => { queue.push(cb); return queue.length }, caf() {} },
+      reduced: false
+    })
+    check()
+    for (let now = 16; queue.length; now += 16) {
+      queue.shift()(now)
+      check()
+    }
+    assert.equal(el.querySelector(':scope > .flow-sr').textContent, rate + '%')
+  }
+})
