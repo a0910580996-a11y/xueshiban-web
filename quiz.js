@@ -18,6 +18,11 @@ export function isOpen(item) {
   return item?.kind === 'open'
 }
 
+export const isFill = item => isOpen(item) && /^填空(?:题)?$/.test(item.qtype || '')
+export const fillRating = answer => answer === 'fill-right' ? 'mastered' : answer === 'fill-wrong' ? 'missed' : ''
+export function practiceRight(item, answer) {
+  return isFill(item) ? answer === 'fill-right' : isOpen(item) ? Boolean(answer) : sameAnswer(answer,item.answer)
+}
 export function sameAnswer(picked, expected) {
   if (expected === 'revealed') return picked === 'revealed'
   return Boolean(picked) && normalizeAnswer(picked) === normalizeAnswer(expected)
@@ -487,7 +492,8 @@ export function quizScope(catalog, state) {
   const wrong = distinct(course, selected.filter(id => mistakes[questionId(course, id)]))
   const id = order[session.index]
   const expanded = Array.isArray(state.expanded) ? state.expanded : defaultExpanded(course, file, chapter)
-  const base = { course, file, chapter, qtype, variants, expanded, key, posKey, ids, chapterIds, historyChapterIds, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers, mistakeIds: mistakes }
+  const memorizeFill = memorize ? (state.memorizeFillRatings?.[key] || {}) : {}
+  const base = { memorizeFill, course, file, chapter, qtype, variants, expanded, key, posKey, ids, chapterIds, historyChapterIds, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers, mistakeIds: mistakes }
   if (!id) return { ...base, id: '', canonicalId: '', mistake: undefined, hiddenOpen: false }
   const canonicalId = questionId(course, id)
   const mistake = mistakes[canonicalId]
@@ -522,15 +528,15 @@ export const blockKey = scope => scope.cards ? '' : [scope.key, scope.chapter, s
 // Finishing a practice set never interrupts the last answer's explanation.
 // Only the explicit result button leaves review mode.
 export function reviewAfterPracticeAnswer(scope,action,review='') {
-  return ['quiz-answer','quiz-reveal'].includes(action)&&blockDone(scope) ? blockKey(scope) : review
+  return ['quiz-answer','quiz-reveal','quiz-fill-rate'].includes(action)&&blockDone(scope) ? blockKey(scope) : review
 }
 
 export function wrongInBlock(scope) {
   return scope.order.filter(id => {
     const item = quizItem(scope.course, id)
     const picked = scope.session.answers[id]
-    if (!picked || isOpen(item)) return false
-    return !sameAnswer(picked, item.answer)
+    if (!picked) return false
+    return isFill(item) ? picked === 'fill-wrong' : !isOpen(item) && !sameAnswer(picked, item.answer)
   })
 }
 
@@ -577,9 +583,9 @@ export function summarize({ course, order, session }) {
   for (const id of order) {
     const answer = session.answers[id]
     const item = quizItem(course, id)
-    if (isOpen(item) ? Boolean(answer) : sameAnswer(answer, item.answer)) correct++
+    if (practiceRight(item,answer)) correct++
     else if (!answer) blank++
-    else missed.push(id)
+    else if (!isFill(item) || fillRating(answer)) missed.push(id)
   }
   return { correct, blank, missed, answered: order.length - blank }
 }
@@ -599,7 +605,7 @@ export function beginBlockRetry(scope) {
 export function retryIds({ session, wrong, order, course }) {
   if (!session.finished) return [...wrong]
   const active = new Set(wrong.map(id => questionId(course, id)))
-  return distinct(course, order.filter(id => active.has(questionId(course, id)) && !sameAnswer(session.answers[id], quizItem(course, id).answer)))
+  return distinct(course, order.filter(id => active.has(questionId(course, id)) && !practiceRight(quizItem(course,id),session.answers[id])))
 }
 
 function shuffle(ids) {
@@ -642,7 +648,7 @@ export function finishRun(state, scope) {
       recordOutcome(state, scope.course, id, run.answers[id])
     }
   }
-  const firstMiss = run.ids.findIndex(id => !sameAnswer(run.answers[id], quizItem(scope.course, id).answer))
+  const firstMiss = run.ids.findIndex(id => !practiceRight(quizItem(scope.course,id),run.answers[id]))
   run.index = Math.max(0, firstMiss)
 }
 
@@ -655,6 +661,22 @@ export function revealOpen(state, scope) {
   if (scope.memorize || session.finished || session.answers[id]) return
   session.answers[id] = 'revealed'
   if (!state.run) moveTo(state, scope, session.index)
+}
+
+// Self-assessment is per question, never per blank. Older revealed answers retain
+// their progress, but are not treated as correct. Memorization has separate ratings.
+export function rateFill(state,scope,rating) {
+  const {id,session,course,memorize,key}=scope
+  if (!id || !isFill(quizItem(course,id)) || !['mastered','missed'].includes(rating) ||
+      session.mode === 'exam' || session.finished || scope.hiddenOpen ||
+      (!memorize && !session.answers[id])) return false
+  const value=rating==='mastered'?'fill-right':'fill-wrong'
+  if(memorize) {
+    const record=(state.memorizeFillRatings??={})[key]??={}
+    record[id]=value
+  } else session.answers[id]=value
+  if(rating==='missed') markMistake(state,course,id)
+  return true
 }
 
 export function hideOpen(state, scope) {

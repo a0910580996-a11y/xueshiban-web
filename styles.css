@@ -2093,7 +2093,7 @@ body[data-section="translation"] .class-switch { display: none; }
 .history-dot[data-rating-from=mastered] { --dot-old-tone:var(--tone-green); }
 .history-dot[data-rating-from=missed] { --dot-old-tone:var(--danger); }
 .history-dot[data-rating-from=unsure] { --dot-old-tone:var(--ink-3); }
-.history-dot[aria-pressed=true] {
+.history-dot[aria-pressed=true], .history-dot[data-current=true] {
   --dot-start: color-mix(in srgb,var(--dot-tone) 92%,var(--ink));
   --dot-end: color-mix(in srgb,var(--dot-tone) 48%,var(--ink));
   --dot-old-start: color-mix(in srgb,var(--dot-old-tone) 92%,var(--ink));
@@ -2108,7 +2108,7 @@ body[data-section="translation"] .class-switch { display: none; }
   --dot-old-end: color-mix(in srgb,var(--dot-old-tone) 4%,var(--surface));
   font-weight:500;
 }
-:root[data-palette="classic"] .history-dot[aria-pressed=true] {
+:root[data-palette="classic"] .history-dot[aria-pressed=true], :root[data-palette="classic"] .history-dot[data-current=true] {
   --dot-start: color-mix(in srgb,var(--dot-tone) 55%,var(--surface));
   --dot-end: color-mix(in srgb,var(--dot-tone) 10%,var(--surface));
   --dot-old-start: color-mix(in srgb,var(--dot-old-tone) 55%,var(--surface));
@@ -2216,3 +2216,11 @@ body[data-section="translation"] .class-switch { display: none; }
   .study-filter-tools { justify-content:flex-end; }
   .study-filter-popover { width:min(340px,calc(100vw - 34px)); }
 }
+
+/* Fill-in self-assessment reuses the history mastery palette and travelling gradient. */
+.fill-rating>div { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.fill-rating { margin-top:14px; }
+.fill-question-index { display:inline-flex; align-items:center; gap:8px; }
+.fill-current-dot { width:36px; height:36px; min-width:36px; min-height:36px; flex:0 0 36px; cursor:default; }
+.fill-rating [data-rating=mastered][aria-pressed=true] { color:var(--tone-green); border-color:var(--tone-green); background:var(--tone-green-soft); }
+.fill-rating [data-rating=missed][aria-pressed=true] { color:var(--danger); border-color:var(--danger); background:var(--hue-coral-soft); }
