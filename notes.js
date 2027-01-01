@@ -1,4 +1,4 @@
-import { escapeHtml as e } from './domain.js?v=20270101-4'
+import { escapeHtml as e } from './domain.js?v=20270101-5'
 
 export const NOTE_KEY = 'xueshiban:question-notes-v1'
 export function readNotes(store = globalThis.localStorage) {
@@ -18,6 +18,42 @@ export function writeNote(store, context, text, now = Date.now()) {
     return true
   } catch { return false }
 }
+// Only merge historical duplicate-note keys; keep all written text and original metadata.
+export function migrateHistoryNotes(course, store = globalThis.localStorage) {
+  if (course?.id !== 'gangyao') return false
+  try {
+    const raw = store.getItem(NOTE_KEY)
+    const notes = JSON.parse(raw || '{}')
+    if (!notes || typeof notes !== 'object' || Array.isArray(notes)) return false
+    const valid = note => note && typeof note.text === 'string' && typeof note.title === 'string' && typeof note.subject === 'string'
+    let changed = false
+    for (const [id, q] of Object.entries(course.questions)) {
+      const canonical = q.duplicateOf
+      if (!canonical) continue
+      const alias = 'quiz:gangyao:' + id
+      const target = 'quiz:gangyao:' + canonical
+      const prior = notes[alias]
+      if (!valid(prior)) continue
+      const existing = notes[target]
+      if (existing && !valid(existing)) continue
+      const text = existing?.text
+        ? (existing.text === prior.text ? existing.text : existing.text + '\n\n【原重复题笔记】\n' + prior.text)
+        : prior.text
+      notes[target] = {
+        ...(existing || prior), key: target, subject: course.subject,
+        title: course.questions[canonical].stem, text,
+        updated: Math.max(existing?.updated || 0, prior.updated || 0),
+        mergedNotes: [...(existing?.mergedNotes || []), {...prior, key: alias}]
+      }
+      delete notes[alias]
+      changed = true
+    }
+    // localStorage.setItem is atomic; if the write fails, old notes remain untouched.
+    if (changed) store.setItem(NOTE_KEY, JSON.stringify(notes))
+    return changed
+  } catch { return false }
+}
+
 export function noteEntries(notes) {
   return Object.entries(notes).map(([key,note]) => ({...note,key})).sort((a,b) => (b.updated || 0) - (a.updated || 0))
 }
