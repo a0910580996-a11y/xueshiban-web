@@ -103,7 +103,7 @@ test('滑动胶囊与降级选中态带柔和四色微光描边，学字标无�
   const html = read('index.html')
   const favicon = read('assets/favicon.svg')
   const version = JSON.parse(read('version.json')).version
-  assert.equal(version, '20270101-5')
+  assert.equal(version, '20270101-6')
   assert.match(html, /class="slide-pill slide-pill--nav"/)
   assert.match(css, /--iri:\s*linear-gradient\(120deg, #4285f4 0%, #34a853 34%, #fbbc04 68%, #ea4335 100%\)/)
   assert.match(css, /--active-wash:\s*linear-gradient\(135deg, rgba\(232, 240, 254, 0\.95\), rgba\(241, 235, 254, 0\.85\)\)/)
