@@ -52,21 +52,40 @@ test('exam uses random unique questions, never displays answers until finishing 
 test('each question mode outputs a complete valid self-check UI and notes are separate from ratings',()=>{
   for(const q of HISTORY_QUESTIONS){const s=historyState({mode:'practice'});historySelect(s,q.id);const count=q.sections.flatMap(x=>x.points).length; const view=historyView(s,{expanded:true});assert.match(view,/已掌握/);assert.equal((view.match(/class="history-full"/g)||[]).length,count)}
 })
-test('question number tiles are square, centered, and follow classic or vivid palette tokens',async()=>{
+test('question number tiles are square, centered, and follow classic or unified blue gradient',async()=>{
   const {readFile}=await import('node:fs/promises')
   const css=await readFile(new URL('../styles.css',import.meta.url),'utf8')
   const rules=css.match(/\.history-dot\s*\{([^}]+)\}/)[1]
   assert.match(rules,/display: grid; place-items: center; text-align: center; padding: 0/)
   assert.match(rules,/width: 44px; height: 44px/)
   assert.match(css,/:root\[data-palette="classic"\] \.history-dot\[aria-pressed=true\]/)
-  assert.match(css,/var\(--iri\) border-box/)
+  assert.match(css,/linear-gradient\(145deg,color-mix\(in srgb,var\(--hue-blue\) 17%/)
   const html=historyView(historyState(null))
-  assert.equal((html.match(/class="history-dot" data-tone="/g)||[]).length,25)
-  for(let i=0;i<7;i++)assert.match(html,new RegExp('class="history-dot" data-tone="'+i+'"'))
+  assert.equal((html.match(/class="history-dot"/g)||[]).length,25)
+  assert.doesNotMatch(html,/class="history-dot" data-tone=/)
 })
 
 test('first question omits the requested extra sentence, retaining the two main contradictions',()=>{
  const q=HISTORY_QUESTIONS[0].sections[0].points[1].runs.map(x=>x[0]).join('')
  assert.doesNotMatch(q,/取代了原先地主与农民/)
  assert.match(q,/帝国主义和中华民族的矛盾（最主要矛盾）、封建主义和人民大众的矛盾。$/)
+})
+
+test('全部25题逐点具备原句中的结构性黄色标记，首题四个维度完整',()=>{
+ let count=0
+ for(const q of HISTORY_QUESTIONS)for(const section of q.sections)for(const point of section.points){
+   assert.ok(point.structureKeywords?.length,q.id)
+   const chars=point.runs.flatMap(([text,color])=>[...text].map(c=>({c,color})))
+   const full=chars.map(x=>x.c).join('')
+   for(const keyword of point.structureKeywords){
+     const i=full.indexOf(keyword);assert.ok(i>=0,q.id+' '+keyword)
+     assert.ok(chars.slice([...full.slice(0,i)].length,[...full.slice(0,i+keyword.length)].length).every(c=>c.color==='yellow'),q.id+' '+keyword)
+   }
+   count++
+ }
+ assert.equal(count,111)
+ const s=historyState(null)
+ const html=historyView(s)
+ for(const term of ['社会性质','社会主要矛盾','革命任务','社会经济与阶级结构'])assert.match(html,new RegExp('<mark class="history-keyword">'+term+'</mark>'))
+ assert.doesNotMatch(html,/记忆骨架|history-keyline/)
 })
