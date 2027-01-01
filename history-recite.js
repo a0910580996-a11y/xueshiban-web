@@ -1,8 +1,8 @@
-import { escapeHtml as e } from './domain.js?v=20270101-13'
-import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-13'
-import { icon } from './icons.js?v=20270101-13'
-import { timeLeft } from './quiz.js?v=20270101-13'
-import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-13'
+import { escapeHtml as e } from './domain.js?v=20270101-14'
+import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-14'
+import { icon } from './icons.js?v=20270101-14'
+import { timeLeft } from './quiz.js?v=20270101-14'
+import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-14'
 export { HISTORY_CHAPTERS, HISTORY_QUESTIONS }
 export const HISTORY_SOURCE = 'files/c4c2a22500cff5760b4faf4908a571d4bb12f0a327b6d70c9fc1785d0591cbb5.pdf'
 export const HISTORY_LINK = '<a class="flash-link history-recite-link" href="#history-recite">大题背诵 <span>本学期 · 25 题</span></a>'
@@ -106,10 +106,10 @@ function chapterPicker(s){
   const count=(s.mode==='exam'?HISTORY_QUESTIONS.filter(q=>!s.chapter||q.chapter===s.chapter):historyScope(s)).length
   return studyFilter({chips:['近代史纲要',chapterName,'大题',s.mode==='exam'?'':RATING_FILTERS[s.filter]],count:count+' 题',groups,resetAction:'history-clear-filters',shortcuts:`<a class="study-filter-shortcut" href="${HISTORY_SOURCE}" target="_blank" rel="noopener">${icon('file')}原版 PDF</a>`})
 }
-function navigation(s,qs,q){
+function navigation(s,qs,q,animation){
   const i=qs.findIndex(x=>x.id===q.id)
   return `<div class="history-navigation"><div class="history-nav-row">${btn('prev','上一题','',(i<=0?'disabled ':'')+'aria-keyshortcuts="ArrowLeft" title="快捷键 ←"' )}<span class="quiz-note">${i+1} / ${qs.length}</span>${btn('next','下一题','',(i===qs.length-1?'disabled ':'')+'aria-keyshortcuts="ArrowRight" title="快捷键 →"' )}</div>
-  <div class="history-dots" role="group" aria-label="题号">${qs.map((x,j)=>`<button type="button" class="history-dot" title="${e(x.question)}" data-action="history-jump" data-value="${x.id}" data-rating="${s.mode==='exam'?(s.exam.answers[x.id]?.trim()?'answered':''):s.ratings[x.id]||''}" aria-pressed="${x.id===q.id}" aria-label="第${j+1}题${s.mode!=='exam'&&s.ratings[x.id]?' '+RATINGS[s.ratings[x.id]]:''}">${j+1}</button>`).join('')}</div></div>`
+  <div class="history-dots" role="group" aria-label="题号">${qs.map((x,j)=>`<button type="button" class="history-dot" title="${e(x.question)}" data-action="history-jump" data-value="${x.id}"${s.mode!=='exam'&&animation?.id===x.id&&animation.from!==s.ratings[x.id]&&['unrated',...Object.keys(RATINGS)].includes(animation.from)?' data-rating-from="'+animation.from+'"':''} data-rating="${s.mode==='exam'?(s.exam.answers[x.id]?.trim()?'answered':''):s.ratings[x.id]||''}" aria-pressed="${x.id===q.id}" aria-label="第${j+1}题${s.mode!=='exam'&&s.ratings[x.id]?' '+RATINGS[s.ratings[x.id]]:''}"><span class="history-dot-number">${j+1}</span></button>`).join('')}</div></div>`
 }
 export function historyView(s,view={}) {
   const q=historyQuestion(s), exam=s.mode==='exam', run=s.exam, qs=exam&&run?run.ids.map(byId):historyScope(s)
@@ -139,7 +139,7 @@ export function historyView(s,view={}) {
       ${show?reference(q):''}
       ${show?`<div class="history-rating" role="group" aria-label="熟悉度自评"><p>这道题掌握得怎么样？</p><div>${['missed','unsure','mastered'].map(k=>`<button type="button" class="button button--secondary" data-action="history-rate" data-value="${k}" data-rating="${k}" aria-pressed="${rated===k}"><span class="history-rating-dot" aria-hidden="true"></span>${RATINGS[k]}</button>`).join('')}</div></div>`:''}`
     }
-    body=`<article class="quiz-card quiz-question history-question">${head}${content}${navigation(s,qs,q)}</article>`
+    body=`<article class="quiz-card quiz-question history-question">${head}${content}${navigation(s,qs,q,view.ratingAnimation)}</article>`
   }
   const side=!(exam&&run&&!run.finished)
   return `<div class="page quiz history-recite" data-kind="history-recite"><section class="page-head"><div class="page-art" aria-hidden="true"></div><div class="container"><h1 class="page-title">纲要大题背诵</h1><p class="page-summary">本学期 · 教材第一至七章 · 25 道</p></div></section><div class="container quiz-layout${side?' compact-quiz-layout':' in-session'}"><div class="quiz-main"><div class="history-top"><a class="link" href="#quiz/gangyao">← 返回纲要刷题</a>${exam&&run&&!run.finished?'<span class="quiz-note">模拟考试进行中</span>':''}</div>${side?chapterPicker(s):''}${modes(s)}${!exam&&run&&!run.finished?'<p class="quiz-note">模拟考试仍在计时，切回模拟考试即可继续。</p>':''}${controls}${body}</div></div></div>`
