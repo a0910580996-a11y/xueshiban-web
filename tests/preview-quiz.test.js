@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { quizCoursesForView, resolveQuizCourse } from '../archive.js'
-import { initialQuiz, quizScope, revealOpen, hideOpen, outlineIds, isOpen, allQuestions, assemblePaper, beginRun, finishRun, setPaperScore, paperScore, answerPaperQuestion, summarize, markMistake, moveTo } from '../quiz.js'
+import { initialQuiz, quizScope, migrateMathMerged, reviewAfterPracticeAnswer, answerQuestion, revealOpen, hideOpen, outlineIds, isOpen, allQuestions, assemblePaper, beginRun, finishRun, setPaperScore, paperScore, answerPaperQuestion, summarize, markMistake, moveTo } from '../quiz.js'
 import { quizView, formatAnnotated } from '../student-view.js'
 import { formatRich } from '../math.js'
 
@@ -94,19 +94,19 @@ test('预览题库按章节和题型划分，答案与解析完整，且不含�
 test('预览练习可按章节筛选，查看解析后记入进度，公式能渲染', () => {
   const state = { ...initialQuiz(), course: 'probability', file: 'must' }
   const all = quizScope(catalog, state)
-  assert.equal(all.selected.length, 64)
-  assert.equal(all.selected.includes('classic-1'), false)
-  assert.equal(all.selected.includes('joint-3'), false)
+  assert.equal(all.selected.length, 79)
+  assert.equal(all.selected.includes('classic-1'), true)
+  assert.equal(all.selected.includes('joint-3'), true)
   state.chapter = 'ch23'
   assert.deepEqual(quizScope(catalog, state).selected, probabilityIds(preview, 'ch23').filter(id => all.selected.includes(id)))
   state.chapter = 'ch23-joint'
-  assert.deepEqual(quizScope(catalog, state).selected, ['fill-11', 'joint-1'])
+  assert.deepEqual(quizScope(catalog, state).selected, ['fill-11', 'joint-1', 'joint-2', 'joint-3'])
   const scope = quizScope(catalog, state)
   revealOpen(state, scope)
   assert.equal(quizScope(catalog, state).session.answers['fill-11'], 'revealed')
   state.chapter = ''
   state.qtype = '选择'
-  assert.equal(quizScope(catalog, state).selected.length, 14)
+  assert.equal(quizScope(catalog, state).selected.length, 16)
   state.qtype = ''
   const html = quizView(catalog, quizScope(catalog, { ...state, chapter: 'ch23', expanded: ['ch1', 'ch23'] }), false)
   assert.match(html, /data-action="quiz-course" data-value="probability"/)
@@ -139,15 +139,16 @@ test('预览练习可按章节筛选，查看解析后记入进度，公式能�
   assert.doesNotMatch(analysisHtml, /本学期｜/)
   assert.doesNotMatch(analysisHtml, /范围练习/)
   assert.doesNotMatch(html, /data-action="quiz-variants"/)
-  const classic = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'probability', file: 'must', chapter: 'ch1-classic' }), false)
-  assert.match(classic, /data-action="quiz-variants" data-value="classic-2"/)
-  assert.doesNotMatch(classic, /SCIENCE/)
-  const variantHtml = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'probability', file: 'must', variants: 'joint-1' }), false)
-  assert.match(variantHtml, /变式题目/)
-  assert.match(variantHtml, /返回主线/)
-  assert.match(variantHtml, /Ay\(1-x\)/)
-  const dependent = quizView(catalog, quizScope(catalog, { ...initialQuiz(), course: 'probability', file: 'must', variants: 'joint-1', practice: { 'probability/must': { positions: { '||joint-1': 1 }, answers: {} } } }), false)
-  assert.match(dependent, /在上题条件下/)
+  const classicState = { ...initialQuiz(), course: 'probability', file: 'must', chapter: 'ch1-classic' }
+  const classicScope = quizScope(catalog,classicState)
+  assert.equal(classicScope.selected.length,5)
+  assert.match(quizView(catalog,classicScope,false), /SCIENCE/)
+  const jointState = { ...initialQuiz(), course: 'probability', file: 'must', chapter:'ch23-joint', memorize:true }
+  let jointScope = quizScope(catalog,jointState)
+  moveTo(jointState,jointScope,jointScope.order.indexOf('joint-3'))
+  const dependent=quizView(catalog,quizScope(catalog,jointState),false)
+  assert.match(dependent, /24y\(1-x\)/)
+  assert.doesNotMatch(dependent, /在上题条件下|变式题目|返回主线/)
   assert.match(formatRich('求 $x^2$'), /math-sup/)
   assert.match(formatRich('$X\\sim N$'), /X~ N/)
   assert.doesNotMatch(formatRich('$X\\sim N$'), /∼/)
@@ -185,9 +186,10 @@ test('预览练习可按章节筛选，查看解析后记入进度，公式能�
 test('概率论与数学分析按卷面结构组卷，交卷后可自评主观题', () => {
   const probability = preview.find(course => course.id === 'probability')
   const analysis = preview.find(course => course.id === 'analysis')
-  const variantSet = new Set([...Object.values(probability.variants).flat(), ...Object.values(analysis.variants).flat()])
+  const variantSet = new Set([...Object.values(probability.mergedPracticeGroups).flat(), ...Object.values(analysis.mergedPracticeGroups).flat()])
   const probPaper = assemblePaper(probability, () => 0)
-  assert.equal(probPaper.ids.some(id => variantSet.has(id)), false)
+  assert.equal(probPaper.ids.some(id => variantSet.has(id)), true)
+  assert.ok(!probPaper.ids.includes("test-6"))
   assert.deepEqual(probPaper.sections.map(section => [section.qtype, section.ids.length, section.points]), [
     ['填空', 5, 3],
     ['选择', 5, 3],
@@ -196,7 +198,7 @@ test('概率论与数学分析按卷面结构组卷，交卷后可自评主观�
   ])
   assert.equal(probPaper.max, 100)
   const analysisPaper = assemblePaper(analysis, () => 0)
-  assert.equal(analysisPaper.ids.some(id => variantSet.has(id)), false)
+  assert.equal(analysisPaper.ids.some(id => variantSet.has(id)), true)
   assert.deepEqual(analysisPaper.sections.map(section => [section.qtype, section.ids.length, section.points]), [
     ['填空', 6, 2],
     ['计算', 5, 6],
@@ -323,7 +325,7 @@ test('概率论第4–7章新增11道补编题均在主线，单侧卡方检验�
       assert.ok(chapterScope.selected.includes(id), id)
     }
   }
-  assert.equal(p.variants['test-3'],undefined)
+  assert.equal(p.variants,undefined)
   assert.equal(Object.values(p.questions).filter(q=>q.supplemental).length,11)
   for(const id of main.filter(i=>p.questions[i].supplemental)) {
     const q=p.questions[id]
@@ -339,4 +341,98 @@ test('概率论第4–7章新增11道补编题均在主线，单侧卡方检验�
   revealOpen(ch5State,scope)
   assert.match(quizView(catalog,quizScope(catalog,ch5State),false),/逐空推导/)
   assert.equal(quizScope(catalog,ch5State).session.answers['supp-sample-coeff'],'revealed')
+})
+
+test('两科全部109题归入连续练习，题型过滤、分组和答案一致，已无单独变式入口',()=>{
+ for(const course of preview) {
+  const state={...initialQuiz(),course:course.id,file:'must',memorize:true}
+  const all=quizScope(catalog,state)
+  assert.deepEqual(all.selected,course.files[0].ids)
+  assert.equal(all.selected.length,course.id==='probability'?79:30)
+  for(const g of course.outline) for(const t of g.types) {
+   const sc=quizScope(catalog,{...state,chapter:t.id})
+   assert.deepEqual(sc.selected,t.ids)
+   for(const id of t.ids) {
+    const v={...state,chapter:t.id,memorizePositions:{}}
+    const x=quizScope(catalog,v)
+    moveTo(v,x,x.order.indexOf(id))
+    assert.doesNotMatch(quizView(catalog,quizScope(catalog,v),false),/变式题目|返回主线|data-action="quiz-variants/)
+   }
+  }
+ }
+ const s={...initialQuiz(),course:'analysis',file:'must',chapter:'diff-proof'}
+ assert.deepEqual(quizScope(catalog,s).selected,['diff-4','proof-2'])
+ assert.ok(!quizScope(catalog,{...s,chapter:'proofapp-proof'}).selected.includes('proof-2'))
+})
+
+test('数学旧顺序及正在查看的独立题按题号迁移，答案、笔记、错题和考试保留',()=>{
+ const p=preview.find(c=>c.id==='probability'),a=preview.find(c=>c.id==='analysis')
+ const state={...initialQuiz(),course:'analysis',file:'must',chapter:'diff-proof',qtype:'证明',variants:'diff-4',practice:{
+   'probability/must':{answers:{'classic-2':'revealed','classic-1':'revealed'},drafts:{'choice-3':'A'},positions:{'ch1-classic||':0,'ch23-joint||':1,'|选择|':0}},
+   'analysis/must':{answers:{'proof-2':'revealed'},positions:{'diff-proof|证明|diff-4':0,'proofapp-proof||':1}},
+   'gangyao/all':{answers:{'1-1':'A'},positions:{'||':2}}
+ },mistakes:{probability:{'classic-1':true},analysis:{'proof-2':true}},memorizePositions:{'probability/must/ch1-classic/':0},run:{ids:['diff-4','lim-2'],index:1,answers:{'diff-4':'revealed'},mode:'exam'}}
+ const before=structuredClone(state)
+ assert.equal(migrateMathMerged(catalog,state),true)
+ assert.deepEqual(state.run,before.run)
+ assert.deepEqual(state.mistakes,before.mistakes)
+ for(const key of Object.keys(before.practice)) {
+  assert.deepEqual(state.practice[key].answers,before.practice[key].answers)
+  assert.deepEqual(state.practice[key].drafts,before.practice[key].drafts)
+ }
+ assert.deepEqual(state.practice['gangyao/all'],before.practice['gangyao/all'])
+ state.run=null
+ assert.equal(state.variants,'')
+ assert.equal(quizScope(catalog,state).id,'proof-2')
+ assert.equal(quizScope(catalog,{...state,course:'analysis',chapter:'proofapp-proof',qtype:''}).id,'proof-3')
+ assert.equal(quizScope(catalog,{...state,course:'probability',chapter:'ch1-classic',qtype:''}).id,'classic-2')
+ assert.equal(quizScope(catalog,{...state,course:'probability',chapter:'ch1-classic',qtype:'',memorize:true}).id,'classic-2')
+ assert.equal(quizScope(catalog,{...state,course:'probability',chapter:'ch23-joint',qtype:''}).id,'joint-1')
+ assert.equal(migrateMathMerged(catalog,state),false)
+ const active={...initialQuiz(),course:'probability',file:'must',chapter:'ch1-classic',qtype:'计算',variants:'classic-2',practice:{'probability/must':{answers:{'classic-1':'revealed'},positions:{'ch1-classic|计算|classic-2':0}}}}
+ assert.equal(quizScope(catalog,active).id,'classic-1')
+ assert.equal(active.qtype,'')
+ assert.equal(active.variants,'')
+ assert.equal(quizScope(catalog,active).session.answers['classic-1'],'revealed')
+})
+
+test('最后一道开放题查看解析时留在原题，只在主动查看结果后显示已看统计',()=>{
+ const s={...initialQuiz(),course:'analysis',file:'must',chapter:'tangent-calc'}
+ let sc=quizScope(catalog,s)
+ revealOpen(s,sc)
+ moveTo(s,quizScope(catalog,s),1)
+ sc=quizScope(catalog,s)
+ revealOpen(s,sc)
+ const key=reviewAfterPracticeAnswer(quizScope(catalog,s),'quiz-reveal')
+ const html=quizView(catalog,quizScope(catalog,s),false,false,key)
+ assert.match(html,/class="quiz-card quiz-question quiz-open/)
+ assert.match(html,/参考答案/)
+ assert.match(html,/data-action="quiz-show-result">查看本组结果/)
+ assert.match(html,/quiz-block-bar-score">已看解析/)
+ assert.doesNotMatch(html,/quiz-block-result/)
+ assert.match(quizView(catalog,quizScope(catalog,s),false,false,''),/quiz-block-result/)
+ // A one-question practice range behaves identically.
+ const one={...initialQuiz(),course:'analysis',file:'must',chapter:'limit-fill'}
+ const oneScope=quizScope(catalog,one)
+ assert.equal(oneScope.order.length,1)
+ revealOpen(one,oneScope)
+ const onePage=quizView(catalog,quizScope(catalog,one),false,false,reviewAfterPracticeAnswer(quizScope(catalog,one),'quiz-reveal'))
+ assert.match(onePage,/参考答案/)
+ assert.match(onePage,/查看本组结果/)
+ assert.doesNotMatch(onePage,/quiz-block-result/)
+})
+
+test('最后一道客观题作答后显示对错和解析，不自动跳到组结果',()=>{
+ const s={...initialQuiz(),course:'probability',file:'must',chapter:'ch1-geom',qtype:'选择'}
+ const sc=quizScope(catalog,s)
+ assert.equal(sc.order.length,1)
+ const item=sc.course.questions[sc.id]
+ const wrong='ABCD'.replace(item.answer,'')[0]
+ answerQuestion(s,sc,wrong)
+ const key=reviewAfterPracticeAnswer(quizScope(catalog,s),'quiz-answer')
+ const html=quizView(catalog,quizScope(catalog,s),false,false,key)
+ assert.match(html,/quiz-reason is-wrong/)
+ assert.match(html,/data-action="quiz-show-result">查看本组结果/)
+ assert.doesNotMatch(html,/quiz-block-result/)
+ assert.equal(quizScope(catalog,s).session.answers[sc.id],wrong)
 })

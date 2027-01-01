@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, historyChapterOf, practiceFileCount, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, historyChapterOf, practiceFileCount, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
 import { quizView, materialCard, detailView, formatAnnotated } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -539,7 +539,7 @@ function confirmDraft(state, id) {
   answerQuestion(state, scope(state), 'submit')
 }
 
-test('多选题从第 1 题到最后一题确认答案都在同一侧，最后一题确认后自动进入本组结果', () => {
+test('多选题从第 1 题到最后一题确认答案都在同一侧，最后一题确认后保留解析直到主动查看结果', () => {
   const state = { ...initialQuiz(), course: 'xigai', file: 'multi', chapter: '12' }
   const ids = scope(state).selected
   assert.equal(ids.length, 20)
@@ -570,11 +570,14 @@ test('多选题从第 1 题到最后一题确认答案都在同一侧，最后�
   assert.equal(state.mistakes.xigai[lastId], true)
   assert.equal(summarize(scope(state)).missed.includes(lastId), true)
   assert.equal(blockDone(scope(state)), true)
-  const result = view(state)
-  assert.match(result, /quiz-block-result/)
-  assert.doesNotMatch(result, /class="quiz-card quiz-question"/)
-  const review = quizView(catalog, scope(state), false, false, blockKey(scope(state)))
+  const reviewKey=reviewAfterPracticeAnswer(scope(state),'quiz-answer')
+  const review = quizView(catalog,scope(state),false,false,reviewKey)
+  assert.match(review, /class="quiz-card quiz-question"/)
+  assert.doesNotMatch(review,/quiz-block-result/)
+  assert.match(review,/data-action="quiz-show-result">查看本组结果/)
   assert.match(review, /quiz-reason is-wrong/)
+  const result=quizView(catalog,scope(state),false,false,'')
+  assert.match(result,/quiz-block-result/)
   assert.match(review, new RegExp(`正确答案 ${quizItem(scope(state).course, lastId).answer}`))
   assert.doesNotMatch(review, /你选了/)
   assert.match(review, /quiz-mistake--add|加入错题本|已记入错题本/)
