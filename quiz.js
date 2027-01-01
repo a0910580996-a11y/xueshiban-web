@@ -450,7 +450,7 @@ export function quizScope(catalog, state) {
   const file = course.files.find(item => item.id === state.file)
   if (state.file === 'cards' && course.flashcards) return { course, cards: cardScope(course, state) }
   const chapter = file?.paper ? '' : state.chapter
-  const qtype = course.openPractice ? (state.qtype || '') : ''
+  let qtype = file?.paper || course.id === 'english' ? '' : (state.qtype || '')
   const key = [course.id, file?.id || 'all'].join('/')
   if (course.id === 'gangyao') { migrateHistoryQuiz(catalog, state); migrateHistoryChapters(catalog, state); migrateHistoryReviewOrder(catalog,state) }
   const saved = state.practice[key]
@@ -463,6 +463,10 @@ export function quizScope(catalog, state) {
   const historyChapterIds = history ? Object.fromEntries(course.chapters.map((_,i)=>[String(i+1),reduce(source.filter(id=>historyChapterOf(course,id)===String(i+1)))])) : null
   const variants = course.variants && state.variants && variantsOf(course, state.variants).length ? state.variants : ''
   const ranged = variants ? variantsOf(course, variants) : mainlineOnly(course, chapterIds)
+  // A selected type is compatible with a chapter only if that range has questions of that type.
+  if(qtype && !ranged.some(id => questionType(quizItem(course,id)) === qtype) && !state.run) {
+    qtype='';state.qtype=''
+  }
   const selected = !variants && qtype ? ranged.filter(id => questionType(quizItem(course, id)) === qtype) : ranged
   const posKey = [chapter || '', qtype, variants].join('|')
   const memorize = Boolean(state.memorize && !state.run)
@@ -510,10 +514,10 @@ export function blockDone(scope) {
 
 // A chapter/lecture inside a file that holds more questions is a part; the whole file is the 卷.
 export function blockIsPart(scope) {
-  return Boolean(scope.chapter) && scope.selected.length < scope.ids.length
+  return Boolean(scope.chapter || scope.qtype) && scope.selected.length < scope.ids.length
 }
 
-export const blockKey = scope => scope.cards ? '' : [scope.key, scope.chapter].join('/')
+export const blockKey = scope => scope.cards ? '' : [scope.key, scope.chapter, scope.qtype || ''].join('/')
 
 // Finishing a practice set never interrupts the last answer's explanation.
 // Only the explicit result button leaves review mode.
@@ -551,7 +555,7 @@ export function unmarkMistake(state, course, id) {
 }
 
 export function resetPractice(state, scope) {
-  if (!scope.chapter) delete state.practice[scope.key]
+  if (!scope.chapter && !scope.qtype) delete state.practice[scope.key]
   else {
     const keys = new Set(scope.selected.map(id => questionId(scope.course,id)))
     const resetIds = scope.course.id === 'gangyao'
@@ -583,7 +587,7 @@ export function summarize({ course, order, session }) {
 // Clear every answer of the current question file and return to all chapters.
 export function resetFilePractice(state, scope) {
   delete state.practice[scope.key]
-  state.chapter = ''
+  state.chapter = '';state.qtype=''
   for (const id of scope.ids || scope.selected || []) setOpenAnswerHidden(state, scope.course.id, id, false)
 }
 

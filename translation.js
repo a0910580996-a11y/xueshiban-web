@@ -1,6 +1,6 @@
-import { escapeHtml as e } from './domain.js?v=20270101-10'
-import { icon } from './icons.js?v=20270101-10'
-import { timeLeft } from './quiz.js?v=20270101-10'
+import { escapeHtml as e } from './domain.js?v=20270101-11'
+import { icon } from './icons.js?v=20270101-11'
+import { timeLeft } from './quiz.js?v=20270101-11'
 
 // 本学期老师原始《翻译.pdf》：两题，保留原参考译文，中文只补齐明显缺失的句末标点。
 export const TRANSLATION_SOURCE = 'files/c3923dfa180bb1815e0aca4186de2b4825729a084d491b5c2af18ed30f0010bf.pdf'
@@ -139,9 +139,9 @@ export function translationStudyView(study, run) {
   const index = memorize ? study.memorizeIndex : study.practiceIndex
   const record = study.drafts[q.id]
   const meta = `<div class="quiz-meta"><span>${index+1} / ${TRANSLATION_QUESTIONS.length} · 汉译英</span><span>${memorize?'背题 · 不计成绩':record.finished?'已提交':'不计时 · 独立作答'}</span></div>`
-  const nav = `<div class="quiz-actions translation-nav"><button class="button button--secondary" data-action="translation-prev" ${index===0?'disabled':''}>上一题</button>
+  const nav = `<div class="quiz-actions translation-nav"><button class="button button--secondary" data-action="translation-prev" aria-keyshortcuts="ArrowLeft" title="快捷键 ←" ${index===0?'disabled':''}>上一题</button>
     <div class="translation-dots" role="group" aria-label="翻译题目导航">${TRANSLATION_QUESTIONS.map((item,i)=>`<button type="button" class="button button--secondary" aria-pressed="${i===index}" data-action="translation-jump" data-value="${i}">${i+1}</button>`).join('')}</div>
-    <button class="button button--secondary" data-action="translation-next" ${index===TRANSLATION_QUESTIONS.length-1?'disabled':''}>下一题</button></div>`
+    <button class="button button--secondary" data-action="translation-next" aria-keyshortcuts="ArrowRight" title="快捷键 →" ${index===TRANSLATION_QUESTIONS.length-1?'disabled':''}>下一题</button></div>`
   const body = `<section class="quiz-card translation-card">${meta}
     <h2 class="translation-title">${e(q.title)}</h2>
     ${memorize ? `${pairedReference(q)}<details class="translation-align"><summary>查看完整参考译文</summary><p class="translation-full" lang="en">${e(q.english)}</p></details><p class="quiz-note">来源：${sourceLink()}</p>` : `<p class="translation-prompt">${e(q.chinese)}</p>${record.finished ? `${fullReference(q,record.answer)}<div class="translation-actions"><button type="button" class="button button--secondary" data-action="translation-reset">重新练习本题</button></div>` : answerEditor(record.answer,'practice')}`}
