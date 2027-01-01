@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {HISTORY_CHAPTERS,HISTORY_QUESTIONS,historyState,historyQuestion,historyScope,historyMove,historySelect,historyRate,historyAnswerVisible,historyRetryIds,historyRestart,historyView,historyStartExam,historyExpire} from '../history-recite.js'
+import {HISTORY_CHAPTERS,HISTORY_QUESTIONS,historyState,historyQuestion,historyScope,historyMove,historySelect,historyRate,historyAnswerVisible,historyRetryIds,historySetFilter,historyRatingCount,historyRestart,historyView,historyStartExam,historyExpire} from '../history-recite.js'
 test('all 25 original questions across seven chapters and all structured point labels are present',()=>{
   assert.equal(HISTORY_CHAPTERS.length,7)
   assert.equal(HISTORY_QUESTIONS.length,25)
@@ -140,5 +140,32 @@ test('点击入口和渲染共用可见性判定，不会因背题默认展开�
  const app=await readFile(new URL('../app.js',import.meta.url),'utf8')
  assert.match(app,/action==='history-rate' && historyAnswerVisible\(s,historyReveal\) && q/)
  assert.match(app,/if\(!historyRate\(s,value\)\)return/)
- assert.match(app,/s\.retryIds=s\.filter==='retry'\?historyRetryIds\(s\):\[\]/)
+ assert.match(app,/historySetFilter\(s,value\)/)
+})
+
+test('大题可按章节叠加三级熟悉度、未自评与待巩固，选择后范围准确',()=>{
+ const s=historyState({mode:'memorize',chapter:1,ratings:{'1-1':'missed','1-2':'unsure','1-3':'mastered','2-1':'mastered'}})
+ for(const [key,ids] of Object.entries({all:['1-1','1-2','1-3','1-4'],missed:['1-1'],unsure:['1-2'],mastered:['1-3'],unrated:['1-4'],retry:['1-1','1-2']})){
+   historySetFilter(s,key)
+   assert.deepEqual(historyScope(s).map(q=>q.id),ids)
+   assert.equal(historyRatingCount(s,key),ids.length)
+   const html=historyView(s)
+   assert.match(html,/按熟悉度分类/)
+   assert.match(html,new RegExp('data-action="history-filter" data-value="'+key+'" aria-pressed="true"'))
+   assert.equal(historyState(JSON.parse(JSON.stringify(s))).filter,key)
+ }
+ historySetFilter(s,'missed')
+ historyRate(s,'mastered')
+ assert.equal(historyScope(s).length,0)
+ assert.match(historyView(s),/本范围暂无「没记住」题目/)
+ historySetFilter(s,'mastered');assert.deepEqual(historyScope(s).map(q=>q.id),['1-1','1-3'])
+ s.chapter=2;historySetFilter(s,s.filter);assert.deepEqual(historyScope(s).map(q=>q.id),['2-1'])
+ assert.equal(s.ratings['1-2'],'unsure')
+})
+test('熟悉度按钮选中态复用主题品牌色，语义色限定为小圆点',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const css=await readFile(new URL('../styles.css',import.meta.url),'utf8')
+ assert.match(css,/history-rating \[data-rating\]\[aria-pressed=true\] \{ color:var\(--brand-strong\); background:var\(--brand-soft\)/)
+ assert.match(css,/:root\[data-palette="classic"\] \.history-rating/)
+ assert.match(css,/history-rating-dot \{ width:8px; height:8px/)
 })
