@@ -12,22 +12,29 @@ test('all 25 original questions across seven chapters and all structured point l
   assert.deepEqual(HISTORY_QUESTIONS[0].sections[0].points.map(p=>p.label),['社会性质','社会主要矛盾','革命任务','社会经济与阶级结构'])
   assert.ok(pts.some(p=>p.runs.some(([t,k])=>k==='yellow'&&t.includes('半殖民地半封建'))))
 })
-test('practice first hides all answers, then hints, reveals and final rating without jumping',()=>{
+test('practice hides all answers initially and toggles the whole reference without auto-jumping',()=>{
   const s=historyState({mode:'practice',chapter:1})
-  assert.ok(!historyView(s).includes('半殖民地半封建'))
-  assert.match(historyView(s,{reveal:0,hints:1}),/社会性质/)
-  assert.ok(!historyView(s,{reveal:0,hints:1}).includes('中国由独立自主的封建社会开始沦为'))
-  assert.match(historyView(s,{reveal:1,hints:1}),/中国由独立自主的封建社会开始沦为/)
+  const initial=historyView(s)
+  assert.ok(!initial.includes('半殖民地半封建'))
+  assert.match(initial,/展开答案/)
+  const opened=historyView(s,{expanded:true})
+  assert.match(opened,/中国由独立自主的封建社会开始沦为/)
+  assert.match(opened,/收起答案/)
+  assert.equal((opened.match(/class="history-full"/g)||[]).length,4)
+  assert.doesNotMatch(opened,/提示下一点|逐点揭晓|记忆骨架|展开完整表述/)
+  assert.doesNotMatch(historyView(s,{expanded:false}),/class="history-full"/)
   historyMove(s,3);assert.equal(historyQuestion(s).id,'1-4')
   historyRate(s,'mastered');assert.equal(historyQuestion(s).id,'1-4')
   assert.equal(historyState(JSON.parse(JSON.stringify(s))).ratings['1-4'],'mastered')
 })
-test('structure mode shows concise memory map and expandable unchanged reference',()=>{
+test('memorize shows all highlighted original reference text by default, one entire answer toggle, no memory map',()=>{
   const s=historyState({cues:true})
   const html=historyView(s)
-  assert.match(html,/记忆骨架/);assert.match(html,/社会主要矛盾/)
-  assert.match(html,/<details class="history-point-detail">/)
-  assert.match(html,/history-keyword/);assert.match(html,/history-keyline/)
+  assert.doesNotMatch(html,/记忆骨架|只看关键词|展开完整表述|history-point-label/)
+  assert.match(html,/社会主要矛盾/);assert.match(html,/收起答案/)
+  assert.match(html,/history-keyword/);assert.doesNotMatch(html,/history-keyline|蓝色底线/)
+  const closed=historyView(s,{expanded:false})
+  assert.match(closed,/展开答案/);assert.doesNotMatch(closed,/history-full|半殖民地半封建/)
 })
 test('chapter reset and retry preserve other chapters, and retry stays on rated question',()=>{
   const s=historyState({mode:'practice',chapter:1,filter:'retry',retryIds:['1-1','1-2'],ratings:{'1-1':'unsure','1-2':'missed','2-1':'mastered'}})
@@ -43,5 +50,23 @@ test('exam uses random unique questions, never displays answers until finishing 
   assert.equal(historyExpire(restored,301000),true);assert.match(historyView(restored),/参考答案 · 自评要点/);assert.match(historyView(restored),/非考试分数/)
 })
 test('each question mode outputs a complete valid self-check UI and notes are separate from ratings',()=>{
-  for(const q of HISTORY_QUESTIONS){const s=historyState({mode:'practice'});historySelect(s,q.id);const count=q.sections.flatMap(x=>x.points).length; const view=historyView(s,{reveal:count,hints:count});assert.match(view,/已掌握/);assert.equal((view.match(/class="history-point-label"/g)||[]).length,count)}
+  for(const q of HISTORY_QUESTIONS){const s=historyState({mode:'practice'});historySelect(s,q.id);const count=q.sections.flatMap(x=>x.points).length; const view=historyView(s,{expanded:true});assert.match(view,/已掌握/);assert.equal((view.match(/class="history-full"/g)||[]).length,count)}
+})
+test('question number tiles are square, centered, and follow classic or vivid palette tokens',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const css=await readFile(new URL('../styles.css',import.meta.url),'utf8')
+  const rules=css.match(/\.history-dot\s*\{([^}]+)\}/)[1]
+  assert.match(rules,/display: grid; place-items: center; text-align: center; padding: 0/)
+  assert.match(rules,/width: 44px; height: 44px/)
+  assert.match(css,/:root\[data-palette="classic"\] \.history-dot\[aria-pressed=true\]/)
+  assert.match(css,/var\(--iri\) border-box/)
+  const html=historyView(historyState(null))
+  assert.equal((html.match(/class="history-dot" data-tone="/g)||[]).length,25)
+  for(let i=0;i<7;i++)assert.match(html,new RegExp('class="history-dot" data-tone="'+i+'"'))
+})
+
+test('first question omits the requested extra sentence, retaining the two main contradictions',()=>{
+ const q=HISTORY_QUESTIONS[0].sections[0].points[1].runs.map(x=>x[0]).join('')
+ assert.doesNotMatch(q,/取代了原先地主与农民/)
+ assert.match(q,/帝国主义和中华民族的矛盾（最主要矛盾）、封建主义和人民大众的矛盾。$/)
 })
