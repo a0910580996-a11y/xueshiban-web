@@ -1,7 +1,7 @@
-import { escapeHtml as e } from './domain.js?v=20270101-9'
-import { icon } from './icons.js?v=20270101-9'
-import { timeLeft } from './quiz.js?v=20270101-9'
-import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-9'
+import { escapeHtml as e } from './domain.js?v=20270101-10'
+import { icon } from './icons.js?v=20270101-10'
+import { timeLeft } from './quiz.js?v=20270101-10'
+import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-10'
 export { HISTORY_CHAPTERS, HISTORY_QUESTIONS }
 export const HISTORY_SOURCE = 'files/c4c2a22500cff5760b4faf4908a571d4bb12f0a327b6d70c9fc1785d0591cbb5.pdf'
 export const HISTORY_LINK = '<a class="flash-link history-recite-link" href="#history-recite">大题背诵 <span>本学期 · 25 题</span></a>'
@@ -63,20 +63,14 @@ export function historyExpire(s,now=Date.now()) {
 }
 const btn=(action,label,value='',extra='')=>`<button type="button" class="button button--secondary" data-action="history-${action}" data-value="${e(value)}" ${extra}>${label}</button>`
 const primary=(action,label,value='',extra='')=>`<button type="button" class="button button--primary" data-action="history-${action}" data-value="${e(value)}" ${extra}>${label}</button>`
-function memoryMap(q){return `<section class="history-memory-map"><h3>记忆骨架</h3>${q.sections.map(s=>`<div class="history-map-group">${s.label?`<strong>${e(s.label)}</strong>`:''}<div class="history-map-items">${s.points.map(p=>`<span>${e(p.label)}</span>`).join('')}</div></div>`).join('')}<p class="quiz-note">先记结构，再用关键词把每一点展开成完整表述。</p></section>`}
-function textRuns(p){return p.runs.map(([t,k])=>k==='yellow'?'<mark class="history-keyword">'+e(t)+'</mark>':k==='blue'?'<span class="history-keyline">'+e(t)+'</span>':e(t)).join('')}
-function cue(p){const keys=p.keywords.filter(Boolean);return keys.length?keys.join(' · '):p.runs.map(([t])=>t).join('').replace(/^\([1-9]\)\s*/,'').split(/[：，；。]/)[0]}
+function textRuns(p){return p.runs.map(([t,k])=>k==='yellow'?'<mark class="history-keyword">'+e(t)+'</mark>':e(t)).join('')}
 function progress(s,chapter=0){const qs=HISTORY_QUESTIONS.filter(q=>!chapter||q.chapter===chapter);return [qs.filter(q=>s.ratings[q.id]==='mastered').length,qs.length]}
-function reference(q,{cues=false,reveal=Infinity,hints=Infinity,checks,exam=false}={}){
+function reference(q,{checks,exam=false}={}){
   let n=0
-  return `<div class="history-reference">${q.sections.map(section=>`<section class="history-group">${section.label && (reveal>n || hints>n || cues)?`<h3>${e(section.label)}</h3>`:''}
+  return `<div class="history-reference" id="history-reference">${q.sections.map(section=>`<section class="history-group">${section.label?`<h3>${e(section.label)}</h3>`:''}
   ${section.points.map(p=>{
-    const idx=n++,shown=idx<reveal, hint=idx<hints
-    if(!shown&&!hint&&!cues)return ''
-    return `<div class="history-point"><span class="history-point-index">${idx+1}</span><div class="history-point-body"><h4 class="history-point-label">${e(p.label)}</h4>${cues||!shown?`<p class="history-cue">${e(cue(p))}</p>`:''}
-      ${shown&&!cues?`<p class="history-full">${textRuns(p)}</p>`:''}
-      ${cues?`<details class="history-point-detail"><summary>展开完整表述</summary><p class="history-full">${textRuns(p)}</p></details>`:''}
-      ${exam?`<label class="history-check"><input type="checkbox" data-history-check="${idx}" ${checks?.[idx]?'checked':''}> 我的答案覆盖此要点</label>`:''}</div></div>`
+    const idx=n++
+    return `<div class="history-point"><p class="history-full">${textRuns(p)}</p>${exam?`<label class="history-check"><input type="checkbox" data-history-check="${idx}" ${checks?.[idx]?'checked':''}> 我的答案覆盖此要点</label>`:''}</div>`
   }).join('')}</section>`).join('')}</div>`
 }
 function modes(s){return `<div class="quiz-modes history-modes" role="group" aria-label="大题学习模式"><span class="slide-pill slide-pill--mode" aria-hidden="true" hidden></span>${[['memorize','library','背题模式'],['practice','homework','顺序练习'],['exam','clock','模拟考试']].map(([value,symbol,label])=>`<button data-action="history-mode" data-value="${value}" aria-pressed="${s.mode===value}">${icon(symbol)}${label}</button>`).join('')}</div>`}
@@ -86,9 +80,9 @@ ${[0,1,2,3,4,5,6,7].map(i=>{const [a,b]=progress(s,i);return `<button type="butt
 function navigation(s,qs,q){
   const i=qs.findIndex(x=>x.id===q.id)
   return `<div class="history-navigation"><div class="history-nav-row">${btn('prev','上一题','',i<=0?'disabled':'')}<span class="quiz-note">${i+1} / ${qs.length}</span>${btn('next','下一题','',i===qs.length-1?'disabled':'')}</div>
-  <div class="history-dots" role="group" aria-label="题号">${qs.map((x,j)=>`<button type="button" class="history-dot" title="${e(x.question)}" data-action="history-jump" data-value="${x.id}" data-rating="${s.mode==='exam'?(s.exam.answers[x.id]?.trim()?'mastered':''):s.ratings[x.id]||''}" aria-pressed="${x.id===q.id}" aria-label="第${j+1}题${s.mode!=='exam'&&s.ratings[x.id]?' '+RATINGS[s.ratings[x.id]]:''}">${j+1}</button>`).join('')}</div></div>`
+  <div class="history-dots" role="group" aria-label="题号">${qs.map((x,j)=>`<button type="button" class="history-dot" data-tone="${x.chapter-1}" title="${e(x.question)}" data-action="history-jump" data-value="${x.id}" data-rating="${s.mode==='exam'?(s.exam.answers[x.id]?.trim()?'answered':''):s.ratings[x.id]||''}" aria-pressed="${x.id===q.id}" aria-label="第${j+1}题${s.mode!=='exam'&&s.ratings[x.id]?' '+RATINGS[s.ratings[x.id]]:''}">${j+1}</button>`).join('')}</div></div>`
 }
-export function historyView(s,view={reveal:0,hints:0}) {
+export function historyView(s,view={}) {
   const q=historyQuestion(s), exam=s.mode==='exam', run=s.exam, qs=exam&&run?run.ids.map(byId):historyScope(s)
   const [mastered,total]=progress(s,s.chapter)
   const retry=HISTORY_QUESTIONS.filter(x=>(!s.chapter||x.chapter===s.chapter)&&['unsure','missed'].includes(s.ratings[x.id])).length
@@ -100,7 +94,7 @@ export function historyView(s,view={reveal:0,hints:0}) {
   }else if(!q){
     body=`<section class="quiz-card"><h2>${s.filter==='retry'?'本范围没有待巩固题':'本范围暂无题目'}</h2><p class="quiz-note">继续复习可返回全部题目。</p>${btn('filter','返回全部题目','all')}</section>`
   }else{
-    const totalPoints=points(q).length, rated=s.ratings[q.id], count=qs.indexOf(q)+1
+    const rated=s.ratings[q.id]
     const head=`<div class="history-question-header"><span class="quiz-note">第 ${q.chapter} 章 · 第 ${q.number} 题 ${!exam&&rated?' · '+RATINGS[rated]:''}</span>${!exam?`<a class="link history-source-link" href="${HISTORY_SOURCE}#page=${q.page}" target="_blank" rel="noopener">原资料第 ${q.page} 页</a>`:''}</div><h2 class="history-question-title">${e(q.question)}</h2>`
     let content=''
     if(exam){
@@ -109,13 +103,12 @@ export function historyView(s,view={reveal:0,hints:0}) {
       const pointTotal=run.ids.reduce((n,id)=>n+points(byId(id)).length,0)
       content=run.finished?`<div class="history-exam-summary"><strong>已交卷 · ${answered} / ${run.ids.length} 道已作答</strong><span id="history-check-count">已自评覆盖 ${checked} / ${pointTotal} 个参考要点（非考试分数）</span>${btn('new-exam','再模拟一次')}</div><section class="history-your-answer"><h3>你的答案</h3><p>${e(run.answers[q.id]||'（未作答）')}</p></section><div class="history-reference-head"><h3>参考答案 · 自评要点</h3><p class="quiz-note">表述可不同，意思正确、要点完整即可。</p></div>${reference(q,{checks:run.checks[q.id],exam:true})}`:
         `<div class="history-exam-summary"><strong id="history-timer">${timeLeft(run.deadline)}</strong><span id="history-answered">已作答 ${answered} / ${run.ids.length} 道</span>${primary('finish','交卷')}</div><label class="history-answer-label" for="history-answer">你的答案（自动保存）</label><textarea id="history-answer" rows="9" placeholder="输入你回忆出的答案…">${e(run.answers[q.id])}</textarea><p class="quiz-note">交卷后才显示参考答案与自评要点。离开页面仍计时。</p>`
-    }else if(s.mode==='memorize'){
-      content=`<div class="history-reference-head"><div><h3>参考答案</h3><p class="quiz-note">蓝色底线＝关键句　黄色高亮＝关键词</p></div>${btn('cues',s.cues?'显示完整答案':'只看关键词')}</div>${memoryMap(q)}${reference(q,{cues:s.cues})}`
     }else{
-      const r=Math.min(view.reveal||0,totalPoints),h=Math.max(r,Math.min(view.hints||0,totalPoints))
-      content=`<p class="quiz-note">先在心中完整回忆，再逐个核对。不要急着看答案。</p><div class="history-practice-controls">${btn('hint','提示下一点','',h>=totalPoints?'disabled':'')}${primary('reveal','逐点揭晓','',r>=totalPoints?'disabled':'')}${btn('all','查看全部答案','',r>=totalPoints?'disabled':'')}<span class="quiz-note">${r} / ${totalPoints} 要点</span></div>
-      ${reference(q,{reveal:r,hints:h})}
-      ${r>=totalPoints?`<div class="history-rating"><p>这道题你掌握了多少？</p><div>${Object.entries(RATINGS).map(([k,label])=>`<button type="button" class="button button--secondary" data-action="history-rate" data-value="${k}" data-rating="${k}" aria-pressed="${rated===k}">${label}</button>`).join('')}</div><p class="quiz-note">评价自动保存；你可以继续阅读答案，再手动点击下一题。</p></div>`:''}`
+      const show=view.expanded ?? (s.mode==='memorize')
+      const actionLabel=show?'收起答案':'展开答案'
+      content=`<div class="history-reference-head"><div><h3>参考答案</h3>${show?'<p class="quiz-note">黄色高亮＝关键词</p>':''}</div>${btn('toggle',actionLabel,'',`aria-expanded="${show}"`)}</div>
+      ${show?reference(q):''}
+      ${show&&s.mode==='practice'?`<div class="history-rating"><p>这道题你掌握了多少？</p><div>${Object.entries(RATINGS).map(([k,label])=>`<button type="button" class="button button--secondary" data-action="history-rate" data-value="${k}" data-rating="${k}" aria-pressed="${rated===k}">${label}</button>`).join('')}</div></div>`:''}`
     }
     body=`<article class="quiz-card quiz-question history-question">${head}${content}${navigation(s,qs,q)}</article>`
   }
