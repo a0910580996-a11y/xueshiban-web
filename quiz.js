@@ -60,7 +60,7 @@ export function mainlineOnly(course, ids) {
   return ids.filter(id => !variants.has(id))
 }
 
-const questionId = (course, id) => course.questions[id].sameAs || id
+const questionId = (course, id) => course.questions[id].duplicateOf || course.questions[id].sameAs || id
 export function quizItem(course, id) {
   const slot = course.questions[id]
   return slot.sameAs ? { ...course.questions[slot.sameAs], ...slot } : slot
@@ -77,7 +77,75 @@ function distinct(course, ids) {
   })
 }
 
-export const allQuestions = course => Object.keys(course.questions).filter(id => !course.questions[id].sameAs)
+export const allQuestions = course => Object.keys(course.questions).filter(id => !course.questions[id].sameAs && !course.questions[id].duplicateOf)
+
+// Only the history bank has semantic duplicates. Keep every original ID, option order and
+// response. If an earlier slot was answered, show that exact slot rather than reinterpret
+// its option letter against another wording. Cross-file practice remains independent.
+function historyDistinct(course, ids, answers = {}, drafts = {}) {
+  const chosen = new Map()
+  const rank = id => answers[id] ? 2 : drafts[id] ? 1 : 0
+  for (const id of ids) {
+    const key = questionId(course, id)
+    const prev = chosen.get(key)
+    if (!prev || rank(id) > rank(prev) || (rank(id) === rank(prev) && id === key)) chosen.set(key, id)
+  }
+  return [...chosen.values()]
+}
+
+export const practiceFileCount = (course, file) => course.id === 'gangyao'
+  ? historyDistinct(course, file.ids).length : file.ids.length
+
+function historySource(course, file) {
+  return file ? file.ids : Object.keys(course.questions).filter(id => !course.questions[id].sameAs)
+}
+
+// On the first load after semantic deduplication, translate stored indices via their old
+// question IDs, and combine mistake flags without clearing the practice or run records.
+// The option-letter answers are not moved or overwritten, even if their alias is hidden.
+export function migrateHistoryQuiz(catalog, state) {
+  const course = catalog.find(c => c.id === 'gangyao')
+  if (!course || state.historyDedupeVersion === 1 || !Object.values(course.questions).some(q => q.duplicateOf)) return false
+  const mistakes = state.mistakes?.gangyao
+  if (mistakes) for (const [id, value] of Object.entries(mistakes)) {
+    if (!course.questions[id]) continue
+    const key = questionId(course, id)
+    if (key !== id) {
+      if (value) mistakes[key] = true
+      delete mistakes[id]
+    }
+  }
+  const range = (fileId, chapter) => {
+    const file = course.files.find(f => f.id === fileId)
+    const ids = historySource(course, file)
+    return chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
+  }
+  // Legacy all-file practice excluded only the pre-existing sameAs alias. File practice used
+  // its original file IDs. New semantic duplicates are marked separately from sameAs.
+  function translate(fileId, chapter, at, answers, drafts) {
+    const oldIds = range(fileId, chapter)
+    const id = oldIds[Math.max(0, Math.min(Number(at)||0, oldIds.length-1))]
+    if (!id) return 0
+    const target = historyDistinct(course, oldIds, answers, drafts)
+    return Math.max(0, target.findIndex(v => questionId(course,v) === questionId(course,id)))
+  }
+  for (const [key, record] of Object.entries(state.practice || {})) {
+    if (!key.startsWith('gangyao/')) continue
+    const fileId = key.split('/')[1]
+    for (const [posKey, at] of Object.entries(record.positions || {})) {
+      const chapter = posKey.split('|')[0]
+      record.positions[posKey] = translate(fileId, chapter, at, record.answers, record.drafts)
+    }
+  }
+  for (const [key, at] of Object.entries(state.memorizePositions || {})) {
+    if (!key.startsWith('gangyao/')) continue
+    const [, fileId, chapter] = key.split('/')
+    const record = state.practice?.['gangyao/' + fileId]
+    state.memorizePositions[key] = translate(fileId, chapter, at, record?.answers, record?.drafts)
+  }
+  state.historyDedupeVersion = 1
+  return true
+}
 
 export function selectQuizFile(catalog, state, courseId, fileId) {
   const course = catalog.find(item => item.id === courseId)
@@ -218,17 +286,22 @@ export function quizScope(catalog, state) {
   const course = catalog.find(item => item.id === state.course) || catalog[0]
   const file = course.files.find(item => item.id === state.file)
   if (state.file === 'cards' && course.flashcards) return { course, cards: cardScope(course, state) }
-  const ids = file ? file.ids : allQuestions(course)
   const chapter = file?.paper ? '' : state.chapter
   const qtype = course.openPractice ? (state.qtype || '') : ''
+  const key = [course.id, file?.id || 'all'].join('/')
+  if (course.id === 'gangyao') migrateHistoryQuiz(catalog, state)
+  const saved = state.practice[key]
+  const history = course.id === 'gangyao'
+  const source = history ? historySource(course, file) : file ? file.ids : allQuestions(course)
+  const reduce = raw => history ? historyDistinct(course, raw, saved?.answers, saved?.drafts) : raw
+  const ids = reduce(source)
   const scoped = outlineIds(course, chapter, file)
-  const chapterIds = scoped ? ids.filter(id => scoped.includes(id)) : chapter ? ids.filter(id => id.startsWith(chapter + '-')) : ids
+  const chapterIds = reduce(scoped ? source.filter(id => scoped.includes(id)) : chapter ? source.filter(id => id.startsWith(chapter + '-')) : source)
+  const historyChapterIds = history ? Object.fromEntries(course.chapters.map((_,i)=>[String(i+1),reduce(source.filter(id=>id.startsWith(String(i+1)+'-')))])) : null
   const variants = course.variants && state.variants && variantsOf(course, state.variants).length ? state.variants : ''
   const ranged = variants ? variantsOf(course, variants) : mainlineOnly(course, chapterIds)
   const selected = !variants && qtype ? ranged.filter(id => questionType(quizItem(course, id)) === qtype) : ranged
-  const key = [course.id, file?.id || 'all'].join('/')
   const posKey = [chapter || '', qtype, variants].join('|')
-  const saved = state.practice[key]
   const memorize = Boolean(state.memorize && !state.run)
   const memorizeKey = [key, chapter || '', qtype].join('/')
   const studyIndex = state.memorizePositions?.[memorizeKey] ?? saved?.positions[posKey] ?? saved?.positions[chapter] ?? 0
@@ -247,7 +320,7 @@ export function quizScope(catalog, state) {
   const wrong = distinct(course, selected.filter(id => mistakes[questionId(course, id)]))
   const id = order[session.index]
   const expanded = Array.isArray(state.expanded) ? state.expanded : defaultExpanded(course, file, chapter)
-  const base = { course, file, chapter, qtype, variants, expanded, key, posKey, ids, chapterIds, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers, mistakeIds: mistakes }
+  const base = { course, file, chapter, qtype, variants, expanded, key, posKey, ids, chapterIds, historyChapterIds, selected, wrong, order, session, memorize, memorizeKey, practiceAnswers: saved?.answers || session.answers, mistakeIds: mistakes }
   if (!id) return { ...base, id: '', canonicalId: '', mistake: undefined, hiddenOpen: false }
   const canonicalId = questionId(course, id)
   const mistake = mistakes[canonicalId]
@@ -311,7 +384,11 @@ export function unmarkMistake(state, course, id) {
 export function resetPractice(state, scope) {
   if (!scope.chapter) delete state.practice[scope.key]
   else {
-    for (const id of scope.selected) {
+    const keys = new Set(scope.selected.map(id => questionId(scope.course,id)))
+    const resetIds = scope.course.id === 'gangyao'
+      ? Object.keys(scope.course.questions).filter(id => keys.has(questionId(scope.course,id)))
+      : scope.selected
+    for (const id of resetIds) {
       delete scope.session.answers[id]
       if (scope.session.drafts) delete scope.session.drafts[id]
     }

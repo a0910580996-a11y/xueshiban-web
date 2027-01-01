@@ -1,13 +1,13 @@
-import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-4'
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-4'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-4'
-import { icon } from './icons.js?v=20270101-4'
-import { translationLink } from './translation.js?v=20270101-4'
-import { sidebarTitle } from './sidebar.js?v=20270101-4'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-4'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-4'
-import { formatRich } from './math.js?v=20270101-4'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-4'
+import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-5'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-5'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-5'
+import { icon } from './icons.js?v=20270101-5'
+import { translationLink } from './translation.js?v=20270101-5'
+import { sidebarTitle } from './sidebar.js?v=20270101-5'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-5'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-5'
+import { formatRich } from './math.js?v=20270101-5'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-5'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
@@ -566,7 +566,7 @@ function blockReviewBar(scope, stats) {
 function quizPicker(catalog, scope, archive = false) {
   const { course, file, chapter, cards } = scope
   const courses = quizCoursesForView(catalog, archive)
-  const files = course.files.map(item => [item.id, item.name + ' · ' + item.ids.length + ' 题'])
+  const files = course.files.map(item => [item.id, item.name + ' · ' + practiceFileCount(course, item) + ' 题'])
   if (course.files.length > 1) files.unshift(['', (course.id === 'english' ? '全部题型 · ' : '全部文件 · 去重 ') + allQuestions(course).length + ' 题'])
   let chapters = ''
   if (course.flashcards) {
@@ -623,7 +623,7 @@ function quizPicker(catalog, scope, archive = false) {
   } else if (course.chapters && !file?.paper && !cards) {
     const rows = ['全部章节', ...course.chapters].map((name, i) => {
       const id = i ? String(i) : ''
-      const ids = i ? scope.ids.filter(key => key.startsWith(id + '-')) : scope.ids
+      const ids = i ? (scope.historyChapterIds?.[id] || scope.ids.filter(key => key.startsWith(id + '-'))) : scope.ids
       const done = ids.filter(key => (scope.practiceAnswers || scope.session.answers)[key]).length
       return { id, name, progress: `${done} / ${ids.length}`, count: ids.length }
     }).filter(row => !row.id || row.count)
