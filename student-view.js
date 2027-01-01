@@ -1,13 +1,13 @@
-import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-6'
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-6'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-6'
-import { icon } from './icons.js?v=20270101-6'
-import { translationLink } from './translation.js?v=20270101-6'
-import { sidebarTitle } from './sidebar.js?v=20270101-6'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, historyChapterOf, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-6'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-6'
-import { formatRich } from './math.js?v=20270101-6'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-6'
+import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-7'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-7'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-7'
+import { icon } from './icons.js?v=20270101-7'
+import { translationLink } from './translation.js?v=20270101-7'
+import { sidebarTitle } from './sidebar.js?v=20270101-7'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, historyChapterOf, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-7'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-7'
+import { formatRich } from './math.js?v=20270101-7'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-7'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')

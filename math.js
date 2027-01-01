@@ -71,12 +71,16 @@ function renderMath(src) {
         const letter = j > i + 1
         const name = letter ? src.slice(i + 1, j) : (src[i + 1] || '')
         i = letter ? j : Math.min(src.length, i + 2)
-        if (name === 'frac' || name === 'binom') {
+        if (['frac', 'dfrac', 'tfrac', 'binom'].includes(name)) {
           const num = readGroup(src, i); i = num.next
           const den = readGroup(src, i); i = den.next
-          const kind = name === 'binom' ? 'math-binom' : 'math-frac'
-          const body = `<span class="${kind}"><span class="math-num">${renderMath(num.text)}</span><span class="math-den">${renderMath(den.text)}</span></span>`
-          out += name === 'binom' ? `<span class="math-paren">(</span>${body}<span class="math-paren">)</span>` : body
+          // Chinese textbook notation: C with the total n below and the chosen k above.
+          // Do not reuse math-num: it draws a fraction bar, which is wrong for combinations.
+          if (name === 'binom') {
+            out += `<span class="math-binom"><span class="math-binom-symbol">C</span><span class="math-binom-indices"><sup class="math-binom-k">${renderMath(den.text)}</sup><sub class="math-binom-n">${renderMath(num.text)}</sub></span></span>`
+          } else {
+            out += `<span class="math-frac"><span class="math-num">${renderMath(num.text)}</span><span class="math-den">${renderMath(den.text)}</span></span>`
+          }
           continue
         }
         if (name === 'sqrt') {
