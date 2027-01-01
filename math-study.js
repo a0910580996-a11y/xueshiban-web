@@ -155,7 +155,7 @@ export const mathStudy = {
     "pitfall": "积分限由⟦$y\\le x$⟧决定，不能写成 $0\\le y\\le 1$。漏看三角形区域，是这类题最常见的错。"
   },
   "probability/joint-3": {
-    "idea": "这是上一题的继续，先用已经求出的 $A=24$。边际密度是把另一个变量积掉；独立性要检查联合密度是否等于⟪两个边际的乘积⟫。",
+    "idea": "已知联合密度系数为 $A=24$。边际密度是把另一个变量积掉；独立性要检查联合密度是否等于⟪两个边际的乘积⟫。",
     "method": "$f_X(x)=\\int f(x,y)dy$，$f_Y(y)=\\int f(x,y)dx$。独立需满足 $f=f_X f_Y$（几乎处处）。",
     "writeup": [
       "（1）当 $0\\le x\\le1$，",
@@ -2073,7 +2073,7 @@ export function mathStudyFor(course, id) {
   return mathStudy[course?.id + '/' + id] || null
 }
 
-import { formatRich } from './math.js?v=20270101-7'
+import { formatRich } from './math.js?v=20270101-8'
 
 function paragraph(text, cls = '') {
   return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + formatRich(text) + '</p>'

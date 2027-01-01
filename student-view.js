@@ -1,13 +1,13 @@
-import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-7'
-import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-7'
-import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-7'
-import { icon } from './icons.js?v=20270101-7'
-import { translationLink } from './translation.js?v=20270101-7'
-import { sidebarTitle } from './sidebar.js?v=20270101-7'
-import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, historyChapterOf, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, variantsOf, mainlineOnly } from './quiz.js?v=20270101-7'
-import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-7'
-import { formatRich } from './math.js?v=20270101-7'
-import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-7'
+import { mathStudyFor, renderMathStudy } from './math-study.js?v=20270101-8'
+import { CURRENT_COURSES, OTHER_COURSES, normalizeCourse, shortCourse, courseTone, formatSize } from './courses.js?v=20270101-8'
+import { CLASSES, CATEGORIES, MATERIAL_PERIODS, SUBMISSION_PLATFORMS, escapeHtml as e, safeUrl, visibleItems, deadlineState, groupHomeworks, groupBy, formatDate, shanghaiDate, fileExtension } from './domain.js?v=20270101-8'
+import { icon } from './icons.js?v=20270101-8'
+import { translationLink } from './translation.js?v=20270101-8'
+import { sidebarTitle } from './sidebar.js?v=20270101-8'
+import { summarize, timeLeft, retryIds, quizItem, allQuestions, practiceFileCount, historyChapterOf, isMulti, isJudge, isOpen, sameAnswer, normalizeAnswer, OPTION_LETTERS, blockDone, blockIsPart, blockKey, wrongInBlock, blockRetryIds, outlineIds, courseOutline, orderedTypes, assemblePaper, paperScore, paperPoints, mainlineOnly } from './quiz.js?v=20270101-8'
+import { quizCoursesForView, practicePathArchived } from './archive.js?v=20270101-8'
+import { formatRich } from './math.js?v=20270101-8'
+import { examCountdownLabel, examFinished, examIsoDate, examItemsForView, examPhase, examShortName, examTone, examWeeks, nextExamItem, remainingExamItems, weekdayLabel, daysUntilExam } from './exam-calendar.js?v=20270101-8'
 
 function wrapLabel(text) {
   return e(text).replace(/([、，])/g, '$1<wbr>').replace(/(章)(\s)/g, '$1<wbr>$2')
@@ -553,9 +553,10 @@ function blockResult(scope, stats) {
 }
 
 function blockReviewBar(scope, stats) {
+  const allOpen = scope.order.every(id => isOpen(quizItem(scope.course,id)))
   const restart = blockRestartButtons(scope).replace('button--primary', 'button--secondary button--small').replace('button--secondary" data-action="quiz-reset-file"', 'button--secondary button--small" data-action="quiz-reset-file"').replace(icon('refresh'), '')
   return `<section class="quiz-card quiz-block-bar" aria-label="本组结果">
-    <p class="quiz-block-bar-score">正确率 <strong ${flow(Math.round(100 * stats.correct / scope.order.length), 'block-bar-rate')}>${Math.round(100 * stats.correct / scope.order.length)}<small>%</small></strong></p>
+    <p class="quiz-block-bar-score">${allOpen ? `已看解析 <strong ${flow(stats.answered, 'block-bar-rate')}>${stats.answered}<small>/${scope.order.length}</small></strong>` : `正确率 <strong ${flow(Math.round(100 * stats.correct / scope.order.length), 'block-bar-rate')}>${Math.round(100 * stats.correct / scope.order.length)}<small>%</small></strong>`}</p>
     <div class="quiz-block-bar-actions">
       <button class="button button--ghost button--small" data-action="quiz-show-result">返回结果</button>
       ${restart}
@@ -897,16 +898,6 @@ function restartShortcut(action, label, keyboard = true) {
   return `<button type="button" class="button button--ghost button--small quiz-restart" ${keyboard ? 'aria-keyshortcuts="Shift+R" title="快捷键 Shift+R" ' : ''}data-action="${action}">${icon('refresh')}${label}</button>`
 }
 
-function variantBar(scope) {
-  if (!scope.course.openPractice || scope.session?.mode) return ''
-  if (scope.variants) {
-    return `<div class="quiz-variant-bar"><span>变式题目</span><button type="button" class="button button--secondary button--small" data-action="quiz-variants-back">返回主线</button></div>`
-  }
-  const list = variantsOf(scope.course, scope.id)
-  if (!list.length) return ''
-  return `<div class="quiz-variant-bar"><button type="button" class="button button--secondary button--small" data-action="quiz-variants" data-value="${e(scope.id)}">变式题目 · ${list.length}</button></div>`
-}
-
 function openQuestion(scope, stats) {
   const { course, file, session, id, order, memorize } = scope
   const item = quizItem(course, id)
@@ -937,12 +928,12 @@ function openQuestion(scope, stats) {
     ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已看解析')}
     <p class="quiz-type"><span class="tag" data-quiz-type="open">${e(item.qtype || '练习')}</span>${reveal ? '' : mistakeMark(scope, false)}</p>
     <h2 tabindex="-1">${formatRich(item.stem)}</h2>
-    ${variantBar(scope)}
     ${answerToggle}
     ${reason}
     <div class="quiz-actions">
       <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</button>
-      <button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">下一题 ${icon('chevron-right')}</button>
+      ${last && blockDone(scope) ? '<button class="button button--primary" data-action="quiz-show-result">查看本组结果</button>' : `<button class="button button--primary" data-action="quiz-next" ${last && (memorize || !stats.blank) ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">${last && !memorize && stats.blank ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`}
+      ${!last && blockDone(scope) ? '<button class="button button--secondary" data-action="quiz-show-result">查看本组结果</button>' : ''}
       ${last && (memorize || !stats.blank) ? '<strong>本组已完成</strong>' : ''}
     </div>
     ${quizSheet(scope, false, stats)}
@@ -1016,7 +1007,6 @@ function quizQuestion(scope, stats) {
     ${quizProgress(memorize ? session.index + 1 : stats.answered, order.length, memorize ? '当前背题位置' : '已答题数')}
     <p class="quiz-type"><span class="tag" data-quiz-type="${type}">${typeLabel}</span>${reveal ? '' : mistakeMark(scope, exam)}</p>
     <h2 tabindex="-1">${formatRich(item.stem)}</h2>
-    ${variantBar(scope)}
     ${item.code ? `<pre><code>${e(item.code)}</code></pre>` : ''}
     ${listening ? '<p class="english-audio-note">原音频：<a href="files/00fe07334100fa3fe12de546f08f88f8059af64adce0a70bcab218baefa803dd.zip" download>下载课程资料包</a></p>' : (contextPanel + (!reveal ? passageView : ''))}
     <div class="quiz-options${item.questionType === 'cloze' || item.questionType === 'matching' ? ' quiz-options--bank' : ''}" role="group" aria-label="${typeLabel}">${options}</div>
@@ -1025,6 +1015,7 @@ function quizQuestion(scope, stats) {
     <div class="quiz-actions">
       <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</button>
       ${next}
+      ${blockDone(scope) ? `<button class="button ${last ? 'button--primary' : 'button--secondary'}" data-action="quiz-show-result">查看本组结果</button>` : ''}
       ${memorize && last ? '<strong>已到本组最后一题</strong>' : last && !session.mode && !stats.blank ? '<strong>本组已完成</strong>' : ''}
       ${exam ? `<button class="button ${next ? 'button--secondary' : 'button--primary'}" data-action="quiz-finish">交卷</button>` : ''}
       ${session.mode === 'retry' && !session.finished && (last || !stats.blank) ? '<button class="button button--primary" data-action="quiz-finish">查看结果</button>' : ''}

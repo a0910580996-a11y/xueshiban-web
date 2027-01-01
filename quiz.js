@@ -323,7 +323,7 @@ export function assemblePaper(course, random = Math.random) {
   const file = course.files.find(item => item.id === 'must') || course.files[0]
   const sections = []
   for (const section of spec.sections) {
-    const pool = mainlineOnly(course, file.ids).filter(id => questionType(quizItem(course, id)) === section.qtype)
+    const pool = mainlineOnly(course, file.ids).filter(id => questionType(quizItem(course, id)) === section.qtype && !course.paperDuplicateOf?.[id])
     const ids = shuffleWith([...pool], random).slice(0, Math.min(section.count, pool.length))
     if (!ids.length) continue
     sections.push({
@@ -377,7 +377,75 @@ export function paperScore(course, run) {
   }
 }
 
+// Migrate the old hidden-variant cursors by question ID rather than by numeric index.
+ // All responses, mistakes, notes and active exam IDs are deliberately left untouched.
+export function migrateMathMerged(catalog,state) {
+  if(state.mathMergedVersion===1) return false
+  const courses=catalog.filter(c=>c.mergedPracticeGroups)
+  if(!courses.length) return false
+  for(const course of courses) {
+    const hidden=new Set(Object.values(course.mergedPracticeGroups).flat())
+    function ranges(fileId,chapter,qtype) {
+      const file=course.files.find(f=>f.id===fileId)
+      const scoped=outlineIds(course,chapter,file)
+      const oldSource=file?file.ids:allQuestions(course)
+      const newSource=file?file.ids:course.files.flatMap(f=>f.ids)
+      const matches=id=>(!scoped||scoped.includes(id))&&(!qtype||questionType(quizItem(course,id))===qtype)
+      return {old:oldSource.filter(id=>!hidden.has(id)&&matches(id)),next:newSource.filter(matches)}
+    }
+    const translate=(fileId,chapter,qtype,at)=>{
+      const {old,next}=ranges(fileId,chapter,qtype)
+      const id=old[Math.max(0,Math.min(Number.isInteger(at)?at:0,old.length-1))]
+      return Math.max(0,next.indexOf(id))
+    }
+    for(const [key,record] of Object.entries(state.practice||{})) {
+      if(!key.startsWith(course.id+'/')) continue
+      const fileId=key.split('/')[1]
+      for(const [posKey,at] of Object.entries(record.positions||{})) {
+        const [chapter,qtype='',variant='']=posKey.split('|')
+        if(!variant) record.positions[posKey]=translate(fileId,chapter,qtype,at)
+      }
+    }
+    for(const [key,at] of Object.entries(state.memorizePositions||{})) {
+      if(!key.startsWith(course.id+'/')) continue
+      const [,fileId,chapter,qtype='']=key.split('/')
+      state.memorizePositions[key]=translate(fileId,chapter,qtype,at)
+    }
+    // A user who was actually viewing a hidden question should land on that same
+    // question in the ordinary chapter, even if the old type filter hid it.
+    if(state.course===course.id&&state.variants) {
+      const variants=course.mergedPracticeGroups[state.variants]||[]
+      const fileId=state.file||course.files[0].id
+      const key=course.id+'/'+fileId
+      const record=state.practice?.[key]
+      const posKey=[state.chapter||'',state.qtype||'',state.variants].join('|')
+      const at=record?.positions?.[posKey]??0
+      const id=variants[Math.max(0,Math.min(Number.isInteger(at)?at:0,variants.length-1))]
+      if(id) {
+        let chapter=state.chapter||'',qtype=state.qtype||''
+        if(!ranges(fileId,chapter,'').next.includes(id)) {
+          const group=courseOutline(course,course.files.find(f=>f.id===fileId)).find(g=>g.types.some(t=>t.ids.includes(id)))
+          chapter=group?.types.find(t=>t.ids.includes(id))?.id||''
+        }
+        if(qtype&&questionType(quizItem(course,id))!==qtype) qtype=''
+        const next=ranges(fileId,chapter,qtype).next
+        const index=next.indexOf(id)
+        if(index>=0) {
+          state.chapter=chapter;state.qtype=qtype;state.file=fileId;state.expanded=null
+          const target=(state.practice??={})[key]??={positions:{},answers:{},drafts:{}}
+          ;(target.positions??={})[[chapter,qtype,''].join('|')]=index
+          if(state.memorize) (state.memorizePositions??={})[[key,chapter,qtype].join('/')]=index
+        }
+      }
+      state.variants=''
+    }
+  }
+  state.mathMergedVersion=1
+  return true
+}
+
 export function quizScope(catalog, state) {
+  migrateMathMerged(catalog,state)
   const course = catalog.find(item => item.id === state.course) || catalog[0]
   const file = course.files.find(item => item.id === state.file)
   if (state.file === 'cards' && course.flashcards) return { course, cards: cardScope(course, state) }
@@ -387,7 +455,7 @@ export function quizScope(catalog, state) {
   if (course.id === 'gangyao') { migrateHistoryQuiz(catalog, state); migrateHistoryChapters(catalog, state); migrateHistoryReviewOrder(catalog,state) }
   const saved = state.practice[key]
   const history = course.id === 'gangyao'
-  const source = history ? historyChapterSource(course, file) : file ? file.ids : allQuestions(course)
+  const source = history ? historyChapterSource(course, file) : file ? file.ids : course.mergedPracticeGroups ? course.files.flatMap(f=>f.ids) : allQuestions(course)
   const reduce = raw => history ? historyReviewSort(course,historyDistinct(course, raw, saved?.answers, saved?.drafts)) : raw
   const ids = reduce(source)
   const scoped = outlineIds(course, chapter, file)
@@ -446,6 +514,12 @@ export function blockIsPart(scope) {
 }
 
 export const blockKey = scope => scope.cards ? '' : [scope.key, scope.chapter].join('/')
+
+// Finishing a practice set never interrupts the last answer's explanation.
+// Only the explicit result button leaves review mode.
+export function reviewAfterPracticeAnswer(scope,action,review='') {
+  return ['quiz-answer','quiz-reveal'].includes(action)&&blockDone(scope) ? blockKey(scope) : review
+}
 
 export function wrongInBlock(scope) {
   return scope.order.filter(id => {
