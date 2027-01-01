@@ -1,5 +1,5 @@
 import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20261231-17'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20261231-17'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-1'
 import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20261231-17'
 import { examIcs, remainingExamItems } from './exam-calendar.js?v=20261231-17'
 import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints, variantsOf } from './quiz.js?v=20261231-17'
