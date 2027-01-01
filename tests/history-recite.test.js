@@ -52,14 +52,14 @@ test('exam uses random unique questions, never displays answers until finishing 
 test('each question mode outputs a complete valid self-check UI and notes are separate from ratings',()=>{
   for(const q of HISTORY_QUESTIONS){const s=historyState({mode:'practice'});historySelect(s,q.id);const count=q.sections.flatMap(x=>x.points).length; const view=historyView(s,{expanded:true});assert.match(view,/已掌握/);assert.equal((view.match(/class="history-full"/g)||[]).length,count)}
 })
-test('question number tiles are square, centered, and follow classic or unified blue gradient',async()=>{
+test('question number tiles are square, centered, and use theme-aware rating gradients',async()=>{
   const {readFile}=await import('node:fs/promises')
   const css=await readFile(new URL('../styles.css',import.meta.url),'utf8')
   const rules=css.match(/\.history-dot\s*\{([^}]+)\}/)[1]
   assert.match(rules,/display: grid; place-items: center; text-align: center; padding: 0/)
   assert.match(rules,/width: 44px; height: 44px/)
   assert.match(css,/:root\[data-palette="classic"\] \.history-dot\[aria-pressed=true\]/)
-  assert.match(css,/linear-gradient\(145deg,color-mix\(in srgb,var\(--hue-blue\) 17%/)
+  assert.match(css,/linear-gradient\(145deg,var\(--dot-start\),var\(--dot-end\)\)/)
   const html=historyView(historyState(null))
   assert.equal((html.match(/class="history-dot"/g)||[]).length,25)
   assert.doesNotMatch(html,/class="history-dot" data-tone=/)
@@ -168,4 +168,31 @@ test('熟悉度按钮选中态复用主题品牌色，语义色限定为小圆�
  assert.match(css,/history-rating \[data-rating\]\[aria-pressed=true\] \{ color:var\(--brand-strong\); background:var\(--brand-soft\)/)
  assert.match(css,/:root\[data-palette="classic"\] \.history-rating/)
  assert.match(css,/history-rating-dot \{ width:8px; height:8px/)
+})
+
+test('题号熟悉度渐变使用主题令牌，只有实际更改的题号淡入',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const css=await readFile(new URL('../styles.css',import.meta.url),'utf8')
+ assert.match(css,/--dot-tone: var\(--hue-blue\)/)
+ assert.match(css,/history-dot\[data-rating=mastered\] \{ --dot-tone:var\(--tone-green\)/)
+ assert.match(css,/history-dot\[data-rating=missed\] \{ --dot-tone:var\(--danger\)/)
+ assert.match(css,/history-dot\[data-rating=unsure\] \{ --dot-tone:var\(--ink-3\)/)
+ assert.match(css,/history-dot\[data-rating-from\]::before/)
+ assert.match(css,/animation:history-rating-gradient 460ms/)
+ assert.match(css,/@keyframes history-rating-gradient \{ from \{ opacity:1; \} to \{ opacity:0; \}/)
+ assert.match(css,/prefers-reduced-motion:reduce/)
+ const s=historyState({ratings:{'1-2':'unsure'}})
+ historyRate(s,'mastered')
+ const html=historyView(s,{ratingAnimation:{id:'1-1',from:'unrated'}})
+ assert.equal((html.match(/data-rating-from=/g)||[]).length,1)
+ assert.match(html,/data-value="1-1" data-rating-from="unrated" data-rating="mastered"/)
+ assert.match(html,/data-value="1-2" data-rating="unsure"/)
+ assert.doesNotMatch(historyView(s),/data-rating-from=/)
+ assert.doesNotMatch(historyView(s,{ratingAnimation:{id:'1-1',from:'mastered'}}),/data-rating-from=/)
+ historyRate(s,'missed')
+ assert.match(historyView(s,{ratingAnimation:{id:'1-1',from:'mastered'}}),/data-value="1-1" data-rating-from="mastered" data-rating="missed"/)
+ assert.doesNotMatch(historyView(historyState(JSON.parse(JSON.stringify(s)))),/data-rating-from=/)
+ const app=await readFile(new URL('../app.js',import.meta.url),'utf8')
+ assert.match(app,/delete historyReveal\.ratingAnimation/)
+ assert.match(app,/from!==value&&!motionOff\(\)/)
 })
