@@ -462,8 +462,8 @@ export const mathStudy = {
     "method": "“至少”用并，“同时”用交，“没有”用补；恰有一个要排除另外两个发生。",
     "writeup": [
       "（1）至少一个发生：$A\\cup B\\cup C$。",
-      "（2）恰有一个发生：$A\\bar B\\bar C\\cup\\bar A B\\bar C\\cup\\bar A\\bar B C$。",
-      "（3）不多于一个发生（即至少两个不发生）：$\\bar A\\bar B\\cup\\bar A\\bar C\\cup\\bar B\\bar C$。"
+      "（2）恰有一个发生：$A\\cap\\bar B\\cap\\bar C\\cup\\bar A\\cap B\\cap\\bar C\\cup\\bar A\\cap\\bar B\\cap C$。",
+      "（3）不多于一个发生（即至少两个不发生）：$\\bar A\\cap\\bar B\\cup\\bar A\\cap\\bar C\\cup\\bar B\\cap\\bar C$。"
     ],
     "pitfall": "“不多于一个”包含⟦三个都不发生⟧，不要只写恰有一个发生。恰有一个时，发生的那个事件不能再取补。",
     "short": {
@@ -514,7 +514,7 @@ export const mathStudy = {
       "$P(AB\\cup AC\\cup BC)=P(AB)+P(AC)+P(BC)-2P(ABC)$",
       "$P=1-(0.06+0.10+0.05-2\\times0.02)=0.83$",
       "（3）三种均未购买",
-      "$P(\\bar A\\bar B\\bar C)=1-P(A\\cup B\\cup C)=1-0.28=0.72$"
+      "$P(\\bar A\\cap\\bar B\\cap\\bar C)=1-P(A\\cup B\\cup C)=1-0.28=0.72$"
     ],
     "pitfall": "⟦至少两种⟧包含三种全买；至多一种是它的补事件。⟪全都没买⟫是三个补事件的交，不能写成 ABC 的补（后者是“不全买”）。"
   },
@@ -818,7 +818,7 @@ export const mathStudy = {
           "status": "right",
           "lines": [
             "独立时，按德摩根律和概率加法公式展开两个补事件的交：",
-            "$P(\\bar A\\bar B)=1-P(A)-P(B)+P(AB)$",
+            "$P(\\bar A\\cap\\bar B)=1-P(A)-P(B)+P(AB)$",
             "$=1-P(A)-P(B)+P(A)P(B)$",
             "$=P(\\bar A)P(\\bar B)$",
             "这恰是两补事件独立的定义。"
@@ -830,7 +830,7 @@ export const mathStudy = {
     },
     "pitfall": "互不相容说的是⟦不能同时发生⟧，独立说的是概率乘积。概率为正时，互不相容的两个事件一定不独立。",
     "idea": "区分⟪互不相容⟫和⟪相互独立⟫。互不相容说的是不能同时发生，独立说的是⟪概率满足乘积关系⟫。",
-    "method": "A ✗：掷骰子 A={1}、B={2} 互斥，但两者的补事件可以同时发生。\nB ✗：令 A={1,2,3,4}、B={3,4,5,6}，二者相容，但补事件 {5,6} 与 {1,2} 互斥。\nC ✗：若均为正概率且互斥，$P(AB)=0<P(A)P(B)$，故不独立。\nD ✓：独立时 $P(\\bar A\\bar B)=1-P(A)-P(B)+P(A)P(B)=P(\\bar A)P(\\bar B)$。"
+    "method": "A ✗：掷骰子 A={1}、B={2} 互斥，但两者的补事件可以同时发生。\nB ✗：令 A={1,2,3,4}、B={3,4,5,6}，二者相容，但补事件 {5,6} 与 {1,2} 互斥。\nC ✗：若均为正概率且互斥，$P(AB)=0<P(A)P(B)$，故不独立。\nD ✓：独立时 $P(\\bar A\\cap\\bar B)=1-P(A)-P(B)+P(A)P(B)=P(\\bar A)P(\\bar B)$。"
   },
   "probability/choice-6": {
     "short": {
@@ -1878,7 +1878,7 @@ export function mathStudyFor(course, id) {
   return mathStudy[course?.id + '/' + id] || null
 }
 
-import { formatRich } from './math.js?v=20270101-2'
+import { formatRich } from './math.js?v=20270101-3'
 
 function paragraph(text, cls = '') {
   return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + formatRich(text) + '</p>'

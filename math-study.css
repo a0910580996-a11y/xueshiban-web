@@ -37,3 +37,6 @@
 @media(max-width:580px) { .math-option-explanation { grid-template-columns:46px minmax(0,1fr); padding:9px; gap:8px; } }
 
 .math-study-ambiguity { border-left: 3px solid var(--accent); padding: 7px 10px; color: var(--ink); background: var(--surface); border-radius: 4px; }
+
+/* Adjacent complements must not look like one overline over their product. */
+.math-bar + .math-bar { margin-inline-start: .16em; }
