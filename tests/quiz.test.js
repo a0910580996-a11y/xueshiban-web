@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
+import { initialQuiz, quizScope, migrateHistoryQuiz, practiceFileCount, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
 import { quizView, materialCard, detailView, formatAnnotated } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -9,7 +9,7 @@ const scope = state => quizScope(catalog, state)
 const view = state => quizView(catalog, scope(state), false, false, '', { archive: true })
 
 test('题库的选项、答案、考点、推理与记忆提示完整，文件题号唯一且覆盖全部题目', () => {
-  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 543, 542], ['english', 129, 129], ['probability', 79, 79], ['analysis', 30, 30]])
+  assert.deepEqual(catalog.map(c => [c.id, Object.keys(c.questions).length, allQuestions(c).length]), [['python', 130, 130], ['psychology', 297, 235], ['xigai', 366, 363], ['gangyao', 543, 500], ['english', 129, 129], ['probability', 79, 79], ['analysis', 30, 30]])
   const psych = catalog.find(c => c.id === 'psychology')
   assert.equal(new Set(allQuestions(psych).map(id => psych.questions[id].stem)).size, 235)
   const gangyao = catalog.find(c => c.id === 'gangyao')
@@ -21,9 +21,9 @@ test('题库的选项、答案、考点、推理与记忆提示完整，文件�
   assert.equal(gangyao.questions['2-38']?.sameAs, '2-24')
   assert.ok(gangyao.questions['2-24'])
   const unique = allQuestions(gangyao).map(id => quizItem(gangyao, id))
-  assert.equal(unique.filter(item => isMulti(item)).length, 137)
+  assert.equal(unique.filter(item => isMulti(item)).length, 135)
   assert.equal(unique.filter(item => isJudge(item)).length, 70)
-  assert.equal(unique.filter(item => !isMulti(item) && !isJudge(item)).length, 335)
+  assert.equal(unique.filter(item => !isMulti(item) && !isJudge(item)).length, 295)
   for (const course of catalog) {
     const refs = course.files.flatMap(file => file.ids)
     assert.deepEqual(new Set(refs), new Set(Object.keys(course.questions)))
@@ -169,7 +169,7 @@ test('资料卡和详情仅关联对应题目，原卷和闪卡跳转不会覆�
     'english/reading':30, 'english/cloze':40, 'english/matching':30, 'english/listening':29,
     'python/book': 130, 'python/o': 20, 'python/p': 20,
     'psychology/b': 15, 'psychology/class': 50, 'psychology/review': 232, 'psychology/cards': 112,
-    'gangyao/class-single': 175, 'gangyao/class-multi': 137, 'gangyao/review-single': 161,
+    'gangyao/class-single': 172, 'gangyao/class-multi': 135, 'gangyao/review-single': 154,
     'gangyao/review-judge': 70
   }
   for (const id in links) assert.ok(materials.some(m => m.id === id), id)
@@ -683,10 +683,10 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
   ])
 
   const all = { ...initialQuiz(), course: 'gangyao' }
-  assert.equal(scope(all).selected.length, 542)
+  assert.equal(scope(all).selected.length, 500)
   const picker = view(all)
   assert.match(picker, /近代史纲要/)
-  assert.match(picker, /全部文件 · 去重 542 题/)
+  assert.match(picker, /全部文件 · 去重 500 题/)
   assert.doesNotMatch(picker, /《纲要》练习题|往年/)
   assert.doesNotMatch(picker, /<select/)
   assert.match(picker, /aria-label="题目文件"/)
@@ -756,7 +756,8 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
   assert.ok(same)
   const [aliasId, slot] = same
   alias.mistakes = { gangyao: { [slot.sameAs]: true } }
-  assert.ok(scope(alias).selected.includes(aliasId))
+  assert.ok(scope(alias).selected.includes(slot.sameAs))
+  assert.equal(scope(alias).selected.includes(aliasId), false)
   assert.ok(scope(alias).wrong.includes(aliasId) || scope(alias).wrong.includes(slot.sameAs))
   const deduped = { ...initialQuiz(), course: 'gangyao' }
   assert.equal(scope(deduped).selected.includes(aliasId), false)
@@ -1151,4 +1152,92 @@ test('答对、通过与正确率使用翡翠绿，答错使用珊瑚红，品�
   assert.match(wrongHtml, /<section class="quiz-reason is-wrong"/)
   assert.match(wrongHtml, /quiz-option is-wrong/)
   assert.match(wrongHtml, /quiz-option is-right/)
+})
+
+test('历史题库保留543个原始题位，42个语义重复题位合并；不同考法不误删',()=>{
+ const g=catalog.find(c=>c.id==='gangyao')
+ const pairs=Object.entries(g.questions).filter(([,q])=>q.duplicateOf)
+ assert.equal(pairs.length,42)
+ assert.equal(new Set(pairs.map(([,q])=>q.duplicateOf)).size,39)
+ for(const [id,item] of pairs) {
+  const original=g.questions[item.duplicateOf]
+  assert.ok(original && !original.duplicateOf && !original.sameAs,id)
+  assert.equal(isMulti(item),isMulti(original),id)
+  assert.equal(isJudge(item),false,id)
+  assert.ok(item.stem && item.options && item.why && item.answer,id)
+ }
+ assert.equal(g.questions['1-43'].duplicateOf,'1-15')
+ assert.equal(g.questions['1-43'].answer,'D')
+ assert.equal(g.questions['1-15'].answer,'A')
+ assert.equal(g.questions['3-35'].duplicateOf,undefined) // same stem but different correct answer
+ assert.equal(g.questions['1-13'].duplicateOf,undefined) // two main contradictions vs single most important
+ assert.equal(g.questions['1-23'].duplicateOf,undefined) // same treaty, different fact
+ assert.equal(g.questions['1-24'].duplicateOf,undefined)
+ for(const file of [null,...g.files]) {
+  const s=scope({...initialQuiz(),course:'gangyao',file:file?.id||''})
+  assert.equal(new Set(s.selected.map(id=>g.questions[id].duplicateOf||g.questions[id].sameAs||id)).size,s.selected.length)
+  if(file) assert.equal(s.selected.length,practiceFileCount(g,file))
+ }
+})
+
+test('历史去重迁移保留原题作答与顺序位置、合并错题且不更改在考试卷',()=>{
+ const g=catalog.find(c=>c.id==='gangyao')
+ const old=Object.keys(g.questions).filter(id=>!g.questions[id].sameAs)
+ const answers={'1-43':'D','1-10':'A','1-20':'D','1-36':'A','7-m12':'ABC'}
+ const state={...initialQuiz(),course:'gangyao',practice:{
+   'gangyao/all':{answers:{...answers},drafts:{'5-m15':'AB'},positions:{'||':old.indexOf('1-43'),'1||':old.filter(id=>id.startsWith('1-')).indexOf('1-43')}},
+   'gangyao/review-single':{answers:{'2-38':'A'},drafts:{},positions:{'||':g.files.find(f=>f.id==='review-single').ids.indexOf('2-38')}},
+   'python/all':{answers:{'1-1':'C'},positions:{'':9}}
+ },mistakes:{gangyao:{'1-43':true,'1-20':true,'7-m12':true},python:{'1-1':true}},memorizePositions:{'gangyao/all//':old.indexOf('1-43')},run:{ids:['1-43','1-15'],answers:{'1-43':'D'},index:1,mode:'exam'}}
+ const run=structuredClone(state.run)
+ assert.equal(migrateHistoryQuiz(catalog,state),true)
+ assert.deepEqual(state.run,run)
+ assert.deepEqual(state.practice['gangyao/all'].answers,answers)
+ assert.deepEqual(state.practice['gangyao/all'].drafts,{'5-m15':'AB'})
+ assert.deepEqual(state.practice['python/all'],{answers:{'1-1':'C'},positions:{'':9}})
+ assert.deepEqual(state.mistakes,{gangyao:{'1-15':true,'1-10':true,'6-m15':true},python:{'1-1':true}})
+ state.run=null
+ let sc=scope(state)
+ assert.equal(sc.id,'1-43')
+ assert.equal(sc.canonicalId,'1-15')
+ assert.equal(sc.session.answers[sc.id],'D')
+ assert.equal(quizItem(g,sc.id).answer,'D')
+ assert.equal(sc.wrong.includes('1-43'),true)
+ assert.equal(sc.selected.includes('1-15'),false)
+ assert.equal(summarize(sc).answered,4)
+ assert.equal(migrateHistoryQuiz(catalog,state),false)
+ state.memorize=true
+ assert.equal(scope(state).id,'1-43')
+ state.memorize=false
+ state.file='review-single'
+ assert.equal(scope(state).id,'2-38')
+ assert.equal(scope(state).session.answers['2-38'],'A')
+ state.file=''
+ state.chapter='1'
+ assert.equal(scope(state).id,'1-43')
+ unmarkMistake(state,g,'1-43')
+ assert.equal(scope(state).mistake,undefined)
+ resetPractice(state,scope(state))
+ assert.equal(state.practice['gangyao/all'].answers['1-43'],undefined)
+ assert.equal(state.practice['gangyao/all'].answers['1-20'],undefined)
+ assert.equal(state.practice['gangyao/all'].answers['7-m12'],'ABC')
+})
+
+test('旧重复题笔记合并到代表题：所有文字保留，其他科目不变，写入失败不会丢失', async()=>{
+ const {migrateHistoryNotes,readNotes,NOTE_KEY}=await import('../notes.js')
+ const g=catalog.find(c=>c.id==='gangyao')
+ const note=(title,text)=>({title,text,subject:g.subject,updated:1})
+ const old={'quiz:gangyao:1-15':note('林则徐','记住林则徐'),'quiz:gangyao:1-43':note('近代第一人','注意选项顺序改变'),'quiz:python:1-1':{title:'Python',text:'原样',subject:'Python',updated:2}}
+ const storage=new Map([[NOTE_KEY,JSON.stringify(old)]])
+ const store={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
+ assert.equal(migrateHistoryNotes(g,store),true)
+ const after=readNotes(store)
+ assert.match(after['quiz:gangyao:1-15'].text,/记住林则徐[\s\S]*注意选项顺序改变/)
+ assert.equal(after['quiz:gangyao:1-15'].mergedNotes[0].key,'quiz:gangyao:1-43')
+ assert.deepEqual(after['quiz:python:1-1'],old['quiz:python:1-1'])
+ assert.equal(after['quiz:gangyao:1-43'],undefined)
+ assert.equal(migrateHistoryNotes(g,store),false)
+ const fail={getItem:()=>JSON.stringify(old),setItem:()=>{throw new Error('full')}}
+ assert.equal(migrateHistoryNotes(g,fail),false)
+ assert.deepEqual(readNotes(fail),old)
 })
