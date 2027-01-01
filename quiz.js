@@ -515,6 +515,12 @@ export function blockIsPart(scope) {
 
 export const blockKey = scope => scope.cards ? '' : [scope.key, scope.chapter].join('/')
 
+// Finishing a practice set never interrupts the last answer's explanation.
+// Only the explicit result button leaves review mode.
+export function reviewAfterPracticeAnswer(scope,action,review='') {
+  return ['quiz-answer','quiz-reveal'].includes(action)&&blockDone(scope) ? blockKey(scope) : review
+}
+
 export function wrongInBlock(scope) {
   return scope.order.filter(id => {
     const item = quizItem(scope.course, id)

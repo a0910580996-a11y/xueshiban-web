@@ -553,9 +553,10 @@ function blockResult(scope, stats) {
 }
 
 function blockReviewBar(scope, stats) {
+  const allOpen = scope.order.every(id => isOpen(quizItem(scope.course,id)))
   const restart = blockRestartButtons(scope).replace('button--primary', 'button--secondary button--small').replace('button--secondary" data-action="quiz-reset-file"', 'button--secondary button--small" data-action="quiz-reset-file"').replace(icon('refresh'), '')
   return `<section class="quiz-card quiz-block-bar" aria-label="本组结果">
-    <p class="quiz-block-bar-score">正确率 <strong ${flow(Math.round(100 * stats.correct / scope.order.length), 'block-bar-rate')}>${Math.round(100 * stats.correct / scope.order.length)}<small>%</small></strong></p>
+    <p class="quiz-block-bar-score">${allOpen ? `已看解析 <strong ${flow(stats.answered, 'block-bar-rate')}>${stats.answered}<small>/${scope.order.length}</small></strong>` : `正确率 <strong ${flow(Math.round(100 * stats.correct / scope.order.length), 'block-bar-rate')}>${Math.round(100 * stats.correct / scope.order.length)}<small>%</small></strong>`}</p>
     <div class="quiz-block-bar-actions">
       <button class="button button--ghost button--small" data-action="quiz-show-result">返回结果</button>
       ${restart}
@@ -931,7 +932,8 @@ function openQuestion(scope, stats) {
     ${reason}
     <div class="quiz-actions">
       <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</button>
-      <button class="button button--primary" data-action="quiz-next" ${last ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">下一题 ${icon('chevron-right')}</button>
+      ${last && blockDone(scope) ? '<button class="button button--primary" data-action="quiz-show-result">查看本组结果</button>' : `<button class="button button--primary" data-action="quiz-next" ${last && (memorize || !stats.blank) ? 'disabled' : ''} aria-keyshortcuts="ArrowRight" title="快捷键 →">${last && !memorize && stats.blank ? '去未答题' : '下一题'} ${icon('chevron-right')}</button>`}
+      ${!last && blockDone(scope) ? '<button class="button button--secondary" data-action="quiz-show-result">查看本组结果</button>' : ''}
       ${last && (memorize || !stats.blank) ? '<strong>本组已完成</strong>' : ''}
     </div>
     ${quizSheet(scope, false, stats)}
@@ -1013,6 +1015,7 @@ function quizQuestion(scope, stats) {
     <div class="quiz-actions">
       <button class="button button--secondary" data-action="quiz-prev" ${session.index === 0 ? 'disabled' : ''} aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</button>
       ${next}
+      ${blockDone(scope) ? `<button class="button ${last ? 'button--primary' : 'button--secondary'}" data-action="quiz-show-result">查看本组结果</button>` : ''}
       ${memorize && last ? '<strong>已到本组最后一题</strong>' : last && !session.mode && !stats.blank ? '<strong>本组已完成</strong>' : ''}
       ${exam ? `<button class="button ${next ? 'button--secondary' : 'button--primary'}" data-action="quiz-finish">交卷</button>` : ''}
       ${session.mode === 'retry' && !session.finished && (last || !stats.blank) ? '<button class="button button--primary" data-action="quiz-finish">查看结果</button>' : ''}

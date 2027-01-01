@@ -2,7 +2,7 @@ import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=2027010
 import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-8'
 import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-8'
 import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-8'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-8'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-8'
 import { icon } from './icons.js?v=20270101-8'
 import { renderAdmin } from './admin.js?v=20270101-8'
 import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-8'
@@ -599,6 +599,7 @@ function markQuizMotion(action) {
 }
 
 function saveQuiz(action) {
+  if (action === 'quiz-answer' || action === 'quiz-reveal') blockReview = reviewAfterPracticeAnswer(quizScope(quizCatalog, quiz), action, blockReview)
   const focus = keyOf(document.activeElement)
   storage.write('quiz-v1', quiz)
   renderQuiz()
