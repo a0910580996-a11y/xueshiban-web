@@ -1,7 +1,8 @@
-import { escapeHtml as e } from './domain.js?v=20270101-10'
-import { icon } from './icons.js?v=20270101-10'
-import { timeLeft } from './quiz.js?v=20270101-10'
-import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-10'
+import { escapeHtml as e } from './domain.js?v=20270101-11'
+import { filterOption, filterGroup, studyFilter } from './study-filter.js?v=20270101-11'
+import { icon } from './icons.js?v=20270101-11'
+import { timeLeft } from './quiz.js?v=20270101-11'
+import { HISTORY_CHAPTERS, HISTORY_QUESTIONS } from './history-recite-data.js?v=20270101-11'
 export { HISTORY_CHAPTERS, HISTORY_QUESTIONS }
 export const HISTORY_SOURCE = 'files/c4c2a22500cff5760b4faf4908a571d4bb12f0a327b6d70c9fc1785d0591cbb5.pdf'
 export const HISTORY_LINK = '<a class="flash-link history-recite-link" href="#history-recite">大题背诵 <span>本学期 · 25 题</span></a>'
@@ -74,12 +75,16 @@ function reference(q,{checks,exam=false}={}){
   }).join('')}</section>`).join('')}</div>`
 }
 function modes(s){return `<div class="quiz-modes history-modes" role="group" aria-label="大题学习模式"><span class="slide-pill slide-pill--mode" aria-hidden="true" hidden></span>${[['memorize','library','背题模式'],['practice','homework','顺序练习'],['exam','clock','模拟考试']].map(([value,symbol,label])=>`<button data-action="history-mode" data-value="${value}" aria-pressed="${s.mode===value}">${icon(symbol)}${label}</button>`).join('')}</div>`}
-function chapterPicker(s){return `<aside id="study-sidebar" class="quiz-picker" aria-label="大题章节"><div class="quiz-chapters history-chapters"><p>章节进度 <span>已掌握 / 总题数</span></p>
-${[0,1,2,3,4,5,6,7].map(i=>{const [a,b]=progress(s,i);return `<button type="button" data-action="history-chapter" data-value="${i}" aria-pressed="${s.chapter===i}"><span>${i?String(i).padStart(2,'0'):icon('library')}</span><span class="quiz-chapter-name">${e(i?HISTORY_CHAPTERS[i-1]:'全部章节')}</span><small>${a} / ${b}</small></button>`}).join('')}</div>
-<a class="flash-link" href="#quiz/gangyao">客观题练习 ${icon('chevron-right')}</a><a class="flash-link" href="${HISTORY_SOURCE}" target="_blank" rel="noopener">25题原版 PDF ${icon('chevron-right')}</a></aside>`}
+function chapterPicker(s){
+  const chapterName=s.chapter?HISTORY_CHAPTERS[s.chapter-1]:'全部章节'
+  const body=[0,1,2,3,4,5,6,7].map(i=>{const [a,b]=progress(s,i);return filterOption({action:'history-chapter',value:i,label:i?HISTORY_CHAPTERS[i-1]:'全部章节',count:a+'/'+b,selected:s.chapter===i,symbol:i?'layers':'library'})}).join('')
+  const groups=filterGroup({label:'按章节分类',symbol:'layers',current:chapterName,body})
+  const count=(s.mode==='exam'?HISTORY_QUESTIONS.filter(q=>!s.chapter||q.chapter===s.chapter):historyScope(s)).length
+  return studyFilter({chips:['近代史纲要',chapterName,'大题'],count:count+' 题',groups,resetAction:'history-clear-filters',shortcuts:`<a class="study-filter-shortcut" href="${HISTORY_SOURCE}" target="_blank" rel="noopener">${icon('file')}原版 PDF</a>`})
+}
 function navigation(s,qs,q){
   const i=qs.findIndex(x=>x.id===q.id)
-  return `<div class="history-navigation"><div class="history-nav-row">${btn('prev','上一题','',i<=0?'disabled':'')}<span class="quiz-note">${i+1} / ${qs.length}</span>${btn('next','下一题','',i===qs.length-1?'disabled':'')}</div>
+  return `<div class="history-navigation"><div class="history-nav-row">${btn('prev','上一题','',(i<=0?'disabled ':'')+'aria-keyshortcuts="ArrowLeft" title="快捷键 ←"' )}<span class="quiz-note">${i+1} / ${qs.length}</span>${btn('next','下一题','',(i===qs.length-1?'disabled ':'')+'aria-keyshortcuts="ArrowRight" title="快捷键 →"' )}</div>
   <div class="history-dots" role="group" aria-label="题号">${qs.map((x,j)=>`<button type="button" class="history-dot" data-tone="${x.chapter-1}" title="${e(x.question)}" data-action="history-jump" data-value="${x.id}" data-rating="${s.mode==='exam'?(s.exam.answers[x.id]?.trim()?'answered':''):s.ratings[x.id]||''}" aria-pressed="${x.id===q.id}" aria-label="第${j+1}题${s.mode!=='exam'&&s.ratings[x.id]?' '+RATINGS[s.ratings[x.id]]:''}">${j+1}</button>`).join('')}</div></div>`
 }
 export function historyView(s,view={}) {
@@ -113,5 +118,5 @@ export function historyView(s,view={}) {
     body=`<article class="quiz-card quiz-question history-question">${head}${content}${navigation(s,qs,q)}</article>`
   }
   const side=!(exam&&run&&!run.finished)
-  return `<div class="page quiz history-recite" data-kind="history-recite"><section class="page-head"><div class="page-art" aria-hidden="true"></div><div class="container"><h1 class="page-title">纲要大题背诵</h1><p class="page-summary">本学期 · 教材第一至七章 · 25 道</p></div></section><div class="container quiz-layout${side?'':' in-session'}">${side?chapterPicker(s):''}<div class="quiz-main"><div class="history-top"><a class="link" href="#quiz/gangyao">← 返回纲要刷题</a>${exam&&run&&!run.finished?'<span class="quiz-note">模拟考试进行中</span>':''}</div>${modes(s)}${!exam&&run&&!run.finished?'<p class="quiz-note">模拟考试仍在计时，切回模拟考试即可继续。</p>':''}${controls}${body}</div></div></div>`
+  return `<div class="page quiz history-recite" data-kind="history-recite"><section class="page-head"><div class="page-art" aria-hidden="true"></div><div class="container"><h1 class="page-title">纲要大题背诵</h1><p class="page-summary">本学期 · 教材第一至七章 · 25 道</p></div></section><div class="container quiz-layout${side?' compact-quiz-layout':' in-session'}"><div class="quiz-main"><div class="history-top"><a class="link" href="#quiz/gangyao">← 返回纲要刷题</a>${exam&&run&&!run.finished?'<span class="quiz-note">模拟考试进行中</span>':''}</div>${side?chapterPicker(s):''}${modes(s)}${!exam&&run&&!run.finished?'<p class="quiz-note">模拟考试仍在计时，切回模拟考试即可继续。</p>':''}${controls}${body}</div></div></div>`
 }

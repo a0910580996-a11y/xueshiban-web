@@ -1,5 +1,5 @@
-const NEXT = '[data-action="quiz-next"]:not(:disabled), [data-action="card-next"]:not(:disabled)'
-const PREV = '[data-action="quiz-prev"]:not(:disabled), [data-action="card-prev"]:not(:disabled)'
+const NEXT = '[data-action="quiz-next"]:not(:disabled), [data-action="card-next"]:not(:disabled), [data-action="history-next"]:not(:disabled), [data-action="translation-next"]:not(:disabled), [data-study-nav="next"]'
+const PREV = '[data-action="quiz-prev"]:not(:disabled), [data-action="card-prev"]:not(:disabled), [data-action="history-prev"]:not(:disabled), [data-action="translation-prev"]:not(:disabled), [data-study-nav="prev"]'
 
 export function quizNavSelector(event) {
   if (event.key === 'ArrowRight' || event.code === 'Numpad6') return NEXT
@@ -14,7 +14,7 @@ export function quizTypingTarget(node) {
 }
 
 export function quizNavBlocked(event, context) {
-  if (context.section !== 'quiz') return true
+  if (!['quiz','history-recite','translation','code'].includes(context.section)) return true
   if (event.isComposing || context.dialogOpen || context.menuOpen || context.typing) return true
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return true
   return false

@@ -49,3 +49,29 @@ test('上一题和下一题按钮标出左右方向键，闪卡按钮同样标�
   assert.match(cardHtml, /data-action="card-prev"[^>]*aria-keyshortcuts="ArrowLeft"[^>]*title="快捷键 ←"/)
   assert.match(cardHtml, /data-action="card-next"[^>]*aria-keyshortcuts="ArrowRight"[^>]*title="快捷键 →"/)
 })
+
+test('同一快捷键规则覆盖每个具有上一题下一题的学习模块', async () => {
+  const {historyView,historyState}=await import('../history-recite.js')
+  const {translationStudyView,validTranslationStudy}=await import('../translation.js')
+  const {pythonQuestion}=await import('../python-view.js')
+  const bank=JSON.parse(readFileSync(new URL('../python-data.json',import.meta.url),'utf8'))
+  for(const section of ['quiz','history-recite','translation','code']) {
+    assert.equal(quizNavBlocked(key({key:'ArrowRight'}),{...open,section}),false)
+    assert.equal(quizNavBlocked(key({key:'ArrowLeft'}),{...open,section,typing:true}),true)
+    assert.equal(quizNavBlocked(key({key:'ArrowLeft'}),{...open,section,menuOpen:true}),true)
+  }
+  const right=quizNavSelector(key({key:'ArrowRight'})),left=quizNavSelector(key({key:'ArrowLeft'}))
+  for(const action of ['quiz-next','card-next','history-next','translation-next','data-study-nav="next"'])assert.ok(right.includes(action))
+  for(const action of ['quiz-prev','card-prev','history-prev','translation-prev','data-study-nav="prev"'])assert.ok(left.includes(action))
+  const h=historyView(historyState(null))
+  assert.match(h,/data-action="history-next"[^>]*aria-keyshortcuts="ArrowRight"/)
+  assert.match(h,/data-action="history-prev"[^>]*aria-keyshortcuts="ArrowLeft"/)
+  const tr=translationStudyView(validTranslationStudy(null),null)
+  assert.match(tr,/data-action="translation-next"[^>]*aria-keyshortcuts="ArrowRight"/)
+  assert.match(tr,/data-action="translation-prev"[^>]*aria-keyshortcuts="ArrowLeft"/)
+  for(const memorize of [false,true]){
+    const html=pythonQuestion(bank,bank.questions[1],{memorize,code:'',passed:{}})
+    assert.match(html,/data-study-nav="next"[^>]*aria-keyshortcuts="ArrowRight"/)
+    assert.match(html,/data-study-nav="prev"[^>]*aria-keyshortcuts="ArrowLeft"/)
+  }
+})

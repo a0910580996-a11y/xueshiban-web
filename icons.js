@@ -1,4 +1,7 @@
 const paths = {
+  filter: '<path d="M4 5h16l-6.5 7.2V19l-3 1v-7.8L4 5z"/>',
+  grid: '<rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><rect x="14" y="14" width="6" height="6" rx="1.2"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
   sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/>',
   quiz: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.75 2.75L16.5 9"/>',
   homework: '<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 4.5v-.6c0-.8.6-1.4 1.4-1.4h3.2c.8 0 1.4.6 1.4 1.4v.6"/><path d="M8.8 12.6l2.3 2.3 4.2-4.4"/>',

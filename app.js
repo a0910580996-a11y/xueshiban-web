@@ -1,19 +1,19 @@
-import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-10'
-import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-10'
-import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-10'
-import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-10'
-import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-10'
-import { icon } from './icons.js?v=20270101-10'
-import { renderAdmin } from './admin.js?v=20270101-10'
-import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-10'
+import { CLASSES, escapeHtml as e, validateContent } from './domain.js?v=20270101-11'
+import { SECTIONS, studentView, regions, detailView, navCounts, errorView, quizView } from './student-view.js?v=20270101-11'
+import { archiveMode, pageHref, resolveQuizCourse } from './archive.js?v=20270101-11'
+import { examIcs, remainingExamItems } from './exam-calendar.js?v=20270101-11'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, migrateMathMerged, summarize, beginRun, answerQuestion, answerPaperQuestion, revealOpen, hideOpen, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, studyCards, blockDone, blockIsPart, blockKey, reviewAfterPracticeAnswer, beginBlockRetry, resetFilePractice, markMistake, unmarkMistake, parentChapterId, setPaperScore, paperPoints } from './quiz.js?v=20270101-11'
+import { icon } from './icons.js?v=20270101-11'
+import { renderAdmin } from './admin.js?v=20270101-11'
+import { initialPython, loadPythonBank, questionById, starterCode, loadDrafts, markMemorized, renderPython, renderPythonInto, bindPythonEditor, insertCode, outdentCode, runInteractive, sendInteractiveInput, gradeCurrent, resetQuestion } from './python-page.js?v=20270101-11'
 
-import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-10'
-import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-10'
-import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-10'
-import { createSidebarController } from './sidebar.js?v=20270101-10'
-import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-10'
-import { checkFreshness } from './freshness.js?v=20270101-10'
-import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-10'
+import { mountNotes, noteContextPython, noteContextQuiz, migrateHistoryNotes } from './notes.js?v=20270101-11'
+import { translationStudyView, validTranslationStudy, studyQuestion, studyMove, validTranslation, startTranslation, expireTranslation, wordCount } from './translation.js?v=20270101-11'
+import { historyState, historyView, historyQuestion, historySelect, historyMove, historyRate, historyRestart, historyStartExam, historyExpire } from './history-recite.js?v=20270101-11'
+import { createSidebarController } from './sidebar.js?v=20270101-11'
+import { mountMotion, prefersReducedMotion, captureNavSlide, mountNavSlide, captureModeSlide, mountModeSlide } from './motion.js?v=20270101-11'
+import { checkFreshness } from './freshness.js?v=20270101-11'
+import { quizNavBlocked, quizNavSelector, quizTypingTarget } from './quiz-keys.js?v=20270101-11'
 
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#detail')
@@ -483,6 +483,9 @@ function historyAction(action,value){
   if(action==='history-mode' && ['memorize','practice','exam'].includes(value)){
     if(s.mode===value)return
     s.mode=value;historyReveal={}
+  }else if(action==='history-clear-filters'){
+    if(s.mode==='exam'&&s.exam&&!s.exam.finished)return
+    s.chapter=0;s.filter='all';s.retryIds=[];historyReveal={}
   }else if(action==='history-chapter'){
     if(s.mode==='exam'&&s.exam&&!s.exam.finished) return
     s.chapter=Number(value);s.filter='all';historyReveal={}
@@ -506,7 +509,7 @@ function historyAction(action,value){
   else return
   const scrollTop=window.scrollY
   saveHistory();renderHistory()
-  if(['history-prev','history-next','history-jump','history-mode','history-chapter','history-filter','history-restart','history-new-exam'].includes(action)){
+  if(['history-prev','history-next','history-jump','history-mode','history-chapter','history-clear-filters','history-filter','history-restart','history-new-exam'].includes(action)){
     const card=app.querySelector('.history-question')
     if(card && ['history-prev','history-next','history-jump'].includes(action))card.scrollIntoView({block:'start'})
     else window.scrollTo(0,0)
@@ -562,7 +565,7 @@ async function loadQuiz() {
     app.innerHTML = '<p class="container">正在加载题库…</p>'
     try {
       // Revalidate the quiz bank on each new page session so older cached explanations cannot linger.
-      const response = await fetch('./quiz-data.json?v=20270101-10', { cache: 'no-cache' })
+      const response = await fetch('./quiz-data.json?v=20270101-11', { cache: 'no-cache' })
       if (!response.ok) throw new Error()
       quizCatalog = await response.json()
     } catch {
@@ -601,7 +604,7 @@ function applyDefaultQuizCourse() {
     storage.write('quiz-v1', quiz)
     return
   }
-  Object.assign(quiz, { course: next, file: '', chapter: '' })
+  Object.assign(quiz, { course: next, file: '', chapter: '', qtype:'', variants:'' })
   storage.write('quiz-v1', quiz)
 }
 
@@ -613,7 +616,7 @@ function openQuizFile() {
     return
   }
   if (!file && quizCatalog.some(course => course.id === id)) {
-    Object.assign(quiz, { course: id, file: '', chapter: '' })
+    Object.assign(quiz, { course: id, file: '', chapter: '', qtype:'', variants:'' })
     examSetup = false
     storage.write('quiz-v1', quiz)
   } else if (selectQuizFile(quizCatalog, quiz, id, file)) {
@@ -721,6 +724,9 @@ function saveQuiz(action) {
     question.querySelector('h2').focus({ preventScroll: true })
     const actions = question.querySelector('.quiz-actions')
     if (question.getBoundingClientRect().top < 0 || action === 'quiz-jump' || actions.getBoundingClientRect().bottom > innerHeight - 80) question.scrollIntoView()
+  } else if (['quiz-course','quiz-file','quiz-chapter','quiz-qtype','quiz-clear-filters'].includes(action)) {
+    window.scrollTo(0,0)
+    app.querySelector('.study-filter-trigger')?.focus({preventScroll:true})
   } else if (action === 'quiz-finish' || action === 'quiz-back' || action === 'quiz-show-result') {
     window.scrollTo(0, 0)
     app.querySelector('.quiz-results h2, .quiz-question h2')?.focus({ preventScroll: true })
@@ -810,7 +816,7 @@ function quizAction(action, value) {
   if (expireExam()) return
   const scope = quizScope(quizCatalog, quiz)
   const { session, course, order, cards } = scope
-  if (action === 'quiz-course' || action === 'quiz-file') {
+  if (action === 'quiz-course' || action === 'quiz-file' || action==='quiz-clear-filters') {
     if (action === 'quiz-course' && value === course.id) return
     flipped = false
     if (cards || value === 'cards') examSetup = false
@@ -824,6 +830,8 @@ function quizAction(action, value) {
   } else if (action === 'quiz-course') {
     Object.assign(quiz, { course: value, file: '', chapter: '', qtype: '', variants: '', expanded: null })
     blockReview = ''
+  } else if (action === 'quiz-clear-filters') {
+    Object.assign(quiz,{file:'',chapter:'',qtype:'',variants:'',expanded:null});blockReview='';examSetup=false
   } else if (action === 'quiz-file') { Object.assign(quiz, { file: value, chapter: '', qtype: '', variants: '', expanded: null }); blockReview = '' }
   else if (action === 'quiz-chapter') {
     quiz.chapter = value
@@ -1063,6 +1071,9 @@ app.addEventListener('change', event => {
 function resetSearch() { const input = searchInput(); if (input) input.value = ''; update({ query: '', limit: PAGE }) }
 
 addEventListener('click', event => {
+  for(const detail of document.querySelectorAll('[data-study-filter][open]')){
+    if(!detail.contains(event.target)||event.target.closest('.study-filter-option,.study-filter-reset')) detail.open=false
+  }
   const toggle = event.target.closest('[data-action="menu-toggle"]')
   if (toggle) {
     event.preventDefault()
@@ -1084,6 +1095,11 @@ addEventListener('click', event => {
 
 addEventListener('keydown', event => {
   if (event.isComposing || document.querySelector('dialog[open]')) return
+  const openStudyFilter = document.querySelector('[data-study-filter][open]')
+  if(event.key==='Escape'&&openStudyFilter){
+    event.preventDefault();openStudyFilter.open=false
+    openStudyFilter.querySelector('summary')?.focus({preventScroll:true});return
+  }
   const openMenuEl = document.querySelector('[data-menu].is-open')
   if (event.key === 'Escape' && openMenuEl) {
     event.preventDefault()
@@ -1115,7 +1131,7 @@ addEventListener('keydown', event => {
   if (navSelector && !quizNavBlocked(event, {
     section,
     dialogOpen: Boolean(document.querySelector('dialog[open]')),
-    menuOpen: Boolean(document.querySelector('.menu-select.is-open')),
+    menuOpen: Boolean(document.querySelector('.menu-select.is-open, [data-study-filter][open]')),
     typing
   })) {
     const button = app.querySelector(navSelector)
@@ -1123,6 +1139,19 @@ addEventListener('keydown', event => {
       event.preventDefault()
       if (!event.repeat) button.click()
       return
+    }
+    if(section==='quiz'){
+      const items=[...app.querySelectorAll('.quiz-paper-item')]
+      if(items.length){
+        event.preventDefault()
+        if(event.repeat)return
+        const current=active?.closest?.('.quiz-paper-item')
+        const top=Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h'))||72
+        const i=current?items.indexOf(current):Math.max(0,items.findLastIndex(item=>item.getBoundingClientRect().top<=top+20))
+        const index=Math.max(0,Math.min(items.length-1,i+(event.key==='ArrowRight'||event.code==='Numpad6'?1:-1)))
+        if(index!==i){items[index].scrollIntoView({block:'start'});items[index].querySelector('h3')?.focus({preventScroll:true})}
+        return
+      }
     }
   }
   if (!typing && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 's' && app.querySelector('[data-action="toggle-sidebar"]')) {

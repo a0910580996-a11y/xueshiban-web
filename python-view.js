@@ -1,7 +1,7 @@
-import { escapeHtml as e } from './domain.js?v=20270101-10'
-import { formatAnnotated } from './student-view.js?v=20270101-10'
-import { icon } from './icons.js?v=20270101-10'
-import { sidebarTitle } from './sidebar.js?v=20270101-10'
+import { escapeHtml as e } from './domain.js?v=20270101-11'
+import { formatAnnotated } from './student-view.js?v=20270101-11'
+import { icon } from './icons.js?v=20270101-11'
+import { sidebarTitle } from './sidebar.js?v=20270101-11'
 
 const KEYS = [
   ['缩进', '    '], ['"', '"'], ["'", "'"], ['(', '('], [')', ')'], ['[', '['], [']', ']'],
@@ -102,7 +102,7 @@ export function pythonQuestion(bank, question, state) {
       ${listHtml(bank, question.id, progress, memorize)}
       <div class="py-main">
         ${modeHtml(question.id, memorize, count, bank.questions.length)}
-        ${memorize ? `<div class="py-pager py-memo-top"><a class="button button--secondary" href="${codeHref('', true)}">题目目录</a><span>第 <span data-flow="${index + 1}" data-flow-key="py-index">${index + 1}</span> / ${bank.questions.length} 题</span>${next ? `<a class="button button--primary" href="${codeHref(next.id, true)}">下一题</a>` : ''}</div>` : ''}
+        ${memorize ? `<div class="py-pager py-memo-top"><a class="button button--secondary" href="${codeHref('', true)}">题目目录</a><span>第 <span data-flow="${index + 1}" data-flow-key="py-index">${index + 1}</span> / ${bank.questions.length} 题</span>${next ? `<a class="button button--primary" href="${codeHref(next.id, true)}" data-study-nav="next" aria-keyshortcuts="ArrowRight" title="快捷键 →">下一题</a>` : ''}</div>` : ''}
         <section class="py-card" aria-labelledby="py-stem-title">
           <h2 id="py-stem-title">题目</h2>
           <div class="py-type-row">${typeBadge(question)}${question.exam?.length ? '' : '<small class="py-type-note">依据模拟卷题型分布归类，实际考试以老师公布为准。</small>'}</div>
@@ -146,8 +146,8 @@ export function pythonQuestion(bank, question, state) {
           ${question.teach.map(p => `<p class="quiz-why-p">${formatAnnotated(p)}</p>`).join('')}
         </section>
         <div class="py-pager">
-          ${prev ? `<a class="button button--secondary" href="${codeHref(prev.id, memorize)}">上一题</a>` : '<span></span>'}
-          ${next ? `<a class="button button--primary" href="${codeHref(next.id, memorize)}">下一题</a>` : `<a class="button button--secondary" href="${codeHref('', memorize)}">返回目录</a>`}
+          ${prev ? `<a class="button button--secondary" href="${codeHref(prev.id, memorize)}" data-study-nav="prev" aria-keyshortcuts="ArrowLeft" title="快捷键 ←">上一题</a>` : '<span></span>'}
+          ${next ? `<a class="button button--primary" href="${codeHref(next.id, memorize)}" data-study-nav="next" aria-keyshortcuts="ArrowRight" title="快捷键 →">下一题</a>` : `<a class="button button--secondary" href="${codeHref('', memorize)}">返回目录</a>`}
         </div>
       </div>
     </div>
