@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialQuiz, quizScope, migrateHistoryQuiz, practiceFileCount, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
+import { initialQuiz, quizScope, migrateHistoryQuiz, migrateHistoryChapters, migrateHistoryReviewOrder, historyChapterOf, practiceFileCount, summarize, beginRun, answerQuestion, finishRun, timeLeft, moveTo, resetPractice, selectQuizFile, retryIds, quizItem, allQuestions, studyCards, blockDone, blockIsPart, blockKey, beginBlockRetry, resetFilePractice, normalizeAnswer, markMistake, unmarkMistake, blockRetryIds, wrongInBlock, sameAnswer, isJudge, isMulti } from '../quiz.js'
 import { quizView, materialCard, detailView, formatAnnotated } from '../student-view.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../quiz-data.json', import.meta.url), 'utf8'))
@@ -699,7 +699,7 @@ test('纲要题库按文件去重，判断题单击判分并显示判断题，�
 
   const chapter = { ...initialQuiz(), course: 'gangyao', file: 'class-single', chapter: '1' }
   const chapterHtml = view(chapter)
-  assert.match(chapterHtml, /第 1 章 · 第 1 题/)
+  assert.match(chapterHtml, /第 1 章 · 原资料题号 1-7/)
   assert.match(chapterHtml, /data-quiz-type="single">单选题/)
   assert.doesNotMatch(chapterHtml, /data-quiz-type="judge"|data-quiz-type="multi"/)
   const chapterIds = scope(chapter).selected
@@ -860,7 +860,7 @@ test('背题模式覆盖四科、单选多选判断与原彩色解析，不修�
   for (const course of catalog) {
     if (course.openPractice) continue
     const state = { ...initialQuiz(), course: course.id, memorize: true }
-    const ids = allQuestions(course)
+    const ids = scope(state).order
     const indexes = [0, ids.findIndex(id => isMulti(quizItem(course, id))), ids.findIndex(id => isJudge(quizItem(course, id))), ids.length - 1].filter(i => i >= 0)
     for (const index of new Set(indexes)) {
       moveTo(state, scope(state), index)
@@ -1240,4 +1240,115 @@ test('旧重复题笔记合并到代表题：所有文字保留，其他科目�
  const fail={getItem:()=>JSON.stringify(old),setItem:()=>{throw new Error('full')}}
  assert.equal(migrateHistoryNotes(g,fail),false)
  assert.deepEqual(readNotes(fail),old)
+})
+
+test('魏源海国图志和师夷长技三个独立题回归第一章，第二章对比题保留，题号与总数不变',()=>{
+ const g=catalog.find(c=>c.id==='gangyao')
+ const a=scope({...initialQuiz(),course:'gangyao',chapter:'1'})
+ const b=scope({...initialQuiz(),course:'gangyao',chapter:'2'})
+ assert.equal(a.selected.length,69)
+ assert.equal(b.selected.length,55)
+ assert.equal(scope({...initialQuiz(),course:'gangyao'}).selected.length,500)
+ for(const id of ['2-24','2-37','2-51']) {
+  assert.ok(a.selected.includes(id),id)
+  assert.ok(!b.selected.includes(id),id)
+  assert.equal(historyChapterOf(g,id),'1')
+ }
+ assert.equal(historyChapterOf(g,'2-38'),'1')
+ for(const id of ['2-25','2-m6','2-16']) {
+  assert.equal(historyChapterOf(g,id),'2',id)
+  assert.ok(b.selected.includes(id),id)
+ }
+ const s={...initialQuiz(),course:'gangyao',file:'review-single',chapter:'1',memorize:true}
+ const x=scope(s)
+ moveTo(s,x,x.order.indexOf('2-24'))
+ const html=view(s)
+ assert.match(html,/第 1 章 · 原资料题号 2-24/)
+ assert.match(html,/海国图志/)
+ assert.doesNotMatch(html,/第 2 章 · 第 24 题/)
+})
+
+test('章节变更后已答状态、错题和背题当前位置按原题ID安全迁移',()=>{
+ const g=catalog.find(c=>c.id==='gangyao')
+ const allOld={...structuredClone(g)}
+ for(const q of Object.values(allOld.questions)) delete q.reviewChapter
+ delete allOld.historyReviewOrder
+ const oldCatalog=catalog.map(c=>c.id==='gangyao'?allOld:c)
+ const state={...initialQuiz(),course:'gangyao',historyDedupeVersion:1,practice:{'gangyao/all':{answers:{'2-24':'B','2-37':'A','2-51':'B','2-25':'B'},drafts:{},positions:{}}},mistakes:{gangyao:{'2-24':true}},memorizePositions:{}}
+ const oldAll=quizScope(oldCatalog,state).order
+ const oldCh2=quizScope(oldCatalog,{...state,chapter:'2'}).order
+ state.practice['gangyao/all'].positions['||']=oldAll.indexOf('2-24')
+ state.practice['gangyao/all'].positions['2||']=oldCh2.indexOf('2-24')
+ state.memorizePositions['gangyao/all//']=oldAll.indexOf('2-24')
+ state.memorizePositions['gangyao/all/2/']=oldCh2.indexOf('2-24')
+ state.run={mode:'exam',ids:['2-24','2-51'],answers:{'2-24':'B'},index:0}
+ const oldRun=structuredClone(state.run)
+ assert.equal(migrateHistoryChapters(catalog,state),true)
+ assert.deepEqual(state.run,oldRun)
+ state.run=null
+ assert.equal(scope(state).id,'2-24')
+ assert.equal(scope({...state,memorize:true}).id,'2-24')
+ assert.equal(scope({...state,chapter:'2'}).id,'2-25')
+ assert.equal(scope({...state,chapter:'2',memorize:true}).id,'2-25')
+ assert.deepEqual(state.practice['gangyao/all'].answers,{'2-24':'B','2-37':'A','2-51':'B','2-25':'B'})
+ assert.deepEqual(state.mistakes,{gangyao:{'2-24':true}})
+ assert.ok(scope({...state,chapter:'1'}).wrong.includes('2-24'))
+ assert.equal(migrateHistoryChapters(catalog,state),false)
+})
+
+test('近代史全部500题按题型、章节、知识点顺序排列，各文件共享同一学习脉络',()=>{
+ const g=catalog.find(c=>c.id==='gangyao')
+ assert.equal(g.historyReviewOrder.length,500)
+ assert.deepEqual(new Set(g.historyReviewOrder),new Set(allQuestions(g)))
+ const type=id=>isJudge(quizItem(g,id))?2:isMulti(quizItem(g,id))?1:0
+ for(const file of ['',...g.files.map(f=>f.id)]) for(const chapter of ['',...g.chapters.map((_,i)=>String(i+1))]) {
+  const s=scope({...initialQuiz(),course:'gangyao',file,chapter})
+  for(let i=1;i<s.order.length;i++) {
+   const a=s.order[i-1],b=s.order[i]
+   assert.ok(type(a)<=type(b),[file,chapter,a,b].join('/'))
+   if(type(a)===type(b)) assert.ok(Number(historyChapterOf(g,a))<=Number(historyChapterOf(g,b)))
+  }
+ }
+ const one=scope({...initialQuiz(),course:'gangyao',chapter:'1'}).order
+ assert.ok(one.indexOf('1-15')<one.indexOf('2-24'))
+ assert.equal(one.indexOf('2-37'),one.indexOf('2-24')+1)
+ const two=scope({...initialQuiz(),course:'gangyao',chapter:'2'}).order
+ assert.ok(two.indexOf('2-2')<two.indexOf('2-5'))
+ assert.ok(two.indexOf('2-5')<two.indexOf('2-11'))
+ assert.ok(two.indexOf('2-11')<two.indexOf('2-17'))
+ assert.ok(two.indexOf('2-m1')>two.indexOf('2-21'))
+})
+
+test('旧版历史顺序迁移保持正在学习的题目、答题记录、草稿、错题、考试和其他科目',()=>{
+ const g=catalog.find(c=>c.id==='gangyao'),oldG=structuredClone(g)
+ delete oldG.historyReviewOrder
+ const oldCatalog=catalog.map(c=>c.id==='gangyao'?oldG:c)
+ const state={...initialQuiz(),course:'gangyao',historyDedupeVersion:1,historyChapterVersion:1,practice:{
+  'gangyao/all':{positions:{},answers:{'1-43':'D','2-38':'A'},drafts:{'1-m1':'AB'}},
+  'gangyao/review-single':{positions:{},answers:{'2-38':'A'}},
+  'psychology/all':{positions:{'||':3},answers:{'1-1':'A'}}
+ },memorizePositions:{},mistakes:{gangyao:{'1-15':true}}}
+ const old=quizScope(oldCatalog,state).order
+ const oldChapter=quizScope(oldCatalog,{...state,chapter:'1'}).order
+ state.practice['gangyao/all'].positions['||']=old.indexOf('1-43')
+ state.practice['gangyao/all'].positions['1||']=oldChapter.indexOf('1-43')
+ state.memorizePositions['gangyao/all/1/']=oldChapter.indexOf('1-43')
+ const rev=quizScope(oldCatalog,{...state,file:'review-single',chapter:'1'}).order
+ state.practice['gangyao/review-single'].positions['1||']=rev.indexOf('2-38')
+ state.run={mode:'exam',ids:['1-43','2-24'],index:0,answers:{'1-43':'A'}}
+ const before=structuredClone(state)
+ assert.equal(migrateHistoryReviewOrder(catalog,state),true)
+ assert.deepEqual(state.run,before.run)
+ for(const k of Object.keys(before.practice)) {
+  assert.deepEqual(state.practice[k].answers,before.practice[k].answers)
+  assert.deepEqual(state.practice[k].drafts,before.practice[k].drafts)
+ }
+ assert.deepEqual(state.practice['psychology/all'],before.practice['psychology/all'])
+ assert.deepEqual(state.mistakes,before.mistakes)
+ state.run=null
+ assert.equal(scope(state).id,'1-43')
+ assert.equal(scope({...state,chapter:'1'}).id,'1-43')
+ assert.equal(scope({...state,chapter:'1',memorize:true}).id,'1-43')
+ assert.equal(scope({...state,file:'review-single',chapter:'1'}).id,'2-38')
+ assert.equal(migrateHistoryReviewOrder(catalog,state),false)
 })
